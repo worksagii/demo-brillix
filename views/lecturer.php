@@ -22,21 +22,21 @@ foreach ($submissions as $sub) {
     }
 }
 ?>
-<div class="w-full flex-1 flex flex-col md:flex-row min-h-screen bg-slate-900 text-slate-100">
+<div class="w-full flex-1 flex flex-col md:flex-row min-h-0 bg-slate-900 text-slate-100">
     <!-- Sidebar navigation -->
-    <div class="w-full md:w-64 bg-slate-950 p-6 flex flex-col border-b md:border-b-0 md:border-r border-slate-800">
-        <div class="mb-8">
+    <div class="w-full md:w-64 bg-slate-950 p-4 md:p-6 flex flex-col border-b md:border-b-0 md:border-r border-slate-800 md:shrink-0">
+        <div class="mb-4 md:mb-8">
             <span class="text-xs tracking-widest text-blue-500 font-mono block mb-1">FACULTY PORTAL</span>
-            <h2 class="text-lg font-bold truncate text-slate-100"><?= htmlspecialchars($currentUser['fullName']) ?></h2>
+            <h2 class="text-base md:text-lg font-bold truncate text-slate-100"><?= htmlspecialchars($currentUser['fullName']) ?></h2>
             <p class="text-xs text-slate-400 font-mono truncate"><?= htmlspecialchars($currentUser['email']) ?></p>
         </div>
 
-        <nav class="flex flex-col gap-2 flex-1 font-sans text-sm font-medium">
+        <nav class="flex flex-row md:flex-col gap-2 overflow-x-auto md:overflow-x-visible pb-2 md:pb-0 scrollbar-none font-sans text-sm font-medium shrink-0">
             <?php if (in_array("courses", $allowedFeatures)): ?>
                 <button 
                     onclick="switchTab('courses')"
                     id="tab-btn-courses"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
                 >
                     <i data-lucide="book-open" class="w-4.5 h-4.5"></i>
                     <span>My Courses & Lessons</span>
@@ -47,7 +47,7 @@ foreach ($submissions as $sub) {
                 <button 
                     onclick="switchTab('assignments')"
                     id="tab-btn-assignments"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
                 >
                     <i data-lucide="pen-tool" class="w-4.5 h-4.5"></i>
                     <span>Assignments Hub</span>
@@ -58,7 +58,7 @@ foreach ($submissions as $sub) {
                 <button 
                     onclick="switchTab('grading')"
                     id="tab-btn-grading"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
                 >
                     <i data-lucide="clipboard-list" class="w-4.5 h-4.5"></i>
                     <span>Grading Console</span>
@@ -74,7 +74,7 @@ foreach ($submissions as $sub) {
                 <button 
                     onclick="switchTab('attendance')"
                     id="tab-btn-attendance"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
                 >
                     <i data-lucide="users" class="w-4.5 h-4.5"></i>
                     <span>Attendance Registers</span>
@@ -82,16 +82,16 @@ foreach ($submissions as $sub) {
             <?php endif; ?>
         </nav>
 
-        <div class="mt-auto pt-6 border-t border-slate-800 text-center">
+        <div class="hidden md:block mt-auto pt-6 border-t border-slate-800 text-center">
             <p class="text-[10px] text-slate-500 font-mono">Faculty ID: <?= htmlspecialchars($currentUser['id']) ?></p>
         </div>
     </div>
 
     <!-- Main Content Panel -->
-    <div class="flex-1 p-6 md:p-8 overflow-y-auto max-w-7xl mx-auto w-full">
+    <div class="flex-1 min-w-0 overflow-y-auto bg-slate-900">
         
         <!-- Tab: Courses -->
-        <div id="tab-content-courses" class="tab-pane hidden space-y-8">
+        <div id="tab-content-courses" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-8">
             <div>
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Active Faculty Classrooms</h1>
                 <p class="text-slate-400 text-sm mt-1">Deploy unlimited lessons, video recordings, Zoom codes, and PDFs for your courses.</p>
@@ -240,7 +240,7 @@ foreach ($submissions as $sub) {
         </div>
 
         <!-- Tab: Assignments -->
-        <div id="tab-content-assignments" class="tab-pane hidden space-y-8">
+        <div id="tab-content-assignments" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-8">
             <div>
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Syllabus Homework & Tasks</h1>
                 <p class="text-slate-400 text-sm mt-1">Publish assessment files for students to submit and qualify for certificates.</p>
@@ -312,7 +312,7 @@ foreach ($submissions as $sub) {
         </div>
 
         <!-- Tab: Grading -->
-        <div id="tab-content-grading" class="tab-pane hidden space-y-8">
+        <div id="tab-content-grading" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-8">
             <div>
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Grading Consoles & Appraisals</h1>
                 <p class="text-slate-400 text-sm mt-1">Grade student submissions directly in real time to populate transcripts.</p>
@@ -406,7 +406,7 @@ foreach ($submissions as $sub) {
         </div>
 
         <!-- Tab: Attendance -->
-        <div id="tab-content-attendance" class="tab-pane hidden space-y-8">
+        <div id="tab-content-attendance" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-8">
             <div>
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Attendance Registers</h1>
                 <p class="text-slate-400 text-sm mt-1">Track student lecture attendance. Selected present students are compiled onto final scores.</p>

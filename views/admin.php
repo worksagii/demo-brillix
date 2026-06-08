@@ -5,10 +5,52 @@
 
 $isSuperAdmin = ($activeRole === 'Super Admin');
 $allowedFeatures = $isSuperAdmin 
-    ? ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits"]
-    : (isset($settings['roleFeatures']['Owner']) ? $settings['roleFeatures']['Owner'] : ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits"]);
+    ? ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips", "commissions"]
+    : (isset($settings['roleFeatures']['Owner']) ? $settings['roleFeatures']['Owner'] : ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips", "commissions"]);
 
 $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lecturer'; });
+
+// Summarize totals
+$totalRevenue = 0;
+$totalPayoutsPaid = 0;
+$totalPayoutsPending = 0;
+$awaitingSlipsCount = 0;
+
+foreach ($payments as $p) {
+    if ($p['status'] === 'Approved') {
+        $totalRevenue += $p['amount'];
+    } elseif ($p['status'] === 'Pending') {
+        $awaitingSlipsCount++;
+    }
+}
+
+foreach ($withdrawals as $w) {
+    if ($w['status'] === 'Approved') {
+        $totalPayoutsPaid += $w['amount'];
+    } elseif ($w['status'] === 'Pending') {
+        $totalPayoutsPending += $w['amount'];
+    }
+}
+
+// Prepare Chart.js datasets: Monthly revenue matching
+$monthlyData = [];
+foreach ($payments as $p) {
+    if ($p['status'] === 'Approved') {
+        $month = substr($p['createdAt'], 0, 7); // YYYY-MM
+        if (!isset($monthlyData[$month])) {
+            $monthlyData[$month] = 0;
+        }
+        $monthlyData[$month] += $p['amount'];
+    }
+}
+ksort($monthlyData);
+
+$chartLabels = array_keys($monthlyData);
+$chartValues = array_values($monthlyData);
+if (empty($chartLabels)) {
+    $chartLabels = [date('Y-m')];
+    $chartValues = [0];
+}
 
 // Translations Mapping
 $translations = [
@@ -40,39 +82,40 @@ function t($key, $default) {
 
 $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser['role'] === 'Owner');
 ?>
-<div class="w-full flex-1 flex flex-col md:flex-row min-h-screen bg-slate-900 text-slate-100">
+<div class="w-full flex-1 flex flex-col md:flex-row min-h-0 bg-slate-900 text-slate-100">
     <!-- Sidebar navigation -->
-    <div class="w-full md:w-64 bg-slate-950 p-6 flex flex-col border-b md:border-b-0 md:border-r border-slate-800">
-        <div class="mb-4">
-            <span class="text-xs tracking-widest text-blue-500 font-mono block mb-1">SUPER ADMIN PANEL</span>
-            <h2 class="text-lg font-bold truncate text-slate-100"><?= htmlspecialchars($currentUser['fullName']) ?></h2>
-            <p class="text-xs text-slate-400 font-mono truncate"><?= htmlspecialchars($currentUser['email']) ?></p>
+    <div class="w-full md:w-64 bg-slate-950 p-4 md:p-6 flex flex-col border-b md:border-b-0 md:border-r border-slate-800 md:shrink-0">
+        <div class="flex flex-col sm:flex-row md:flex-col justify-between items-start sm:items-center md:items-start gap-4 mb-4 md:mb-6">
+            <div class="min-w-0">
+                <span class="text-xs tracking-widest text-blue-500 font-mono block mb-1">SUPER ADMIN PANEL</span>
+                <h2 class="text-base md:text-lg font-bold truncate text-slate-100"><?= htmlspecialchars($currentUser['fullName']) ?></h2>
+                <p class="text-xs text-slate-400 font-mono truncate"><?= htmlspecialchars($currentUser['email']) ?></p>
+            </div>
+
+            <!-- Impersonation Selector -->
+            <div class="w-full sm:w-48 md:w-full p-2.5 md:p-3 bg-blue-950/20 rounded-lg border border-blue-500/20 shrink-0">
+                <span class="text-[9px] md:text-[10px] tracking-wider text-blue-400 font-bold block mb-1.5 md:mb-2 text-center uppercase">VIEW-AS-USER CONTROL</span>
+                <select 
+                    id="impersonation-select"
+                    onchange="triggerImpersonation(this.value)"
+                    class="w-full bg-slate-900 border border-slate-800 text-[10px] md:text-[11px] text-white py-0.5 md:py-1 rounded px-1.5 focus:outline-none"
+                >
+                    <option value="">&mdash; None (Admin Default) &mdash;</option>
+                    <option value="Student" <?= $impersonatedRole === 'Student' ? 'selected' : '' ?>>View Student Dashboard</option>
+                    <option value="Lecturer" <?= $impersonatedRole === 'Lecturer' ? 'selected' : '' ?>>View Lecturer Dashboard</option>
+                    <option value="Marketing Team" <?= $impersonatedRole === 'Marketing Team' ? 'selected' : '' ?>>View Marketer Dashboard</option>
+                    <option value="Operations Manager" <?= $impersonatedRole === 'Operations Manager' ? 'selected' : '' ?>>View Operations Dashboard</option>
+                    <option value="Owner" <?= $impersonatedRole === 'Owner' ? 'selected' : '' ?>>View Owner Dashboard</option>
+                </select>
+            </div>
         </div>
 
-        <!-- Impersonation Selector -->
-        <div class="mb-6 p-3 bg-blue-950/20 rounded-lg border border-blue-500/20">
-            <span class="text-[10px] tracking-wider text-blue-400 font-bold block mb-2 text-center uppercase">VIEW-AS-USER CONTROL</span>
-            <select 
-                id="impersonation-select"
-                onchange="triggerImpersonation(this.value)"
-                class="w-full bg-slate-900 border border-slate-800 text-[11px] text-white py-1 rounded px-1.5 focus:outline-none"
-            >
-                <option value="">&mdash; None (Admin Default) &mdash;</option>
-                <option value="Student" <?= $impersonatedRole === 'Student' ? 'selected' : '' ?>>View Student Dashboard</option>
-                <option value="Lecturer" <?= $impersonatedRole === 'Lecturer' ? 'selected' : '' ?>>View Lecturer Dashboard</option>
-                <option value="Marketing Team" <?= $impersonatedRole === 'Marketing Team' ? 'selected' : '' ?>>View Marketer Dashboard</option>
-                <option value="Finance Team" <?= $impersonatedRole === 'Finance Team' ? 'selected' : '' ?>>View Finance Dashboard</option>
-                <option value="Operations Manager" <?= $impersonatedRole === 'Operations Manager' ? 'selected' : '' ?>>View Operations Dashboard</option>
-                <option value="Owner" <?= $impersonatedRole === 'Owner' ? 'selected' : '' ?>>View Owner Dashboard</option>
-            </select>
-        </div>
-
-        <nav class="flex flex-col gap-2 flex-1 font-sans text-sm font-medium">
+        <nav class="flex flex-row md:flex-col gap-2 overflow-x-auto md:overflow-x-visible pb-2 md:pb-0 scrollbar-none font-sans text-sm font-medium shrink-0">
             <?php if (in_array("users", $allowedFeatures)): ?>
                 <button 
                     onclick="switchTab('users')"
                     id="tab-btn-users"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
                 >
                     <i data-lucide="users" class="w-4.5 h-4.5"></i>
                     <span><?= t("accounts", "Institutional Accounts") ?></span>
@@ -83,7 +126,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                 <button 
                     onclick="switchTab('courses')"
                     id="tab-btn-courses"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
                 >
                     <i data-lucide="book-open" class="w-4.5 h-4.5"></i>
                     <span>Course Syllabus Hub</span>
@@ -95,7 +138,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                     <button 
                         onclick="switchTab('whitelabel')"
                         id="tab-btn-whitelabel"
-                        class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition"
+                        class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
                     >
                         <i data-lucide="settings" class="w-4.5 h-4.5"></i>
                         <span><?= t("whitelabel", "White Label System") ?></span>
@@ -106,7 +149,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                     <button 
                         onclick="switchTab('theme-engine')"
                         id="tab-btn-theme-engine"
-                        class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition"
+                        class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
                     >
                         <i data-lucide="palette" class="w-4.5 h-4.5"></i>
                         <span><?= t("theme_engine", "Theme Engine Studio") ?></span>
@@ -118,7 +161,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                 <button 
                     onclick="switchTab('widgets')"
                     id="tab-btn-widgets"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
                 >
                     <i data-lucide="grid" class="w-4.5 h-4.5"></i>
                     <span><?= t("widgets", "Dashboard Builder") ?></span>
@@ -129,24 +172,60 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                 <button 
                     onclick="switchTab('audits')"
                     id="tab-btn-audits"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
                 >
                     <i data-lucide="activity" class="w-4.5 h-4.5"></i>
                     <span><?= t("audits", "System Audits Logs") ?></span>
                 </button>
             <?php endif; ?>
+
+            <?php if (in_array("revenues", $allowedFeatures)): ?>
+                <button 
+                    onclick="switchTab('revenues')"
+                    id="tab-btn-revenues"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+                >
+                    <i data-lucide="line-chart" class="w-4.5 h-4.5"></i>
+                    <span>Revenues & Metrics</span>
+                </button>
+            <?php endif; ?>
+
+            <?php if (in_array("slips", $allowedFeatures)): ?>
+                <button 
+                    onclick="switchTab('slips')"
+                    id="tab-btn-slips"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+                >
+                    <i data-lucide="file-check" class="w-4.5 h-4.5"></i>
+                    <span>Audit Bank Slips</span>
+                    <?php if ($awaitingSlipsCount > 0): ?>
+                        <span class="ml-auto bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full"><?= $awaitingSlipsCount ?></span>
+                    <?php endif; ?>
+                </button>
+            <?php endif; ?>
+
+            <?php if (in_array("commissions", $allowedFeatures)): ?>
+                <button 
+                    onclick="switchTab('commissions')"
+                    id="tab-btn-commissions"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+                >
+                    <i data-lucide="wallet" class="w-4.5 h-4.5"></i>
+                    <span>Payouts & Commissions</span>
+                </button>
+            <?php endif; ?>
         </nav>
 
-        <div class="mt-auto pt-4 border-t border-slate-800 text-center font-mono text-[10px] text-slate-500">
+        <div class="hidden md:block mt-auto pt-4 border-t border-slate-800 text-center font-mono text-[10px] text-slate-500">
             Control-Panel Version 1.10
         </div>
     </div>
 
     <!-- Main Content Panel -->
-    <div class="flex-1 p-6 md:p-8 overflow-y-auto max-w-7xl mx-auto w-full">
+    <div class="flex-1 min-w-0 overflow-y-auto bg-slate-900">
         
         <!-- Tab: Users -->
-        <div id="tab-content-users" class="tab-pane hidden space-y-6">
+        <div id="tab-content-users" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Institutional Accounts Console</h1>
                 <p class="text-slate-400 text-sm mt-1">Manage accounts metadata, status controls, and role authorizations.</p>
@@ -154,7 +233,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <!-- User list table -->
-                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel">
+                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
                     <h3 class="font-bold text-sm mb-4 text-white">Registered Academy Profiles</h3>
                     <div class="overflow-x-auto">
                         <table class="w-full text-xs text-left">
@@ -216,7 +295,6 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                                     <option value="Student">Student</option>
                                     <option value="Lecturer">Lecturer</option>
                                     <option value="Marketing Team">Marketing Team</option>
-                                    <option value="Finance Team">Finance Team</option>
                                     <option value="Operations Manager">Operations Manager</option>
                                     <option value="Owner">Owner</option>
                                     <?php if ($isSuperAdmin): ?>
@@ -243,7 +321,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         </div>
 
         <!-- Tab: Course Syllabus (Same editing features as Ops but embedded here) -->
-        <div id="tab-content-courses" class="tab-pane hidden space-y-6">
+        <div id="tab-content-courses" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Course Syllabus Hub</h1>
                 <p class="text-slate-400 text-sm mt-1">Manage active courses and prices.</p>
@@ -257,7 +335,14 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                         <?php foreach ($courses as $c): ?>
                             <div class="p-4 bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-between gap-4 glass-panel text-xs">
                                 <div class="flex gap-4 items-center">
-                                    <img src="<?= htmlspecialchars($c['thumbnailUrl']) ?>" class="w-12 h-12 object-cover rounded border border-slate-800" />
+                                    <div class="relative w-12 h-12 shrink-0 group">
+                                        <img src="<?= htmlspecialchars($c['thumbnailUrl']) ?>" class="w-12 h-12 object-cover rounded border border-slate-800" />
+                                        <?php if (in_array($currentUser['role'], ['Super Admin', 'Owner', 'Operations Manager'])): ?>
+                                            <div onclick="triggerCourseThumbnailUpload('<?= $c['id'] ?>')" class="absolute inset-0 bg-black/60 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity duration-200" title="Upload Course Thumbnail">
+                                                <i data-lucide="camera" class="w-4 h-4 text-white"></i>
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
                                     <div>
                                         <h4 class="font-bold text-sm text-slate-100"><?= htmlspecialchars($c['title']) ?></h4>
                                         <p class="text-slate-400 font-mono">Lecturer Account: <?= htmlspecialchars($c['lecturerName']) ?></p>
@@ -303,6 +388,17 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                             </select>
                         </div>
                         <div>
+                            <label class="text-slate-400 block mb-1">Course Thumbnail Cover</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="course-thumbnail-f" placeholder="e.g. uploads/thumbnail.jpg" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                                <button type="button" onclick="document.getElementById('course-form-thumbnail-input').click()" class="px-3 py-2 bg-slate-800 hover:bg-slate-750 border border-slate-700 text-xs rounded text-slate-200 whitespace-nowrap flex items-center gap-1.5 transition">
+                                    <i data-lucide="upload" class="w-3.5 h-3.5 text-blue-400"></i>
+                                    <span>Upload</span>
+                                </button>
+                                <input type="file" id="course-form-thumbnail-input" accept="image/*" class="hidden" onchange="uploadCourseFormThumbnail(this)" />
+                            </div>
+                        </div>
+                        <div>
                             <label class="text-slate-400 block mb-1">Zoom Link</label>
                             <input type="text" id="course-zoom-f" placeholder="Meeting Link" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
                         </div>
@@ -325,7 +421,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         </div>
 
         <!-- Tab: White Label System settings -->
-        <div id="tab-content-whitelabel" class="tab-pane hidden space-y-6">
+        <div id="tab-content-whitelabel" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white"><?= t("branding_title", "Institutional Branding (White Label)") ?></h1>
                 <p class="text-slate-400 text-sm mt-1"><?= t("branding_desc", "Configure visual assets, color HEX schemes, bank details, and dynamic certificate/invoice engines graphically without code.") ?></p>
@@ -472,7 +568,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         </div>
 
         <!-- Tab: Theme Engine Studio -->
-        <div id="tab-content-theme-engine" class="tab-pane hidden space-y-6">
+        <div id="tab-content-theme-engine" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white"><?= t("theme_studio_title", "Web Theme Engine Studio") ?></h1>
                 <p class="text-slate-400 text-sm mt-1"><?= t("theme_studio_desc", "Configure, rename, and custom-define beautiful visual palettes for all student, lecturer, and admin portals in real-time.") ?></p>
@@ -608,7 +704,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         </div>
 
         <!-- Tab: Widgets Builder -->
-        <div id="tab-content-widgets" class="tab-pane hidden space-y-6">
+        <div id="tab-content-widgets" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white"><?= t("widgets", "Dashboard Builder") ?></h1>
                 <p class="text-slate-400 text-sm mt-1">Configure layout visibility of metrics widgets inside dashboards.</p>
@@ -643,7 +739,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         </div>
 
         <!-- Tab: System Audits & Recovery -->
-        <div id="tab-content-audits" class="tab-pane hidden space-y-6">
+        <div id="tab-content-audits" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6 font-sans">
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white"><?= t("audits", "System Audits Logs") ?></h1>
                 <p class="text-slate-400 text-sm mt-1">Audit administrative operations logs, purges, database resets, and multi-format recovery backups.</p>
@@ -670,7 +766,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             </div>
 
             <!-- Audits list table -->
-            <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel mt-6">
+            <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel mt-6 min-w-0">
                 <h3 class="font-bold text-sm mb-4 text-white">Active Audit Trails Logs</h3>
                 <div class="overflow-x-auto select-text">
                     <table class="w-full text-xs text-left">
@@ -698,6 +794,260 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                             <?php endforeach; ?>
                         </tbody>
                     </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Revenues -->
+        <div id="tab-content-revenues" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="mb-6">
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Institutional Revenue Summary</h1>
+                <p class="text-slate-400 text-sm mt-1">Real-time summaries of certified payment flows, bank transfers, and payouts.</p>
+            </div>
+
+            <!-- Stats grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-6">
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex items-center justify-between glass-panel">
+                    <div>
+                        <span class="text-xs text-slate-400 block font-mono">TOTAL REVENUE (LKR)</span>
+                        <span class="text-2xl font-black text-white mt-1 block font-mono">Rs. <?= number_format($totalRevenue) ?></span>
+                    </div>
+                    <i data-lucide="banknote" class="w-8 h-8 text-emerald-500"></i>
+                </div>
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex items-center justify-between glass-panel">
+                    <div>
+                        <span class="text-xs text-slate-400 block font-mono">AWAITING VERIFY</span>
+                        <span class="text-2xl font-black text-amber-500 mt-1 block font-mono"><?= $awaitingSlipsCount ?> Slips</span>
+                    </div>
+                    <i data-lucide="clock" class="w-8 h-8 text-amber-500"></i>
+                </div>
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex items-center justify-between glass-panel">
+                    <div>
+                        <span class="text-xs text-slate-400 block font-mono">TOTAL PAYOUTS PAID</span>
+                        <span class="text-2xl font-black text-emerald-400 mt-1 block font-mono">Rs. <?= number_format($totalPayoutsPaid) ?></span>
+                    </div>
+                    <i data-lucide="check-circle" class="w-8 h-8 text-emerald-400"></i>
+                </div>
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex items-center justify-between glass-panel">
+                    <div>
+                        <span class="text-xs text-slate-400 block font-mono">PAYOUTS PENDING</span>
+                        <span class="text-2xl font-black text-rose-400 mt-1 block font-mono">Rs. <?= number_format($totalPayoutsPending) ?></span>
+                    </div>
+                    <i data-lucide="alert-triangle" class="w-8 h-8 text-rose-400"></i>
+                </div>
+            </div>
+
+            <!-- Revenue Chart -->
+            <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 glass-panel">
+                <h3 class="font-bold text-sm mb-4 text-white">Monthly Certified Cash Flow</h3>
+                <div class="h-80 w-full relative">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Slips Audit -->
+        <div id="tab-content-slips" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="mb-6">
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Bank Slips Verification Desk</h1>
+                <p class="text-slate-400 text-sm mt-1">Audit manual receipts. Approving bank slips activates student enrollment logs instantly.</p>
+            </div>
+
+            <!-- Slips Log Table -->
+            <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
+                <h3 class="font-bold text-sm mb-4 text-white">Pending Slips Reconciliation</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                <th class="py-2.5">Date Submitted</th>
+                                <th class="py-2.5">Student</th>
+                                <th class="py-2.5">Course Syllabus</th>
+                                <th class="py-2.5">Wire Bank</th>
+                                <th class="py-2.5">Amount</th>
+                                <th class="py-2.5 text-right">Audit</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800">
+                            <?php 
+                            $pendingPayments = array_filter($payments, function($p) { return $p['status'] === 'Pending'; });
+                            foreach ($pendingPayments as $p): ?>
+                                <tr class="hover:bg-slate-900/50 transition">
+                                    <td class="py-3 font-mono"><?= substr($p['createdAt'], 0, 10) ?></td>
+                                    <td class="py-3">
+                                        <span class="font-bold text-slate-200 block"><?= htmlspecialchars($p['studentName']) ?></span>
+                                        <span class="text-[10px] text-slate-500 block"><?= htmlspecialchars($p['studentEmail']) ?></span>
+                                    </td>
+                                    <td class="py-3"><?= htmlspecialchars($p['courseTitle']) ?></td>
+                                    <td class="py-3 font-mono"><?= htmlspecialchars($p['bankName']) ?> &bull; <?= htmlspecialchars($p['paymentMethod']) ?></td>
+                                    <td class="py-3 font-mono font-bold text-emerald-400">Rs. <?= number_format($p['amount']) ?></td>
+                                    <td class="py-3 text-right">
+                                        <button 
+                                            onclick="openSlipVerification(<?= htmlspecialchars(json_encode($p)) ?>)"
+                                            class="px-3 py-1.5 bg-blue-600 hover:opacity-90 rounded font-semibold text-white"
+                                        >
+                                            Evaluate Slip
+                                        </button>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                            <?php if (empty($pendingPayments)): ?>
+                                <tr><td colspan="6" class="py-4 text-center text-slate-500">All student payment transfers are reconciled cleanly.</td></tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Verification Drawer modal -->
+            <div id="verify-slip-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
+                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-lg glass-panel flex flex-col max-h-[85vh]">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 shrink-0">
+                        <h3 class="font-bold text-base text-white">Reconciliation: Audit Student Payment</h3>
+                        <button onclick="closeSlipVerification()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto space-y-4 text-xs pr-1">
+                        <div class="grid grid-cols-2 gap-4 bg-slate-900 border border-slate-800 p-3 rounded">
+                            <div>
+                                <span class="text-slate-500 block font-mono text-[9px]">STUDENT NAME</span>
+                                <span id="audit-student-name" class="font-bold text-slate-200"></span>
+                            </div>
+                            <div>
+                                <span class="text-slate-500 block font-mono text-[9px]">PAYMENT VALUE</span>
+                                <span id="audit-amount" class="font-bold text-emerald-400"></span>
+                            </div>
+                            <div class="col-span-2">
+                                <span class="text-slate-500 block font-mono text-[9px]">TARGET COURSE</span>
+                                <span id="audit-course" class="font-bold text-slate-200"></span>
+                            </div>
+                        </div>
+
+                        <!-- Image display -->
+                        <div>
+                            <span class="text-slate-500 block font-mono text-[9px] mb-1">RECEIPT FILE SLIP</span>
+                            <div class="p-2 bg-slate-900 rounded border border-slate-800 text-center">
+                                <p id="audit-slip-text" class="text-blue-400 underline font-mono cursor-pointer mb-2"></p>
+                                <div class="bg-black/50 aspect-video rounded overflow-hidden flex items-center justify-center border border-slate-850">
+                                    <i data-lucide="image" class="w-10 h-10 text-slate-600 animate-pulse"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Transaction ID Form -->
+                        <form onsubmit="handleApprovePayment(event)" class="space-y-4 pt-3 border-t border-slate-800">
+                            <input type="hidden" id="audit-pay-id" />
+                            <div>
+                                <label class="text-slate-400 block mb-1">Official Bank Transaction Reference ID</label>
+                                <input 
+                                    type="text" 
+                                    id="audit-txn-id" 
+                                    placeholder="e.g. TXN998299401" 
+                                    class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" 
+                                    required 
+                                />
+                            </div>
+
+                            <div class="flex gap-2 justify-end">
+                                <button 
+                                    type="button" 
+                                    onclick="handleRejectPayment()" 
+                                    class="px-4 py-2 bg-rose-600/10 border border-rose-500/20 text-rose-400 rounded hover:bg-rose-600 hover:text-white"
+                                >
+                                    Reject Slip
+                                </button>
+                                <button 
+                                    type="submit" 
+                                    class="px-4 py-2 bg-emerald-600 text-slate-950 font-bold rounded hover:opacity-90"
+                                >
+                                    Verify & Activate
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Payouts/Commissions -->
+        <div id="tab-content-commissions" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="mb-6">
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Affiliate Payouts & Commission Claims</h1>
+                <p class="text-slate-400 text-sm mt-1">Audit marketer payout claims and verify settlement payments.</p>
+            </div>
+
+            <!-- Payout request ledger -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Payout claims processing -->
+                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
+                    <h3 class="font-bold text-sm mb-4 text-white">Pending Payouts Claims</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                    <th class="py-2.5">Marketer</th>
+                                    <th class="py-2.5">Value</th>
+                                    <th class="py-2.5">Bank Information Details</th>
+                                    <th class="py-2.5 text-right">Audit</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                                <?php 
+                                $pendingWithdrawals = array_filter($withdrawals, function($w) { return $w['status'] === 'Pending'; });
+                                foreach ($pendingWithdrawals as $w): ?>
+                                    <tr class="hover:bg-slate-900/50 transition">
+                                        <td class="py-3">
+                                            <span class="font-bold text-slate-200 block"><?= htmlspecialchars($w['userName']) ?></span>
+                                            <span class="text-[10px] text-slate-500 block"><?= htmlspecialchars($w['userEmail']) ?></span>
+                                        </td>
+                                        <td class="py-3 font-mono font-bold text-emerald-400">Rs. <?= number_format($w['amount']) ?></td>
+                                        <td class="py-3">
+                                            <span class="font-bold text-slate-300 block"><?= htmlspecialchars($w['bankName']) ?></span>
+                                            <span class="text-[10px] text-slate-500 font-mono block">AcNo: <?= htmlspecialchars($w['accountNumber']) ?> &bull; Holder: <?= htmlspecialchars($w['accountHolder']) ?></span>
+                                        </td>
+                                        <td class="py-3 text-right">
+                                            <div class="flex gap-2 justify-end">
+                                                <button 
+                                                    onclick="handleRejectWithdrawal('<?= $w['id'] ?>')"
+                                                    class="px-2.5 py-1 bg-rose-500/10 text-rose-400 border border-rose-500/20 rounded hover:bg-rose-500 hover:text-white"
+                                                >
+                                                    Deny
+                                                </button>
+                                                <button 
+                                                    onclick="handleApproveWithdrawal('<?= $w['id'] ?>')"
+                                                    class="px-2.5 py-1 bg-emerald-600 text-slate-950 font-bold rounded hover:opacity-90"
+                                                >
+                                                    Settle
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                <?php if (empty($pendingWithdrawals)): ?>
+                                    <tr><td colspan="4" class="py-4 text-center text-slate-500">All marketer cashout claims are settled.</td></tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Commissions listing -->
+                <div class="lg:col-span-1 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel">
+                    <h3 class="font-bold text-sm mb-4 text-white">Matured Commissions Ledger</h3>
+                    <div class="space-y-3 overflow-y-auto max-h-96">
+                        <?php foreach ($commissions as $c): ?>
+                            <div class="p-3 bg-slate-900 rounded border border-slate-800 text-xs flex justify-between items-center">
+                                <div>
+                                    <span class="font-bold text-slate-200 block"><?= htmlspecialchars($c['userName']) ?> (<?= htmlspecialchars($c['userRole']) ?>)</span>
+                                    <span class="text-[10px] text-slate-500 font-mono block">Accrued <?= substr($c['createdAt'], 0, 10) ?></span>
+                                </div>
+                                <div class="text-right">
+                                    <span class="block font-bold text-emerald-400 font-mono">Rs. <?= number_format($c['amount']) ?></span>
+                                    <span class="text-[9px] uppercase font-mono text-slate-500"><?= $c['status'] ?></span>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
                 </div>
             </div>
         </div>
@@ -947,6 +1297,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         document.getElementById('course-price-f').value = course.price;
         document.getElementById('course-category-f').value = course.category;
         document.getElementById('course-lecturer-f').value = course.lecturerId;
+        document.getElementById('course-thumbnail-f').value = course.thumbnailUrl || "";
         document.getElementById('course-zoom-f').value = course.zoomLink || "";
         document.getElementById('course-schedule-f').value = course.zoomSchedule || "";
         document.getElementById('course-description-f').value = course.description || "";
@@ -962,6 +1313,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         document.getElementById('edit-course-id').value = "";
         document.getElementById('course-title-f').value = "";
         document.getElementById('course-price-f').value = "";
+        document.getElementById('course-thumbnail-f').value = "";
         document.getElementById('course-zoom-f').value = "";
         document.getElementById('course-schedule-f').value = "";
         document.getElementById('course-description-f').value = "";
@@ -977,6 +1329,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         const price = document.getElementById('course-price-f').value;
         const category = document.getElementById('course-category-f').value;
         const lecturerId = document.getElementById('course-lecturer-f').value;
+        const thumbnailUrl = document.getElementById('course-thumbnail-f').value;
         const zoomLink = document.getElementById('course-zoom-f').value;
         const zoomSchedule = document.getElementById('course-schedule-f').value;
         const description = document.getElementById('course-description-f').value;
@@ -986,7 +1339,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             fetch('api.php?action=courses&id=' + id, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title, price, category, lecturerId, zoomLink, zoomSchedule, description })
+                body: JSON.stringify({ title, price, category, lecturerId, zoomLink, zoomSchedule, description, thumbnailUrl })
             })
             .then(res => res.json())
             .then(data => {
@@ -998,7 +1351,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             fetch('api.php?action=courses', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title, price, category, lecturerId, zoomLink, zoomSchedule, description })
+                body: JSON.stringify({ title, price, category, lecturerId, zoomLink, zoomSchedule, description, thumbnailUrl })
             })
             .then(res => res.json())
             .then(data => {
@@ -1063,5 +1416,170 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             });
         };
         reader.readAsDataURL(file);
+    }
+
+    function uploadCourseFormThumbnail(input) {
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+        
+        const btn = input.previousElementSibling;
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = `<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> <span>Uploading...</span>`;
+        lucide.createIcons();
+        btn.disabled = true;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const base64 = e.target.result;
+            fetch('api.php?action=upload', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: file.name, base64: base64 })
+            })
+            .then(res => res.json())
+            .then(data => {
+                btn.innerHTML = originalHtml;
+                lucide.createIcons();
+                btn.disabled = false;
+                
+                if (data.success) {
+                    document.getElementById('course-thumbnail-f').value = data.url;
+                    alert('Course thumbnail uploaded successfully! Make sure to save/publish the course.');
+                } else {
+                    alert('Upload failed: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(err => {
+                btn.innerHTML = originalHtml;
+                lucide.createIcons();
+                btn.disabled = false;
+                alert('Connection error. Could not upload image.');
+            });
+        };
+        reader.readAsDataURL(file);
+    }
+
+    // Chart.js Monthly Cash Flow Render
+    const labels = <?= json_encode($chartLabels) ?>;
+    const values = <?= json_encode($chartValues) ?>;
+    
+    // Draw chart after DOM loads or is switched
+    document.addEventListener("DOMContentLoaded", function() {
+        const ctx = document.getElementById('revenueChart');
+        if (ctx) {
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Certified Monthly Cash Flow (LKR)',
+                        data: values,
+                        borderColor: 'rgb(59, 130, 246)',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#94a3b8' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(51, 65, 85, 0.2)' },
+                            ticks: { color: '#94a3b8' }
+                        },
+                        y: {
+                            grid: { color: 'rgba(51, 65, 85, 0.2)' },
+                            ticks: { color: '#94a3b8' }
+                        }
+                    }
+                }
+            });
+        }
+    });
+
+    // Slips audits
+    function openSlipVerification(payment) {
+        document.getElementById('verify-slip-modal').classList.remove('hidden');
+        document.getElementById('audit-pay-id').value = payment.id;
+        document.getElementById('audit-student-name').innerText = payment.studentName;
+        document.getElementById('audit-amount').innerText = "Rs. " + Number(payment.amount).toLocaleString();
+        document.getElementById('audit-course').innerText = payment.courseTitle;
+        document.getElementById('audit-slip-text').innerText = payment.slipUrl;
+        document.getElementById('audit-txn-id').value = "";
+    }
+
+    function closeSlipVerification() {
+        document.getElementById('verify-slip-modal').classList.add('hidden');
+    }
+
+    function handleApprovePayment(e) {
+        e.preventDefault();
+        const payId = document.getElementById('audit-pay-id').value;
+        const transId = document.getElementById('audit-txn-id').value;
+
+        fetch('api.php?action=payments&id=' + payId, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'Approved', transId })
+        })
+        .then(res => res.json())
+        .then(data => {
+            alert('Payment slip successfully audited and student enrollment activated.');
+            window.location.reload();
+        });
+    }
+
+    function handleRejectPayment() {
+        const payId = document.getElementById('audit-pay-id').value;
+        if (!confirm("Are you sure you want to reject this receipt slip?")) return;
+
+        fetch('api.php?action=payments&id=' + payId, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'Rejected' })
+        })
+        .then(res => res.json())
+        .then(data => {
+            alert('Receipt slip rejected.');
+            window.location.reload();
+        });
+    }
+
+    // Marketer claims payouts
+    function handleApproveWithdrawal(id) {
+        if (!confirm("Approve and settle this payout cash request?")) return;
+
+        fetch('api.php?action=withdrawals&id=' + id, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'Approved' })
+        })
+        .then(res => res.json())
+        .then(data => {
+            alert('Payout settled successfully!');
+            window.location.reload();
+        });
+    }
+
+    function handleRejectWithdrawal(id) {
+        if (!confirm("Deny this marketer payout claim?")) return;
+
+        fetch('api.php?action=withdrawals&id=' + id, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'Rejected' })
+        })
+        .then(res => res.json())
+        .then(data => {
+            alert('Payout claim rejected.');
+            window.location.reload();
+        });
     }
 </script>

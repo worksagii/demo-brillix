@@ -57,17 +57,6 @@ function getDefaultDB() {
                 "createdAt" => "2026-01-05T10:15:00Z"
             ],
             [
-                "id" => "usr-finance",
-                "email" => "finance@brillix.com",
-                "password" => "finance123",
-                "fullName" => "Ruwan Gunawardena",
-                "role" => "Finance Team",
-                "status" => "Active",
-                "phone" => "+94 76 999 0011",
-                "country" => "Sri Lanka",
-                "createdAt" => "2026-01-05T11:00:00Z"
-            ],
-            [
                 "id" => "usr-lecturer",
                 "email" => "lecturer@brillix.com",
                 "password" => "lecturer123",
@@ -333,9 +322,8 @@ function getDefaultDB() {
                 "Student" => ["courses", "assignments", "quizzes", "billing", "referral", "help"],
                 "Lecturer" => ["courses", "assignments", "grading", "attendance"],
                 "Marketing Team" => ["referrals", "payouts"],
-                "Finance Team" => ["revenues", "slips", "commissions"],
-                "Operations Manager" => ["enroll", "tickets", "announcements", "courses"],
-                "Owner" => ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits"]
+                "Operations Manager" => ["enroll", "tickets", "announcements", "courses", "revenues", "slips", "commissions"],
+                "Owner" => ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips", "commissions"]
             ]
         ],
         "quizzes" => [

@@ -23,21 +23,21 @@ foreach ($myWithdrawals as $w) {
 $myReferralsCount = count($myReferrals);
 
 ?>
-<div class="w-full flex-1 flex flex-col md:flex-row min-h-screen bg-slate-900 text-slate-100">
+<div class="w-full flex-1 flex flex-col md:flex-row min-h-0 bg-slate-900 text-slate-100">
     <!-- Sidebar navigation -->
-    <div class="w-full md:w-64 bg-slate-950 p-6 flex flex-col border-b md:border-b-0 md:border-r border-slate-800">
-        <div class="mb-8">
+    <div class="w-full md:w-64 bg-slate-950 p-4 md:p-6 flex flex-col border-b md:border-b-0 md:border-r border-slate-800 md:shrink-0">
+        <div class="mb-4 md:mb-8">
             <span class="text-xs tracking-widest text-[#10b981] font-mono block mb-1">MARKETING ECOSYSTEM</span>
-            <h2 class="text-lg font-bold truncate text-slate-100"><?= htmlspecialchars($currentUser['fullName']) ?></h2>
+            <h2 class="text-base md:text-lg font-bold truncate text-slate-100"><?= htmlspecialchars($currentUser['fullName']) ?></h2>
             <p class="text-xs text-slate-400 font-mono truncate"><?= htmlspecialchars($currentUser['email']) ?></p>
         </div>
 
-        <nav class="flex flex-col gap-2 flex-1 font-sans text-sm font-medium">
+        <nav class="flex flex-row md:flex-col gap-2 overflow-x-auto md:overflow-x-visible pb-2 md:pb-0 scrollbar-none font-sans text-sm font-medium shrink-0">
             <?php if (in_array("referrals", $allowedFeatures)): ?>
                 <button 
                     onclick="switchTab('referrals')"
                     id="tab-btn-referrals"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
                 >
                     <i data-lucide="share-2" class="w-4.5 h-4.5"></i>
                     <span>Affiliate Referrals</span>
@@ -48,7 +48,7 @@ $myReferralsCount = count($myReferrals);
                 <button 
                     onclick="switchTab('payouts')"
                     id="tab-btn-payouts"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
                 >
                     <i data-lucide="dollar-sign" class="w-4.5 h-4.5"></i>
                     <span>Cash Payouts Ledger</span>
@@ -56,16 +56,16 @@ $myReferralsCount = count($myReferrals);
             <?php endif; ?>
         </nav>
 
-        <div class="mt-auto pt-6 border-t border-slate-800 text-center">
+        <div class="hidden md:block mt-auto pt-6 border-t border-slate-800 text-center">
             <p class="text-[10px] text-slate-500 font-mono">Affiliate Code: <?= htmlspecialchars(isset($currentUser['referralCode']) ? $currentUser['referralCode'] : '') ?></p>
         </div>
     </div>
 
     <!-- Main Content Panel -->
-    <div class="flex-1 p-6 md:p-8 overflow-y-auto max-w-7xl mx-auto w-full">
+    <div class="flex-1 min-w-0 overflow-y-auto bg-slate-900">
         
         <!-- Tab: Referrals -->
-        <div id="tab-content-referrals" class="tab-pane hidden space-y-6">
+        <div id="tab-content-referrals" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Affiliate Conversions Ledger</h1>
                 <p class="text-slate-400 text-sm mt-1">Receive <?= isset($settings['commissionPercentageMarketer']) ? $settings['commissionPercentageMarketer'] : 15 ?>% commission yields instantly on all referred student course purchases.</p>
@@ -113,7 +113,7 @@ $myReferralsCount = count($myReferrals);
                     </div>
                 </div>
 
-                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel">
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
                     <h3 class="font-bold text-sm mb-4 text-white">Affiliate Conversions Log</h3>
                     <div class="overflow-x-auto">
                         <table class="w-full text-xs text-left">
@@ -149,7 +149,7 @@ $myReferralsCount = count($myReferrals);
         </div>
 
         <!-- Tab: Payouts -->
-        <div id="tab-content-payouts" class="tab-pane hidden space-y-6">
+        <div id="tab-content-payouts" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Cash Payouts ledger</h1>
                 <p class="text-slate-400 text-sm mt-1">Lodge payout requests. Reconciliations are managed within 24 business hours.</p>
@@ -188,7 +188,7 @@ $myReferralsCount = count($myReferrals);
                 </div>
 
                 <!-- Withdrawal ledger list -->
-                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel">
+                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
                     <h3 class="font-bold text-sm mb-4 text-white">Withdrawal Cashout History Log</h3>
                     <div class="overflow-x-auto">
                         <table class="w-full text-xs text-left">

@@ -26,21 +26,21 @@ foreach ($myWithdrawals as $w) {
 $myReferralsCount = count(array_filter($referrals, function($r) use ($currentUser) { return $r['referrerId'] === $currentUser['id']; }));
 
 ?>
-<div class="w-full flex-1 flex flex-col md:flex-row min-h-screen bg-slate-900 text-slate-100">
+<div class="w-full flex-1 flex flex-col md:flex-row min-h-0 bg-slate-900 text-slate-100">
     <!-- Sidebar navigation -->
-    <div class="w-full md:w-64 bg-slate-950 p-6 flex flex-col border-b md:border-b-0 md:border-r border-slate-800">
-        <div class="mb-8">
+    <div class="w-full md:w-64 bg-slate-950 p-4 md:p-6 flex flex-col border-b md:border-b-0 md:border-r border-slate-800 md:shrink-0">
+        <div class="mb-4 md:mb-8">
             <span class="text-xs tracking-widest text-[#10b981] font-mono block mb-1">STUDENT ECOSYSTEM</span>
-            <h2 class="text-lg font-bold truncate text-slate-100"><?= htmlspecialchars($currentUser['fullName']) ?></h2>
+            <h2 class="text-base md:text-lg font-bold truncate text-slate-100"><?= htmlspecialchars($currentUser['fullName']) ?></h2>
             <p class="text-xs text-slate-400 font-mono truncate"><?= htmlspecialchars($currentUser['email']) ?></p>
         </div>
 
-        <nav class="flex flex-col gap-2 flex-1 font-sans text-sm font-medium">
+        <nav class="flex flex-row md:flex-col gap-2 overflow-x-auto md:overflow-x-visible pb-2 md:pb-0 scrollbar-none font-sans text-sm font-medium shrink-0">
             <?php if (in_array("courses", $allowedFeatures)): ?>
                 <button 
                     onclick="switchTab('courses')"
                     id="tab-btn-courses"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-905 transition"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
                 >
                     <i data-lucide="book-open" class="w-4.5 h-4.5"></i>
                     <span>My Courses</span>
@@ -51,7 +51,7 @@ $myReferralsCount = count(array_filter($referrals, function($r) use ($currentUse
                 <button 
                     onclick="switchTab('assignments')"
                     id="tab-btn-assignments"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-905 transition"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
                 >
                     <i data-lucide="file-text" class="w-4.5 h-4.5"></i>
                     <span>Homework Center</span>
@@ -62,7 +62,7 @@ $myReferralsCount = count(array_filter($referrals, function($r) use ($currentUse
                 <button 
                     onclick="switchTab('quizzes')"
                     id="tab-btn-quizzes"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-905 transition"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
                 >
                     <i data-lucide="award" class="w-4.5 h-4.5"></i>
                     <span>Quizzes & Exams</span>
@@ -73,7 +73,7 @@ $myReferralsCount = count(array_filter($referrals, function($r) use ($currentUse
                 <button 
                     onclick="switchTab('billing')"
                     id="tab-btn-billing"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-905 transition"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
                 >
                     <i data-lucide="dollar-sign" class="w-4.5 h-4.5"></i>
                     <span>Fees & Billing Slips</span>
@@ -84,7 +84,7 @@ $myReferralsCount = count(array_filter($referrals, function($r) use ($currentUse
                 <button 
                     onclick="switchTab('referral')"
                     id="tab-btn-referral"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-905 transition"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
                 >
                     <i data-lucide="share-2" class="w-4.5 h-4.5"></i>
                     <span>Affiliate Program</span>
@@ -95,7 +95,7 @@ $myReferralsCount = count(array_filter($referrals, function($r) use ($currentUse
                 <button 
                     onclick="switchTab('help')"
                     id="tab-btn-help"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-905 transition"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
                 >
                     <i data-lucide="help-circle" class="w-4.5 h-4.5"></i>
                     <span>Support Center</span>
@@ -103,16 +103,16 @@ $myReferralsCount = count(array_filter($referrals, function($r) use ($currentUse
             <?php endif; ?>
         </nav>
 
-        <div class="mt-auto pt-6 border-t border-slate-800 text-center">
+        <div class="hidden md:block mt-auto pt-6 border-t border-slate-800 text-center">
             <p class="text-[10px] text-slate-500 font-mono">Brillix ID: <?= htmlspecialchars($currentUser['id']) ?></p>
         </div>
     </div>
 
     <!-- Main Content Panel -->
-    <div class="flex-1 p-6 md:p-8 overflow-y-auto max-w-7xl mx-auto w-full">
+    <div class="flex-1 min-w-0 overflow-y-auto bg-slate-900">
         
         <!-- Tab: Courses -->
-        <div id="tab-content-courses" class="tab-pane hidden space-y-6">
+        <div id="tab-content-courses" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div id="courses-list-view">
                 <div class="mb-6">
                     <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Active Academic Enrollment</h1>
@@ -251,7 +251,7 @@ $myReferralsCount = count(array_filter($referrals, function($r) use ($currentUse
         </div>
 
         <!-- Tab: Homework/Assignments -->
-        <div id="tab-content-assignments" class="tab-pane hidden space-y-6">
+        <div id="tab-content-assignments" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Active Academic Assignments</h1>
                 <p class="text-slate-400 text-sm mt-1">Exceed due dates to unlock official credit certificates.</p>
@@ -354,7 +354,7 @@ $myReferralsCount = count(array_filter($referrals, function($r) use ($currentUse
         </div>
 
         <!-- Tab: Quizzes -->
-        <div id="tab-content-quizzes" class="tab-pane hidden space-y-6">
+        <div id="tab-content-quizzes" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Examinations & Competency Quizzes</h1>
                 <p class="text-slate-400 text-sm mt-1">Achieve over 70% average score in terminal exams to trigger academic certifications.</p>
@@ -436,7 +436,7 @@ $myReferralsCount = count(array_filter($referrals, function($r) use ($currentUse
         </div>
 
         <!-- Tab: Billing -->
-        <div id="tab-content-billing" class="tab-pane hidden space-y-6">
+        <div id="tab-content-billing" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Fees, Installments & Bank Slips</h1>
                 <p class="text-slate-400 text-sm mt-1">Upload verified bank wire slip images to authenticate manual enrollments instantly.</p>
@@ -492,7 +492,14 @@ $myReferralsCount = count(array_filter($referrals, function($r) use ($currentUse
 
                         <div>
                             <label class="text-slate-400 block mb-1">Wire Slip Receipt Image/File</label>
-                            <input type="text" id="slip-file" placeholder="slip_receipt_1002.jpg" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                            <div class="flex gap-2">
+                                <input type="text" id="slip-file" placeholder="slip_receipt_1002.jpg" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                                <button type="button" onclick="document.getElementById('slip-file-upload-input').click()" class="px-3 py-2 bg-slate-800 hover:bg-slate-750 border border-slate-700 text-xs rounded text-slate-200 whitespace-nowrap flex items-center gap-1.5 transition">
+                                    <i data-lucide="upload" class="w-3.5 h-3.5 text-blue-400"></i>
+                                    <span>Upload</span>
+                                </button>
+                                <input type="file" id="slip-file-upload-input" accept="image/*" class="hidden" onchange="uploadStudentSlip(this)" />
+                            </div>
                         </div>
 
                         <button type="submit" class="w-full py-2.5 bg-[var(--primary-brand)] text-white hover:opacity-90 font-semibold rounded text-xs uppercase tracking-wider">
@@ -518,7 +525,7 @@ $myReferralsCount = count(array_filter($referrals, function($r) use ($currentUse
                     </div>
 
                     <!-- Payments Log Ledger -->
-                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-805 glass-panel">
+                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
                         <h3 class="font-bold text-sm mb-4 text-white">Payments Slip History Ledger</h3>
                         <div class="overflow-x-auto">
                             <table class="w-full text-xs text-left">
@@ -563,7 +570,7 @@ $myReferralsCount = count(array_filter($referrals, function($r) use ($currentUse
         </div>
 
         <!-- Tab: Affiliate Referral -->
-        <div id="tab-content-referral" class="tab-pane hidden space-y-6">
+        <div id="tab-content-referral" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Student Affiliate & Referral Program</h1>
                 <p class="text-slate-400 text-sm mt-1">Receive <?= isset($settings['commissionPercentageStudent']) ? $settings['commissionPercentageStudent'] : 10 ?>% commission payouts instantly when referred candidates complete enrollments.</p>
@@ -643,7 +650,7 @@ $myReferralsCount = count(array_filter($referrals, function($r) use ($currentUse
                         </div>
                     </div>
 
-                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel">
+                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
                         <h3 class="font-bold text-sm mb-4 text-white">Withdrawal Cashout History Log</h3>
                         <div class="overflow-x-auto">
                             <table class="w-full text-xs text-left">
@@ -684,7 +691,7 @@ $myReferralsCount = count(array_filter($referrals, function($r) use ($currentUse
         </div>
 
         <!-- Tab: Help Desk -->
-        <div id="tab-content-help" class="tab-pane hidden space-y-6">
+        <div id="tab-content-help" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Student Support Center</h1>
                 <p class="text-slate-400 text-sm mt-1">Lodge priority support tickets directly to Brillix Operations Desk.</p>
@@ -1212,5 +1219,46 @@ $myReferralsCount = count(array_filter($referrals, function($r) use ($currentUse
             document.getElementById('ticket-reply-msg').value = '';
             renderReplies(data.replies);
         });
+    }
+
+    function uploadStudentSlip(input) {
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+        
+        const btn = input.previousElementSibling;
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = `<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> <span>Uploading...</span>`;
+        lucide.createIcons();
+        btn.disabled = true;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const base64 = e.target.result;
+            fetch('api.php?action=upload', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: file.name, base64: base64 })
+            })
+            .then(res => res.json())
+            .then(data => {
+                btn.innerHTML = originalHtml;
+                lucide.createIcons();
+                btn.disabled = false;
+                
+                if (data.success) {
+                    document.getElementById('slip-file').value = data.url;
+                    alert('Receipt slip uploaded successfully! Make sure to dispatch the payment record.');
+                } else {
+                    alert('Upload failed: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(err => {
+                btn.innerHTML = originalHtml;
+                lucide.createIcons();
+                btn.disabled = false;
+                alert('Connection error. Could not upload slip.');
+            });
+        };
+        reader.readAsDataURL(file);
     }
 </script>

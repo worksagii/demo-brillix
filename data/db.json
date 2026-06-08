@@ -35,17 +35,6 @@
             "createdAt": "2026-01-05T10:15:00Z"
         },
         {
-            "id": "usr-finance",
-            "email": "finance@brillix.com",
-            "password": "finance123",
-            "fullName": "Ruwan Gunawardena",
-            "role": "Finance Team",
-            "status": "Active",
-            "phone": "+94 76 999 0011",
-            "country": "Sri Lanka",
-            "createdAt": "2026-01-05T11:00:00Z"
-        },
-        {
             "id": "usr-lecturer",
             "email": "lecturer@brillix.com",
             "password": "lecturer123",
@@ -80,6 +69,31 @@
             "referralCode": "STU-SAHAN100",
             "referredById": "usr-marketer",
             "createdAt": "2026-02-01T10:00:00Z"
+        },
+        {
+            "id": "usr-1780936577926",
+            "email": "bla@gmail.com",
+            "password": "12345678",
+            "fullName": "bla",
+            "role": "Lecturer",
+            "status": "Active",
+            "phone": "",
+            "country": "Sri Lanka",
+            "referralCode": null,
+            "createdAt": "2026-06-08T16:36:17+00:00"
+        },
+        {
+            "id": "usr-1780942241653",
+            "email": "12@gmail.com",
+            "password": "12345678",
+            "fullName": "12@brillix.com",
+            "role": "Student",
+            "status": "Active",
+            "phone": "045528545",
+            "country": "Sri Lanka",
+            "referralCode": "STU-12@BR826",
+            "referredById": null,
+            "createdAt": "2026-06-08T18:10:41+00:00"
         }
     ],
     "courses": [
@@ -89,7 +103,7 @@
             "description": "Master modern multi-tenant cloud application design. Includes secure Node API structure, React 19, responsive styling, and fast database strategies.",
             "category": "Software Engineering",
             "price": 45000,
-            "thumbnailUrl": "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=600&auto=format&fit=crop&q=60",
+            "thumbnailUrl": "uploads/Captaxsaxaure.PNG",
             "zoomLink": "https://zoom.us/j/94200000001",
             "zoomSchedule": "Every Saturday at 6:00 PM (LKR Time)",
             "rating": 4.8,
@@ -104,7 +118,7 @@
             "description": "An intensive enterprise-focused syllabus exploring modules integration, human resource frameworks, and secure high-frequency transaction verification.",
             "category": "Information Systems",
             "price": 65000,
-            "thumbnailUrl": "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600&auto=format&fit=crop&q=60",
+            "thumbnailUrl": "uploads/coder-at-work-stockcake.jpg",
             "zoomLink": "https://zoom.us/j/94200000002",
             "zoomSchedule": "Every Sunday at 3:00 PM (LKR Time)",
             "rating": 4.9,
@@ -119,7 +133,7 @@
             "description": "Unlock high-performance growth loops, programmatic acquisition, referral programs, visual dashboard design, and multi-channel lead tracking.",
             "category": "Digital Marketing",
             "price": 30000,
-            "thumbnailUrl": "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=600&auto=format&fit=crop&q=60",
+            "thumbnailUrl": "uploads/Captasasasasasaure.PNG",
             "zoomLink": "https://zoom.us/j/94200000003",
             "zoomSchedule": "Every Wednesday at 7:30 PM (LKR Time)",
             "rating": 4.6,
@@ -345,6 +359,53 @@
             "slipUrl": "jkiljlk",
             "transactionId": "dsfds",
             "invoiceUrl": "#"
+        },
+        {
+            "id": "pay-37053",
+            "studentId": "usr-admin",
+            "studentName": "Super Admin Brillix",
+            "studentEmail": "admin@brillix.com",
+            "courseId": "crs-erp",
+            "courseTitle": "Advanced Business ERP Architectures & Multi-Tenant Systems",
+            "amount": 5000,
+            "paymentMethod": "Commercial Bank",
+            "bankName": "gaya",
+            "status": "Pending",
+            "createdAt": "2026-06-08T19:03:30+00:00",
+            "paymentType": "Full",
+            "slipUrl": "uploads/Captasasasasasaure.PNG"
+        },
+        {
+            "id": "pay-85204",
+            "studentId": "usr-student",
+            "studentName": "Sahan Gunathilake",
+            "studentEmail": "student@brillix.com",
+            "courseId": "crs-erp",
+            "courseTitle": "Advanced Business ERP Architectures & Multi-Tenant Systems",
+            "amount": 45000,
+            "paymentMethod": "Sampath Bank",
+            "bankName": "Commercial Bank",
+            "status": "Approved",
+            "createdAt": "2026-06-08T19:19:00+00:00",
+            "paymentType": "Full",
+            "slipUrl": "test_slip_owner.jpg",
+            "transactionId": "dscdcdc",
+            "invoiceUrl": "#"
+        },
+        {
+            "id": "pay-48189",
+            "studentId": "usr-student",
+            "studentName": "Sahan Gunathilake",
+            "studentEmail": "student@brillix.com",
+            "courseId": "crs-mern",
+            "courseTitle": "Full Stack Cloud Application Development (MERN & Vite)",
+            "amount": 65000,
+            "paymentMethod": "Sampath Bank",
+            "bankName": "Commercial Bank",
+            "status": "Rejected",
+            "createdAt": "2026-06-08T19:20:48+00:00",
+            "paymentType": "Full",
+            "slipUrl": "test_slip_ops.jpg"
         }
     ],
     "referrals": [
@@ -369,6 +430,17 @@
             "status": "Matured",
             "orderValue": 65000,
             "commissionEarned": 9750
+        },
+        {
+            "id": "ref-1780947005446",
+            "referrerId": "usr-marketer",
+            "referrerName": "Kanishka Bandara",
+            "refereeId": "usr-student",
+            "refereeName": "Sahan Gunathilake",
+            "referredAt": "2026-06-08T19:30:05+00:00",
+            "status": "Matured",
+            "orderValue": 45000,
+            "commissionEarned": 6750
         }
     ],
     "commissions": [
@@ -379,7 +451,7 @@
             "userName": "Kanishka Bandara",
             "userRole": "Marketing Team",
             "amount": 6750,
-            "status": "Earned",
+            "status": "Paid",
             "createdAt": "2026-02-02T09:50:00Z"
         },
         {
@@ -389,8 +461,18 @@
             "userName": "Kanishka Bandara",
             "userRole": "Marketing Team",
             "amount": 9750,
-            "status": "Earned",
+            "status": "Paid",
             "createdAt": "2026-06-05T23:02:15+00:00"
+        },
+        {
+            "id": "comm-1780947005446",
+            "referralId": "ref-1780947005446",
+            "userId": "usr-marketer",
+            "userName": "Kanishka Bandara",
+            "userRole": "Marketing Team",
+            "amount": 6750,
+            "status": "Paid",
+            "createdAt": "2026-06-08T19:30:05+00:00"
         }
     ],
     "withdrawals": [
@@ -403,8 +485,9 @@
             "bankName": "Commercial Bank",
             "accountNumber": "10029988112",
             "accountHolder": "K. R. Bandara",
-            "status": "Pending",
-            "requestedAt": "2026-06-02T10:00:00Z"
+            "status": "Approved",
+            "requestedAt": "2026-06-02T10:00:00Z",
+            "processedAt": "2026-06-08T19:30:42+00:00"
         }
     ],
     "attendance": [
@@ -550,7 +633,7 @@
     ],
     "settings": {
         "academyName": "Brillix Academy",
-        "academyLogo": "\u26a1 Brillix Academy",
+        "academyLogo": "uploads/BrillixLogo_White_.png",
         "faviconUrl": "/favicon.ico",
         "academyDescription": "Enterprise Cloud Learning Suite for Modern Specialists",
         "contactEmail": "corporate@brillixacademy.com",
@@ -618,16 +701,14 @@
                 "referrals",
                 "payouts"
             ],
-            "Finance Team": [
-                "revenues",
-                "slips",
-                "commissions"
-            ],
             "Operations Manager": [
                 "enroll",
                 "tickets",
                 "announcements",
-                "courses"
+                "courses",
+                "revenues",
+                "slips",
+                "commissions"
             ],
             "Owner": [
                 "users",
@@ -635,7 +716,10 @@
                 "whitelabel",
                 "theme-engine",
                 "widgets",
-                "audits"
+                "audits",
+                "revenues",
+                "slips",
+                "commissions"
             ]
         },
         "systemFont": "Inter"
@@ -698,6 +782,193 @@
         }
     ],
     "logs": [
+        {
+            "id": "log-1780947042412",
+            "userId": "usr-owner",
+            "userName": "Mrs. Sanduni Jayasuriya",
+            "role": "Owner",
+            "action": "Payout Approved",
+            "details": "Updated withdrawal ID wth-1 status to Approved",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+            "time": "2026-06-08T19:30:42+00:00"
+        },
+        {
+            "id": "log-1780946800145",
+            "userId": "usr-owner",
+            "userName": "Mrs. Sanduni Jayasuriya",
+            "role": "Owner",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+            "time": "2026-06-08T19:26:40+00:00"
+        },
+        {
+            "id": "log-1780946492268",
+            "userId": "usr-student",
+            "userName": "Sahan Gunathilake",
+            "role": "Student",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+            "time": "2026-06-08T19:21:32+00:00"
+        },
+        {
+            "id": "log-1780946448253",
+            "userId": "usr-student",
+            "userName": "Sahan Gunathilake",
+            "role": "Student",
+            "action": "Slip Dispatch Logged",
+            "details": "Submitted slip for course Full Stack Cloud Application Development (MERN & Vite) (Rs. 65,000)",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+            "time": "2026-06-08T19:20:48+00:00"
+        },
+        {
+            "id": "log-1780946340095",
+            "userId": "usr-student",
+            "userName": "Sahan Gunathilake",
+            "role": "Student",
+            "action": "Slip Dispatch Logged",
+            "details": "Submitted slip for course Advanced Business ERP Architectures & Multi-Tenant Systems (Rs. 45,000)",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+            "time": "2026-06-08T19:19:00+00:00"
+        },
+        {
+            "id": "log-1780945982933",
+            "userId": "usr-student",
+            "userName": "Sahan Gunathilake",
+            "role": "Student",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+            "time": "2026-06-08T19:13:02+00:00"
+        },
+        {
+            "id": "log-1780945923428",
+            "userId": "usr-owner",
+            "userName": "Mrs. Sanduni Jayasuriya",
+            "role": "Owner",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+            "time": "2026-06-08T19:12:03+00:00"
+        },
+        {
+            "id": "log-1780945895919",
+            "userId": "usr-owner",
+            "userName": "Mrs. Sanduni Jayasuriya",
+            "role": "Owner",
+            "action": "Account Modified",
+            "details": "Updated details for: Sahan Gunathilake",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+            "time": "2026-06-08T19:11:35+00:00"
+        },
+        {
+            "id": "log-1780945745572",
+            "userId": "usr-owner",
+            "userName": "Mrs. Sanduni Jayasuriya",
+            "role": "Owner",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+            "time": "2026-06-08T19:09:05+00:00"
+        },
+        {
+            "id": "log-1780944305261",
+            "userId": "usr-student",
+            "userName": "Sahan Gunathilake",
+            "role": "Student",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+            "time": "2026-06-08T18:45:05+00:00"
+        },
+        {
+            "id": "log-1780944070814",
+            "userId": "usr-student",
+            "userName": "Sahan Gunathilake",
+            "role": "Student",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+            "time": "2026-06-08T18:41:10+00:00"
+        },
+        {
+            "id": "log-1780942247266",
+            "userId": "usr-1780942241653",
+            "userName": "12@brillix.com",
+            "role": "Student",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+            "time": "2026-06-08T18:10:47+00:00"
+        },
+        {
+            "id": "log-1780942241761",
+            "userId": "usr-1780942241653",
+            "userName": "12@brillix.com",
+            "role": "Student",
+            "action": "Student Self-Registration",
+            "details": "Account created with code STU-12@BR826",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+            "time": "2026-06-08T18:10:41+00:00"
+        },
+        {
+            "id": "log-1780942160920",
+            "userId": "usr-student",
+            "userName": "Sahan Gunathilake",
+            "role": "Student",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+            "time": "2026-06-08T18:09:20+00:00"
+        },
+        {
+            "id": "log-1780942146297",
+            "userId": "usr-student",
+            "userName": "Sahan Gunathilake",
+            "role": "Student",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+            "time": "2026-06-08T18:09:06+00:00"
+        },
+        {
+            "id": "log-1780941429335",
+            "userId": "usr-student",
+            "userName": "Sahan Gunathilake",
+            "role": "Student",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+            "time": "2026-06-08T17:57:09+00:00"
+        },
+        {
+            "id": "log-1780940982142",
+            "userId": "usr-student",
+            "userName": "Sahan Gunathilake",
+            "role": "Student",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+            "time": "2026-06-08T17:49:42+00:00"
+        },
         {
             "id": "log-1780700433964",
             "userId": "usr-finance",

@@ -174,7 +174,7 @@ switch ($action) {
 
     case 'settings':
         if ($method === 'POST') {
-            $user = requireRoles(['Super Admin', 'Owner']);
+            $user = requireRoles(['Super Admin', 'Owner', 'Operations Manager']);
             $db = readDB();
             
             $db['settings'] = array_merge($db['settings'], $input);
@@ -642,7 +642,7 @@ switch ($action) {
             sendResponse($record);
         } elseif ($method === 'PUT') {
             // Finance Team verifying bank slips
-            requireRoles(['Super Admin', 'Owner', 'Finance Team']);
+            requireRoles(['Super Admin', 'Owner', 'Operations Manager']);
             $payId = isset($_GET['id']) ? $_GET['id'] : '';
             if (empty($payId)) sendError('Payment ID required.');
 
@@ -813,7 +813,7 @@ switch ($action) {
             sendResponse(['success' => true]);
         } elseif ($method === 'PUT') {
             // Finance Team Settle payouts
-            requireRoles(['Super Admin', 'Owner', 'Finance Team']);
+            requireRoles(['Super Admin', 'Owner', 'Operations Manager']);
             $wdId = isset($_GET['id']) ? $_GET['id'] : '';
             if (empty($wdId)) sendError('Withdrawal request ID required.');
 

@@ -123,7 +123,7 @@ if (!$isSuperAdmin) {
 }
 ?>
 <!doctype html>
-<html lang="en">
+<html lang="en" class="max-w-full overflow-x-hidden">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -138,7 +138,7 @@ if (!$isSuperAdmin) {
     <!-- Render Dynamic White-label styling overrides -->
     <?php renderThemeStyles($settings); ?>
 </head>
-<body class="min-h-screen text-slate-100 flex flex-col">
+<body class="min-h-screen text-slate-100 flex flex-col max-w-full overflow-x-hidden">
 
     <!-- Impersonation Floating Status Notification Strip -->
     <?php if ($impersonatedRole): ?>
@@ -156,39 +156,65 @@ if (!$isSuperAdmin) {
     <?php endif; ?>
 
     <!-- Core Frame Header -->
-    <header class="bg-slate-950 border-b border-slate-800 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-            <i data-lucide="graduation-cap" class="text-[var(--primary-brand)] w-8 h-8"></i>
-            <div>
-                <h1 class="text-xl font-bold tracking-tight text-white"><?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : "Brillix Academy") ?></h1>
-                <p class="text-[10px] font-mono text-slate-400">• Enterprise ERP management suite</p>
-            </div>
-        </div>
+    <header class="bg-slate-950 border-b border-slate-800 shrink-0 w-full">
+        <div class="max-w-7xl mx-auto w-full px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3 shrink-0">
+                <?php if (isset($settings['academyLogo']) && (strpos($settings['academyLogo'], 'http') === 0 || strpos($settings['academyLogo'], '/') === 0 || strpos($settings['academyLogo'], 'data:') === 0 || strpos($settings['academyLogo'], 'uploads/') === 0)): ?>
+                    <div class="relative w-8 h-8 shrink-0 group">
+                        <img id="header-logo-img" src="<?= htmlspecialchars($settings['academyLogo']) ?>" alt="Academy Logo" class="w-8 h-8 object-contain rounded bg-slate-950/20 border border-slate-800" referrerPolicy="no-referrer" />
+                        <?php if (in_array($currentUser['role'], ['Super Admin', 'Owner', 'Operations Manager'])): ?>
+                            <div onclick="triggerAcademyLogoUpload()" class="absolute inset-0 bg-black/60 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity duration-200" title="Upload Academy Logo">
+                                <i data-lucide="camera" class="w-4 h-4 text-white"></i>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                <?php else: ?>
+                    <div class="relative w-8 h-8 shrink-0 flex items-center justify-center group">
+                        <i id="header-logo-icon" data-lucide="graduation-cap" class="text-[var(--primary-brand)] w-8 h-8"></i>
+                        <?php if (in_array($currentUser['role'], ['Super Admin', 'Owner', 'Operations Manager'])): ?>
+                            <div onclick="triggerAcademyLogoUpload()" class="absolute inset-0 bg-black/60 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity duration-200" title="Upload Academy Logo">
+                                <i data-lucide="camera" class="w-4 h-4 text-white"></i>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+                
+                <?php if (in_array($currentUser['role'], ['Super Admin', 'Owner', 'Operations Manager'])): ?>
+                    <input type="file" id="academy-logo-file-input" accept="image/*" class="hidden" onchange="handleAcademyLogoUpload(event)" />
+                    <input type="file" id="course-thumbnail-file-input" accept="image/*" class="hidden" onchange="handleCourseThumbnailUpload(event)" />
+                <?php endif; ?>
 
-        <div class="flex items-center gap-4 font-mono text-xs text-slate-400 flex-wrap">
-            <button 
-                onclick="window.location.reload();"
-                class="flex items-center gap-1.5 px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-805 rounded-lg text-slate-300 transition"
-                title="Synchronize Database Tables"
-            >
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-blue-400"></i>
-                <span>Sync Database</span>
-            </button>
-
-            <div class="h-5 w-[1px] bg-slate-800" />
-
-            <div class="flex items-center gap-3 font-sans">
-                <div class="text-right">
-                    <span class="block text-slate-200 font-bold leading-none"><?= htmlspecialchars($currentUser['fullName']) ?></span>
-                    <span class="text-[10px] text-slate-500 block mt-0.5"><?= htmlspecialchars($currentUser['role']) ?> Account</span>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight text-white"><?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : "Brillix Academy") ?></h1>
+                    <p class="text-[10px] font-mono text-slate-400">• Enterprise ERP management suite</p>
                 </div>
-                <a 
-                    href="api.php?action=logout"
-                    class="p-2 bg-slate-900 hover:text-rose-400 rounded-lg text-slate-400 transition"
-                    title="Disconnect Session"
+            </div>
+
+            <div class="flex items-center gap-4 font-mono text-xs text-slate-400 shrink-0">
+                <button 
+                    onclick="window.location.reload();"
+                    class="flex items-center gap-1.5 px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg text-slate-300 transition shrink-0 whitespace-nowrap"
+                    title="Synchronize Database Tables"
                 >
-                    <i data-lucide="log-out" class="w-4 h-4"></i>
-                </a>
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-blue-400"></i>
+                    <span>Sync Database</span>
+                </button>
+
+                <div class="h-5 w-[1px] bg-slate-800 shrink-0" />
+
+                <div class="flex items-center gap-3 font-sans shrink-0">
+                    <div class="text-right shrink-0">
+                        <span class="block text-slate-200 font-bold leading-none whitespace-nowrap"><?= htmlspecialchars($currentUser['fullName']) ?></span>
+                        <span class="text-[10px] text-slate-500 block mt-0.5 whitespace-nowrap"><?= htmlspecialchars($currentUser['role']) ?> Account</span>
+                    </div>
+                    <a 
+                        href="api.php?action=logout"
+                        class="p-2 bg-slate-900 hover:text-rose-400 rounded-lg text-slate-400 transition shrink-0"
+                        title="Disconnect Session"
+                    >
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                    </a>
+                </div>
             </div>
         </div>
     </header>
@@ -206,9 +232,6 @@ if (!$isSuperAdmin) {
                 break;
             case 'Marketing Team':
                 require_once __DIR__ . '/views/marketing.php';
-                break;
-            case 'Finance Team':
-                require_once __DIR__ . '/views/finance.php';
                 break;
             case 'Operations Manager':
                 require_once __DIR__ . '/views/ops.php';
@@ -240,6 +263,103 @@ if (!$isSuperAdmin) {
                 }
             });
         }
+
+        <?php if (in_array($currentUser['role'], ['Super Admin', 'Owner', 'Operations Manager'])): ?>
+        let currentEditingCourseId = null;
+
+        function triggerAcademyLogoUpload() {
+            const input = document.getElementById('academy-logo-file-input');
+            if (input) input.click();
+        }
+
+        function handleAcademyLogoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const base64 = e.target.result;
+                fetch('api.php?action=upload', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: file.name, base64: base64 })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        fetch('api.php?action=settings', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ academyLogo: data.url })
+                        })
+                        .then(res => res.json())
+                        .then(settingsData => {
+                            if (settingsData.success) {
+                                alert('Academy logo updated successfully!');
+                                window.location.reload();
+                            } else {
+                                alert('Saving settings failed: ' + (settingsData.error || 'Unknown error'));
+                            }
+                        });
+                    } else {
+                        alert('Upload failed: ' + (data.error || 'Unknown error'));
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    alert('An error occurred during logo upload.');
+                });
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function triggerCourseThumbnailUpload(courseId) {
+            currentEditingCourseId = courseId;
+            const input = document.getElementById('course-thumbnail-file-input');
+            if (input) input.click();
+        }
+
+        function handleCourseThumbnailUpload(event) {
+            const file = event.target.files[0];
+            if (!file || !currentEditingCourseId) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const base64 = e.target.result;
+                fetch('api.php?action=upload', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: file.name, base64: base64 })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        fetch('api.php?action=courses&id=' + currentEditingCourseId, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ thumbnailUrl: data.url })
+                        })
+                        .then(res => res.json())
+                        .then(courseData => {
+                            if (courseData.id) {
+                                alert('Course thumbnail updated successfully!');
+                                window.location.reload();
+                            } else {
+                                alert('Saving course thumbnail failed: ' + (courseData.error || 'Unknown error'));
+                            }
+                        });
+                    } else {
+                        alert('Upload failed: ' + (data.error || 'Unknown error'));
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    alert('An error occurred during course thumbnail upload.');
+                });
+            };
+            reader.readAsDataURL(file);
+        }
+        <?php endif; ?>
     </script>
 </body>
 </html>

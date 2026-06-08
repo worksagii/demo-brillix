@@ -1,0 +1,1067 @@
+<?php
+/**
+ * views/admin.php - Super Admin & Owner Dashboard template
+ */
+
+$isSuperAdmin = ($activeRole === 'Super Admin');
+$allowedFeatures = $isSuperAdmin 
+    ? ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits"]
+    : (isset($settings['roleFeatures']['Owner']) ? $settings['roleFeatures']['Owner'] : ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits"]);
+
+$lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lecturer'; });
+
+// Translations Mapping
+$translations = [
+    "English" => [
+        "dashboard" => "Dashboard", "accounts" => "Institutional Accounts", "whitelabel" => "White Label System",
+        "theme_engine" => "Theme Engine Studio", "widgets" => "Dashboard Builder", "audits" => "System Audits Logs",
+        "branding_title" => "Institutional Branding (White Label)", "branding_desc" => "Configure visual assets, color HEX schemes, bank details, and dynamic certificate/invoice engines graphically without code.",
+        "theme_studio_title" => "Web Theme Engine Studio", "theme_studio_desc" => "Configure, rename, and custom-define beautiful visual palettes for all student, lecturer, and admin portals in real-time."
+    ],
+    "Sinhalese (Sri Lanka)" => [
+        "dashboard" => "පාලන පුවරුව (Dashboard)", "accounts" => "ආයතනික ගිණුම් (Accounts)", "whitelabel" => "වයිට් ලේබල් පද්ධතිය (White Label)",
+        "theme_engine" => "තේමා එන්ජිම (Theme Engine)", "widgets" => "විජට් සාදන්නා (Dashboard Builder)", "audits" => "පද්ධති විගණන ලඝු-සටහන් (Audits)",
+        "branding_title" => "ආයතනික සන්නාමකරණය (White Label)", "branding_desc" => "කේත ලිවීමෙන් තොරව දෘශ්‍ය වත්කම්, වර්ණ HEX ක්‍රම, බැංකු තොරතුරු සහ ගතික සහතික/ඉන්වොයිස් එන්ජින් සකසන්න.",
+        "theme_studio_title" => "තේමා එන්ජින් චිත්‍රාගාරය (Theme Engine)", "theme_studio_desc" => "තත්‍ය කාලීනව සියලුම ශිෂ්‍ය, කථිකාචාර්ය සහ පරිපාලන ද්වාර සඳහා අලංකාර තේමා සකසන්න."
+    ],
+    "Tamil (Sri Lanka)" => [
+        "dashboard" => "டாஷ்போர்டு (Dashboard)", "accounts" => "நிறுவன கணக்குகள் (Accounts)", "whitelabel" => "வொயிட் லேபிள் சிஸ்டம் (White Label)",
+        "theme_engine" => "தீம் என்ஜின் (Theme Engine)", "widgets" => "டாஷ்போர்டு பில்டர் (Dashboard Builder)", "audits" => "கணினி தணிக்கை பதிவுகள் (Audits)",
+        "branding_title" => "நிறுவன முத்திரை (White Label)", "branding_desc" => "குறியீடு இல்லாமல் காட்சி சொத்துக்கள், வங்கி விவரங்கள் மற்றும் மாறும் சான்றிதழ்/விலைப்பட்டியல் இயந்திரங்களை வடிவமைக்கவும்.",
+        "theme_studio_title" => "தீம் என்ஜின் ஸ்டுடியோ (Theme Engine)", "theme_studio_desc" => "நிகழ்நேரத்தில் அனைத்து மாணவர், விரிவுரையாளர் மற்றும் நிர்வாக போர்ட்டல்களுக்கும் காட்சி தட்டுகளை உள்ளமைக்கவும்."
+    ]
+];
+
+$activeLang = isset($settings['language']) ? $settings['language'] : "English";
+function t($key, $default) {
+    global $translations, $activeLang;
+    return isset($translations[$activeLang][$key]) ? $translations[$activeLang][$key] : $default;
+}
+
+$hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser['role'] === 'Owner');
+?>
+<div class="w-full flex-1 flex flex-col md:flex-row min-h-screen bg-slate-900 text-slate-100">
+    <!-- Sidebar navigation -->
+    <div class="w-full md:w-64 bg-slate-950 p-6 flex flex-col border-b md:border-b-0 md:border-r border-slate-800">
+        <div class="mb-4">
+            <span class="text-xs tracking-widest text-blue-500 font-mono block mb-1">SUPER ADMIN PANEL</span>
+            <h2 class="text-lg font-bold truncate text-slate-100"><?= htmlspecialchars($currentUser['fullName']) ?></h2>
+            <p class="text-xs text-slate-400 font-mono truncate"><?= htmlspecialchars($currentUser['email']) ?></p>
+        </div>
+
+        <!-- Impersonation Selector -->
+        <div class="mb-6 p-3 bg-blue-950/20 rounded-lg border border-blue-500/20">
+            <span class="text-[10px] tracking-wider text-blue-400 font-bold block mb-2 text-center uppercase">VIEW-AS-USER CONTROL</span>
+            <select 
+                id="impersonation-select"
+                onchange="triggerImpersonation(this.value)"
+                class="w-full bg-slate-900 border border-slate-800 text-[11px] text-white py-1 rounded px-1.5 focus:outline-none"
+            >
+                <option value="">&mdash; None (Admin Default) &mdash;</option>
+                <option value="Student" <?= $impersonatedRole === 'Student' ? 'selected' : '' ?>>View Student Dashboard</option>
+                <option value="Lecturer" <?= $impersonatedRole === 'Lecturer' ? 'selected' : '' ?>>View Lecturer Dashboard</option>
+                <option value="Marketing Team" <?= $impersonatedRole === 'Marketing Team' ? 'selected' : '' ?>>View Marketer Dashboard</option>
+                <option value="Finance Team" <?= $impersonatedRole === 'Finance Team' ? 'selected' : '' ?>>View Finance Dashboard</option>
+                <option value="Operations Manager" <?= $impersonatedRole === 'Operations Manager' ? 'selected' : '' ?>>View Operations Dashboard</option>
+                <option value="Owner" <?= $impersonatedRole === 'Owner' ? 'selected' : '' ?>>View Owner Dashboard</option>
+            </select>
+        </div>
+
+        <nav class="flex flex-col gap-2 flex-1 font-sans text-sm font-medium">
+            <?php if (in_array("users", $allowedFeatures)): ?>
+                <button 
+                    onclick="switchTab('users')"
+                    id="tab-btn-users"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition"
+                >
+                    <i data-lucide="users" class="w-4.5 h-4.5"></i>
+                    <span><?= t("accounts", "Institutional Accounts") ?></span>
+                </button>
+            <?php endif; ?>
+
+            <?php if (in_array("courses", $allowedFeatures)): ?>
+                <button 
+                    onclick="switchTab('courses')"
+                    id="tab-btn-courses"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition"
+                >
+                    <i data-lucide="book-open" class="w-4.5 h-4.5"></i>
+                    <span>Course Syllabus Hub</span>
+                </button>
+            <?php endif; ?>
+
+            <?php if ($hasBrandingClearance): ?>
+                <?php if (in_array("whitelabel", $allowedFeatures)): ?>
+                    <button 
+                        onclick="switchTab('whitelabel')"
+                        id="tab-btn-whitelabel"
+                        class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition"
+                    >
+                        <i data-lucide="settings" class="w-4.5 h-4.5"></i>
+                        <span><?= t("whitelabel", "White Label System") ?></span>
+                    </button>
+                <?php endif; ?>
+
+                <?php if (in_array("theme-engine", $allowedFeatures)): ?>
+                    <button 
+                        onclick="switchTab('theme-engine')"
+                        id="tab-btn-theme-engine"
+                        class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition"
+                    >
+                        <i data-lucide="palette" class="w-4.5 h-4.5"></i>
+                        <span><?= t("theme_engine", "Theme Engine Studio") ?></span>
+                    </button>
+                <?php endif; ?>
+            <?php endif; ?>
+
+            <?php if (in_array("widgets", $allowedFeatures)): ?>
+                <button 
+                    onclick="switchTab('widgets')"
+                    id="tab-btn-widgets"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition"
+                >
+                    <i data-lucide="grid" class="w-4.5 h-4.5"></i>
+                    <span><?= t("widgets", "Dashboard Builder") ?></span>
+                </button>
+            <?php endif; ?>
+
+            <?php if (in_array("audits", $allowedFeatures)): ?>
+                <button 
+                    onclick="switchTab('audits')"
+                    id="tab-btn-audits"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition"
+                >
+                    <i data-lucide="activity" class="w-4.5 h-4.5"></i>
+                    <span><?= t("audits", "System Audits Logs") ?></span>
+                </button>
+            <?php endif; ?>
+        </nav>
+
+        <div class="mt-auto pt-4 border-t border-slate-800 text-center font-mono text-[10px] text-slate-500">
+            Control-Panel Version 1.10
+        </div>
+    </div>
+
+    <!-- Main Content Panel -->
+    <div class="flex-1 p-6 md:p-8 overflow-y-auto max-w-7xl mx-auto w-full">
+        
+        <!-- Tab: Users -->
+        <div id="tab-content-users" class="tab-pane hidden space-y-6">
+            <div class="mb-6">
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Institutional Accounts Console</h1>
+                <p class="text-slate-400 text-sm mt-1">Manage accounts metadata, status controls, and role authorizations.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- User list table -->
+                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel">
+                    <h3 class="font-bold text-sm mb-4 text-white">Registered Academy Profiles</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                    <th class="py-2.5">Name / Email</th>
+                                    <th class="py-2.5">Authorized Role</th>
+                                    <th class="py-2.5">Account Status</th>
+                                    <th class="py-2.5 text-right">Audit Action</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                                <?php foreach ($users as $u): ?>
+                                    <tr class="hover:bg-slate-900/50 transition">
+                                        <td class="py-3">
+                                            <span class="font-bold text-slate-200 block"><?= htmlspecialchars($u['fullName']) ?></span>
+                                            <span class="text-[10px] text-slate-500 font-mono block"><?= htmlspecialchars($u['email']) ?></span>
+                                        </td>
+                                        <td class="py-3 font-mono"><?= htmlspecialchars($u['role']) ?></td>
+                                        <td class="py-3">
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-mono <?= $u['status'] === 'Active' ? 'bg-[#10b981]/15 text-[#10b981]' : 'bg-rose-500/15 text-rose-400' ?>"><?= $u['status'] ?></span>
+                                        </td>
+                                        <td class="py-3 text-right">
+                                            <div class="flex gap-2 justify-end">
+                                                <button onclick="editUserAccount(<?= htmlspecialchars(json_encode($u)) ?>)" class="text-blue-400 font-semibold hover:underline">Edit</button>
+                                                <?php if ($currentUser['role'] === 'Super Admin' && $currentUser['id'] !== $u['id']): ?>
+                                                    <button onclick="deleteUserAccount('<?= $u['id'] ?>')" class="text-rose-400 font-semibold hover:underline">Delete</button>
+                                                <?php endif; ?>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Add/edit user form -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 h-fit glass-panel text-xs">
+                    <h3 id="user-form-header" class="font-bold text-sm mb-4 border-b border-slate-805 pb-3">Register New Account</h3>
+                    <form onsubmit="handleUserSubmit(event)" class="space-y-4">
+                        <input type="hidden" id="user-edit-id" />
+                        <div>
+                            <label class="text-slate-400 block mb-1">Full Name</label>
+                            <input type="text" id="user-fullname" placeholder="Sahan Gunathilake" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Email Address</label>
+                            <input type="email" id="user-email" placeholder="student@brillix.com" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Session Passkey (Leave blank to keep current when editing)</label>
+                            <input type="password" id="user-password" placeholder="Choose strong passkey" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-slate-400 block mb-1">Role Type</label>
+                                <select id="user-role" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white">
+                                    <option value="Student">Student</option>
+                                    <option value="Lecturer">Lecturer</option>
+                                    <option value="Marketing Team">Marketing Team</option>
+                                    <option value="Finance Team">Finance Team</option>
+                                    <option value="Operations Manager">Operations Manager</option>
+                                    <option value="Owner">Owner</option>
+                                    <?php if ($isSuperAdmin): ?>
+                                        <option value="Super Admin">Super Admin</option>
+                                    <?php endif; ?>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Status</label>
+                                <select id="user-status" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white">
+                                    <option value="Active">Active</option>
+                                    <option value="Suspended">Suspended</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2">
+                            <button type="button" id="user-cancel-edit-btn" onclick="cancelUserEditing()" class="flex-1 py-2 bg-slate-900 border border-slate-800 text-slate-400 rounded font-semibold hidden">Cancel</button>
+                            <button type="submit" id="user-submit-btn" class="flex-1 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded font-semibold">Publish User</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Course Syllabus (Same editing features as Ops but embedded here) -->
+        <div id="tab-content-courses" class="tab-pane hidden space-y-6">
+            <div class="mb-6">
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Course Syllabus Hub</h1>
+                <p class="text-slate-400 text-sm mt-1">Manage active courses and prices.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Syllabus listing -->
+                <div class="lg:col-span-2 space-y-4">
+                    <h3 class="font-bold text-base text-slate-300">Registered Courses</h3>
+                    <div class="space-y-3">
+                        <?php foreach ($courses as $c): ?>
+                            <div class="p-4 bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-between gap-4 glass-panel text-xs">
+                                <div class="flex gap-4 items-center">
+                                    <img src="<?= htmlspecialchars($c['thumbnailUrl']) ?>" class="w-12 h-12 object-cover rounded border border-slate-800" />
+                                    <div>
+                                        <h4 class="font-bold text-sm text-slate-100"><?= htmlspecialchars($c['title']) ?></h4>
+                                        <p class="text-slate-400 font-mono">Lecturer Account: <?= htmlspecialchars($c['lecturerName']) ?></p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-2 whitespace-nowrap">
+                                    <button onclick="openCourseEditor(<?= htmlspecialchars(json_encode($c)) ?>)" class="px-2.5 py-1.5 bg-slate-900 border border-slate-800 hover:bg-slate-850 rounded font-semibold text-white">Edit</button>
+                                    <button onclick="handleArchiveCourse('<?= $c['id'] ?>', '<?= htmlspecialchars($c['title']) ?>')" class="px-2.5 py-1.5 bg-rose-600/15 border border-rose-500/20 text-rose-400 rounded hover:bg-rose-600 hover:text-white">Archive</button>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+
+                <!-- Form Course editor -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 h-fit glass-panel text-xs">
+                    <h3 id="course-form-header" class="font-bold text-sm mb-4 border-b border-slate-800 pb-3">Deploy New Course</h3>
+                    <form onsubmit="handleCourseSubmit(event)" class="space-y-3.5">
+                        <input type="hidden" id="edit-course-id" />
+                        <div>
+                            <label class="text-slate-400 block mb-1">Course Title</label>
+                            <input type="text" id="course-title-f" placeholder="e.g. Advanced AI Engine Designs" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Price bracket (LKR)</label>
+                            <input type="number" id="course-price-f" placeholder="35000" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Category Domain</label>
+                            <select id="course-category-f" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white">
+                                <option value="Software Engineering">Software Engineering</option>
+                                <option value="Information Systems">Information Systems</option>
+                                <option value="Digital Marketing">Digital Marketing</option>
+                                <option value="Commerce & Accounting">Commerce & Accounting</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Syllabus Instructor</label>
+                            <select id="course-lecturer-f" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white">
+                                <?php foreach ($lecturerUsers as $usr): ?>
+                                    <option value="<?= $usr['id'] ?>"><?= htmlspecialchars($usr['fullName']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Zoom Link</label>
+                            <input type="text" id="course-zoom-f" placeholder="Meeting Link" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Zoom Schedule description</label>
+                            <input type="text" id="course-schedule-f" placeholder="Saturday 6:00 PM" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Syllabus brief description</label>
+                            <textarea id="course-description-f" rows="3" placeholder="Overview notes..." class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white"></textarea>
+                        </div>
+
+                        <div class="flex gap-2">
+                            <button type="button" id="course-cancel-edit-btn" onclick="cancelCourseEditing()" class="flex-1 py-2 bg-slate-900 border border-slate-800 text-slate-400 rounded font-semibold hidden">Cancel</button>
+                            <button type="submit" id="course-submit-btn" class="flex-1 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded font-semibold">Publish Course</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: White Label System settings -->
+        <div id="tab-content-whitelabel" class="tab-pane hidden space-y-6">
+            <div class="mb-6">
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white"><?= t("branding_title", "Institutional Branding (White Label)") ?></h1>
+                <p class="text-slate-400 text-sm mt-1"><?= t("branding_desc", "Configure visual assets, color HEX schemes, bank details, and dynamic certificate/invoice engines graphically without code.") ?></p>
+            </div>
+
+            <form onsubmit="handleSaveSettings(event)" class="space-y-6 text-xs">
+                <!-- Visual Assets branding -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel space-y-4">
+                    <h3 class="font-bold text-sm text-slate-200">Visual Identity Branding</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="text-slate-400 block mb-1">Academy Name Title</label>
+                            <input type="text" id="sett-name" value="<?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Logo URL/Mark</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="sett-logo" value="<?= htmlspecialchars(isset($settings['academyLogo']) ? $settings['academyLogo'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                                <button type="button" onclick="document.getElementById('logo-file-input').click()" class="px-3 py-2 bg-slate-800 hover:bg-slate-750 border border-slate-700 text-xs rounded text-slate-200 whitespace-nowrap flex items-center gap-1.5 transition">
+                                    <i data-lucide="upload" class="w-3.5 h-3.5 text-blue-400"></i>
+                                    <span>Upload</span>
+                                </button>
+                                <input type="file" id="logo-file-input" accept="image/*" class="hidden" onchange="uploadLogoImage(this)" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Favicon URL Link</label>
+                            <input type="text" id="sett-favicon" value="<?= htmlspecialchars(isset($settings['faviconUrl']) ? $settings['faviconUrl'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-slate-400 block mb-1">Branding Tagline Description</label>
+                            <input type="text" id="sett-description" value="<?= htmlspecialchars(isset($settings['academyDescription']) ? $settings['academyDescription'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-slate-400 block mb-1">Contact Email</label>
+                                <input type="email" id="sett-email" value="<?= htmlspecialchars(isset($settings['contactEmail']) ? $settings['contactEmail'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white" />
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Contact Telephone</label>
+                                <input type="text" id="sett-phone" value="<?= htmlspecialchars(isset($settings['contactPhone']) ? $settings['contactPhone'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Locales / yields -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel space-y-4">
+                    <h3 class="font-bold text-sm text-slate-200">Locales & Commission Yields</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div>
+                            <label class="text-slate-400 block mb-1">Default Country Region</label>
+                            <input type="text" id="sett-country" value="<?= htmlspecialchars(isset($settings['country']) ? $settings['country'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Currency Code</label>
+                            <input type="text" id="sett-currency" value="<?= htmlspecialchars(isset($settings['currency']) ? $settings['currency'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Currency Symbol</label>
+                            <input type="text" id="sett-symbol" value="<?= htmlspecialchars(isset($settings['currencySymbol']) ? $settings['currencySymbol'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">System Language Mode</label>
+                            <select id="sett-lang" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white">
+                                <option value="English" <?= $activeLang === 'English' ? 'selected' : '' ?>>English</option>
+                                <option value="Sinhalese (Sri Lanka)" <?= $activeLang === 'Sinhalese (Sri Lanka)' ? 'selected' : '' ?>>Sinhalese</option>
+                                <option value="Tamil (Sri Lanka)" <?= $activeLang === 'Tamil (Sri Lanka)' ? 'selected' : '' ?>>Tamil</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="text-slate-400 block mb-1">System Base Typography</label>
+                            <select id="sett-font" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white">
+                                <option value="Inter" <?= (isset($settings['systemFont']) && $settings['systemFont'] === 'Inter') ? 'selected' : '' ?>>Inter</option>
+                                <option value="Outfit" <?= (isset($settings['systemFont']) && $settings['systemFont'] === 'Outfit') ? 'selected' : '' ?>>Outfit</option>
+                                <option value="Space Grotesk" <?= (isset($settings['systemFont']) && $settings['systemFont'] === 'Space Grotesk') ? 'selected' : '' ?>>Space Grotesk</option>
+                                <option value="JetBrains Mono" <?= (isset($settings['systemFont']) && $settings['systemFont'] === 'JetBrains Mono') ? 'selected' : '' ?>>JetBrains Mono</option>
+                                <option value="Sora" <?= (isset($settings['systemFont']) && $settings['systemFont'] === 'Sora') ? 'selected' : '' ?>>Sora</option>
+                                <option value="Montserrat" <?= (isset($settings['systemFont']) && $settings['systemFont'] === 'Montserrat') ? 'selected' : '' ?>>Montserrat</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Marketer Yield percentage (%)</label>
+                            <input type="number" id="sett-comm-marketer" value="<?= isset($settings['commissionPercentageMarketer']) ? $settings['commissionPercentageMarketer'] : 15 ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Student Yield percentage (%)</label>
+                            <input type="number" id="sett-comm-student" value="<?= isset($settings['commissionPercentageStudent']) ? $settings['commissionPercentageStudent'] : 10 ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Template structures certificate / invoices -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel space-y-4">
+                        <h3 class="font-bold text-sm text-slate-200">PDF Certificates Template Layout</h3>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Header Certificate Title text</label>
+                            <input type="text" id="cert-header" value="<?= htmlspecialchars(isset($settings['certificateTemplate']['headerText']) ? $settings['certificateTemplate']['headerText'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Academic signature signatory name</label>
+                            <input type="text" id="cert-signature-name" value="<?= htmlspecialchars(isset($settings['certificateTemplate']['signatureText']) ? $settings['certificateTemplate']['signatureText'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Academic signature signatory role</label>
+                            <input type="text" id="cert-signature-role" value="<?= htmlspecialchars(isset($settings['certificateTemplate']['signatureRole']) ? $settings['certificateTemplate']['signatureRole'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Certificate body narrative wording</label>
+                            <textarea id="cert-body" rows="3" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white"><?= htmlspecialchars(isset($settings['certificateTemplate']['bodyTemplate']) ? $settings['certificateTemplate']['bodyTemplate'] : '') ?></textarea>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel space-y-4">
+                        <h3 class="font-bold text-sm text-slate-200">PDF Invoices Template Layout</h3>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Header Statement Billing notes</label>
+                            <input type="text" id="inv-header" value="<?= htmlspecialchars(isset($settings['invoiceTemplate']['headerNotes']) ? $settings['invoiceTemplate']['headerNotes'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Footer support contact wording</label>
+                            <input type="text" id="inv-footer" value="<?= htmlspecialchars(isset($settings['invoiceTemplate']['footerNotes']) ? $settings['invoiceTemplate']['footerNotes'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Billing terms conditions narrative</label>
+                            <textarea id="inv-terms" rows="5" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white"><?= htmlspecialchars(isset($settings['invoiceTemplate']['termsAndConditions']) ? $settings['invoiceTemplate']['termsAndConditions'] : '') ?></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-right">
+                    <button type="submit" class="px-6 py-3 bg-blue-600 hover:bg-blue-500 rounded font-semibold text-white uppercase tracking-wider text-xs">
+                        Save System Configuration Settings
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Tab: Theme Engine Studio -->
+        <div id="tab-content-theme-engine" class="tab-pane hidden space-y-6">
+            <div class="mb-6">
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white"><?= t("theme_studio_title", "Web Theme Engine Studio") ?></h1>
+                <p class="text-slate-400 text-sm mt-1"><?= t("theme_studio_desc", "Configure, rename, and custom-define beautiful visual palettes for all student, lecturer, and admin portals in real-time.") ?></p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 text-xs">
+                <!-- Palette presets selector -->
+                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel">
+                    <h3 class="font-bold text-sm mb-4 text-white">Visual Styling Presets Library</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div onclick="selectThemePreset('#6366f1', '#a855f7', '#0f172a', 'dark')" class="p-4 bg-slate-900 rounded border border-indigo-500/20 hover:border-indigo-500 transition cursor-pointer flex justify-between items-center">
+                            <div>
+                                <span class="font-bold block text-slate-200">1. Dark SaaS Canvas</span>
+                                <span class="text-[10px] text-slate-500 font-mono">Indigo &bull; Violet &bull; Dark slate</span>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <span class="w-4 h-4 rounded-full bg-[#6366f1]"></span>
+                                <span class="w-4 h-4 rounded-full bg-[#a855f7]"></span>
+                            </div>
+                        </div>
+                        <div onclick="selectThemePreset('#16a34a', '#ca8a04', '#faf9f6', 'light')" class="p-4 bg-slate-900 rounded border border-green-500/10 hover:border-green-500 transition cursor-pointer flex justify-between items-center">
+                            <div>
+                                <span class="font-bold block text-slate-200">2. Nature Minimalist</span>
+                                <span class="text-[10px] text-slate-500 font-mono">Green &bull; Yellow &bull; Off white</span>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <span class="w-4 h-4 rounded-full bg-[#16a34a]"></span>
+                                <span class="w-4 h-4 rounded-full bg-[#ca8a04]"></span>
+                            </div>
+                        </div>
+                        <div onclick="selectThemePreset('#ec4899', '#8b5cf6', '#09041a', 'dark')" class="p-4 bg-slate-900 rounded border border-pink-500/10 hover:border-pink-500 transition cursor-pointer flex justify-between items-center">
+                            <div>
+                                <span class="font-bold block text-slate-200">3. Crystal Glassmorphic</span>
+                                <span class="text-[10px] text-slate-500 font-mono">Pink &bull; Violet &bull; Midnight deep</span>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <span class="w-4 h-4 rounded-full bg-[#ec4899]"></span>
+                                <span class="w-4 h-4 rounded-full bg-[#8b5cf6]"></span>
+                            </div>
+                        </div>
+                        <div onclick="selectThemePreset('#000000', '#ffffff', '#fcfcfc', 'light')" class="p-4 bg-slate-900 rounded border border-stone-500/10 hover:border-stone-500 transition cursor-pointer flex justify-between items-center">
+                            <div>
+                                <span class="font-bold block text-slate-200">4. Neo Brutalist Slab</span>
+                                <span class="text-[10px] text-slate-500 font-mono">Black &bull; White &bull; Pale grey</span>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <span class="w-4 h-4 rounded-full bg-black"></span>
+                                <span class="w-4 h-4 rounded-full bg-white border border-slate-700"></span>
+                            </div>
+                        </div>
+                        <div onclick="selectThemePreset('#00ffd0', '#ff0055', '#07020d', 'dark')" class="p-4 bg-slate-900 rounded border border-cyan-500/10 hover:border-cyan-500 transition cursor-pointer flex justify-between items-center">
+                            <div>
+                                <span class="font-bold block text-slate-200">5. Gaming Cyber-Neon</span>
+                                <span class="text-[10px] text-slate-500 font-mono">Cyan &bull; Rose &bull; Neon dark</span>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <span class="w-4 h-4 rounded-full bg-[#00ffd0]"></span>
+                                <span class="w-4 h-4 rounded-full bg-[#ff0055]"></span>
+                            </div>
+                        </div>
+                        <div onclick="selectThemePreset('#1e40af', '#0ea5e9', '#f8fafc', 'light')" class="p-4 bg-slate-900 rounded border border-blue-500/10 hover:border-blue-500 transition cursor-pointer flex justify-between items-center">
+                            <div>
+                                <span class="font-bold block text-slate-200">6. Corporate Clean Tech</span>
+                                <span class="text-[10px] text-slate-500 font-mono">Blue &bull; Light blue &bull; Grey blue</span>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <span class="w-4 h-4 rounded-full bg-[#1e40af]"></span>
+                                <span class="w-4 h-4 rounded-full bg-[#0ea5e9]"></span>
+                            </div>
+                        </div>
+                        <div onclick="selectThemePreset('#f472b6', '#fb7185', '#fff7ed', 'light')" class="p-4 bg-slate-900 rounded border border-rose-500/10 hover:border-rose-500 transition cursor-pointer flex justify-between items-center">
+                            <div>
+                                <span class="font-bold block text-slate-200">7. Pastel Soft Friendly</span>
+                                <span class="text-[10px] text-slate-500 font-mono">Pink &bull; Rose &bull; Warm light</span>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <span class="w-4 h-4 rounded-full bg-[#f472b6]"></span>
+                                <span class="w-4 h-4 rounded-full bg-[#fb7185]"></span>
+                            </div>
+                        </div>
+                        <div onclick="selectThemePreset('#f3f315', '#ff0055', '#020005', 'dark')" class="p-4 bg-slate-900 rounded border border-yellow-500/10 hover:border-yellow-500 transition cursor-pointer flex justify-between items-center">
+                            <div>
+                                <span class="font-bold block text-slate-200">8. Cyberpunk Overdrive</span>
+                                <span class="text-[10px] text-slate-500 font-mono">Yellow &bull; Rose &bull; Pitch black</span>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <span class="w-4 h-4 rounded-full bg-[#f3f315]"></span>
+                                <span class="w-4 h-4 rounded-full bg-[#ff0055]"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Custom palette builder -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 h-fit glass-panel space-y-4">
+                    <h3 class="font-bold text-sm text-slate-200">Custom Palette Designer</h3>
+                    <form onsubmit="handleApplyCustomColors(event)" class="space-y-4">
+                        <div>
+                            <label class="text-slate-400 block mb-1">Primary color HEX value</label>
+                            <div class="flex gap-2 items-center">
+                                <input type="color" id="palette-primary-color" value="<?= htmlspecialchars(isset($settings['primaryColor']) ? $settings['primaryColor'] : '#3b82f6') ?>" class="w-8 h-8 rounded border-0 bg-transparent cursor-pointer" />
+                                <input type="text" id="palette-primary-text" value="<?= htmlspecialchars(isset($settings['primaryColor']) ? $settings['primaryColor'] : '#3b82f6') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 text-white" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Secondary color HEX value</label>
+                            <div class="flex gap-2 items-center">
+                                <input type="color" id="palette-secondary-color" value="<?= htmlspecialchars(isset($settings['secondaryColor']) ? $settings['secondaryColor'] : '#10b981') ?>" class="w-8 h-8 rounded border-0 bg-transparent cursor-pointer" />
+                                <input type="text" id="palette-secondary-text" value="<?= htmlspecialchars(isset($settings['secondaryColor']) ? $settings['secondaryColor'] : '#10b981') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 text-white" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Sidebar background color HEX value</label>
+                            <div class="flex gap-2 items-center">
+                                <input type="color" id="palette-sidebar-color" value="<?= htmlspecialchars(isset($settings['sidebarColor']) ? $settings['sidebarColor'] : '#0f172a') ?>" class="w-8 h-8 rounded border-0 bg-transparent cursor-pointer" />
+                                <input type="text" id="palette-sidebar-text" value="<?= htmlspecialchars(isset($settings['sidebarColor']) ? $settings['sidebarColor'] : '#0f172a') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 text-white" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Theme base layout mode</label>
+                            <select id="palette-mode" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white">
+                                <option value="dark" <?= (isset($settings['themeMode']) && $settings['themeMode'] === 'dark') ? 'selected' : '' ?>>Dark Mode</option>
+                                <option value="light" <?= (isset($settings['themeMode']) && $settings['themeMode'] === 'light') ? 'selected' : '' ?>>Light Mode</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="w-full py-2 bg-[#10b981] hover:opacity-90 rounded font-semibold text-slate-950 font-bold uppercase tracking-wider text-xs">
+                            Apply Custom Palette
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Widgets Builder -->
+        <div id="tab-content-widgets" class="tab-pane hidden space-y-6">
+            <div class="mb-6">
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white"><?= t("widgets", "Dashboard Builder") ?></h1>
+                <p class="text-slate-400 text-sm mt-1">Configure layout visibility of metrics widgets inside dashboards.</p>
+            </div>
+
+            <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel text-xs max-w-xl">
+                <h3 class="font-bold text-sm mb-4 text-white">Toggle Active Dashboard Widgets</h3>
+                <div class="divide-y divide-slate-800 space-y-3">
+                    <div class="flex items-center justify-between py-2.5 text-slate-300">
+                        <div>
+                            <span class="font-bold text-slate-200 block">Institutional Revenue Summary</span>
+                            <span class="text-[10px] text-slate-500 font-mono">Displays summary metrics cards of revenues and payouts.</span>
+                        </div>
+                        <input type="checkbox" checked class="w-4 h-4 rounded bg-slate-900 border-slate-800" />
+                    </div>
+                    <div class="flex items-center justify-between py-2.5 text-slate-300">
+                        <div>
+                            <span class="font-bold text-slate-200 block">Active Courses Catalogs</span>
+                            <span class="text-[10px] text-slate-500 font-mono">Lists courses available in catalog.</span>
+                        </div>
+                        <input type="checkbox" checked class="w-4 h-4 rounded bg-slate-900 border-slate-800" />
+                    </div>
+                    <div class="flex items-center justify-between py-2.5 text-slate-300">
+                        <div>
+                            <span class="font-bold text-slate-200 block">Security Auditing Logs</span>
+                            <span class="text-[10px] text-slate-500 font-mono">Lists system logins and whitelabel audits.</span>
+                        </div>
+                        <input type="checkbox" checked class="w-4 h-4 rounded bg-slate-900 border-slate-800" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: System Audits & Recovery -->
+        <div id="tab-content-audits" class="tab-pane hidden space-y-6">
+            <div class="mb-6 font-sans">
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white"><?= t("audits", "System Audits Logs") ?></h1>
+                <p class="text-slate-400 text-sm mt-1">Audit administrative operations logs, purges, database resets, and multi-format recovery backups.</p>
+            </div>
+
+            <!-- Actions grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs font-semibold">
+                <button onclick="handleClearLogs()" class="p-4 bg-slate-950 hover:bg-slate-900 border border-slate-800 rounded-xl text-center text-rose-400 glass-panel">
+                    <i data-lucide="trash-2" class="w-5 h-5 mx-auto mb-2 text-rose-500"></i>
+                    Purge System Audit Logs
+                </button>
+                <button onclick="handleResetSystem()" class="p-4 bg-slate-950 hover:bg-slate-900 border border-slate-800 rounded-xl text-center text-amber-400 glass-panel">
+                    <i data-lucide="refresh-cw" class="w-5 h-5 mx-auto mb-2 text-amber-500"></i>
+                    Reset System Database
+                </button>
+                <a href="api.php?action=system-export&format=mysql" class="p-4 bg-slate-950 hover:bg-slate-900 border border-slate-800 rounded-xl text-center text-blue-400 glass-panel block">
+                    <i data-lucide="banknote" class="w-5 h-5 mx-auto mb-2 text-blue-500"></i>
+                    Download MySQL Dump DDL
+                </a>
+                <a href="api.php?action=system-export&format=zip" class="p-4 bg-slate-950 hover:bg-slate-900 border border-slate-800 rounded-xl text-center text-emerald-400 glass-panel block">
+                    <i data-lucide="shield-check" class="w-5 h-5 mx-auto mb-2 text-emerald-500"></i>
+                    Download ZIP Recovery Bundle
+                </a>
+            </div>
+
+            <!-- Audits list table -->
+            <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel mt-6">
+                <h3 class="font-bold text-sm mb-4 text-white">Active Audit Trails Logs</h3>
+                <div class="overflow-x-auto select-text">
+                    <table class="w-full text-xs text-left">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                <th class="py-2.5">Date Time</th>
+                                <th class="py-2.5">Staff / User</th>
+                                <th class="py-2.5">Audit Action</th>
+                                <th class="py-2.5">Metadata Details</th>
+                                <th class="py-2.5">IP Address</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800">
+                            <?php foreach ($auditLogs as $log): ?>
+                                <tr class="hover:bg-slate-900/50 transition">
+                                    <td class="py-3 font-mono text-slate-400"><?= htmlspecialchars($log['time']) ?></td>
+                                    <td class="py-3">
+                                        <span class="font-bold text-slate-200 block"><?= htmlspecialchars($log['userName']) ?></span>
+                                        <span class="text-[10px] text-slate-500 font-mono block"><?= htmlspecialchars($log['role']) ?></span>
+                                    </td>
+                                    <td class="py-3 font-semibold text-blue-400"><?= htmlspecialchars($log['action']) ?></td>
+                                    <td class="py-3 text-slate-300"><?= htmlspecialchars($log['details']) ?></td>
+                                    <td class="py-3 font-mono text-slate-500"><?= htmlspecialchars($log['ipAddress']) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // Tab switcher
+    const tabPanes = document.querySelectorAll('.tab-pane');
+    const tabBtns = document.querySelectorAll('.tab-btn');
+
+    function switchTab(tabId) {
+        tabPanes.forEach(p => p.classList.add('hidden'));
+        tabBtns.forEach(b => {
+            b.classList.remove('bg-blue-600', 'text-white');
+            b.classList.add('text-slate-400');
+        });
+
+        const activePane = document.getElementById('tab-content-' + tabId);
+        if (activePane) {
+            activePane.classList.remove('hidden');
+        }
+
+        const activeBtn = document.getElementById('tab-btn-' + tabId);
+        if (activeBtn) {
+            activeBtn.classList.remove('text-slate-400');
+            activeBtn.classList.add('bg-blue-600', 'text-white');
+        }
+    }
+
+    // Default tab
+    const defaultTab = "<?= $allowedFeatures[0] ?>";
+    switchTab(defaultTab);
+
+    // Impersonation व्यू view trigger
+    function triggerImpersonation(role) {
+        fetch('api.php?action=impersonate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: role || null })
+        })
+        .then(res => res.json())
+        .then(data => {
+            window.location.reload();
+        });
+    }
+
+    // User management action handlers
+    function handleUserSubmit(e) {
+        e.preventDefault();
+        const id = document.getElementById('user-edit-id').value;
+        const fullName = document.getElementById('user-fullname').value;
+        const email = document.getElementById('user-email').value;
+        const password = document.getElementById('user-password').value;
+        const role = document.getElementById('user-role').value;
+        const status = document.getElementById('user-status').value;
+
+        if (id && id !== '') {
+            // Edit PUT
+            const updatedFields = { fullName, email, role, status };
+            if (password && password !== '') {
+                updatedFields.password = password;
+            }
+            fetch('api.php?action=users&id=' + id, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ updatedFields })
+            })
+            .then(res => res.json())
+            .then(data => {
+                alert('User account updated successfully.');
+                window.location.reload();
+            });
+        } else {
+            // Create POST
+            fetch('api.php?action=users', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fullName, email, password, role, status })
+            })
+            .then(res => res.json())
+            .then(data => {
+                alert('New user created successfully.');
+                window.location.reload();
+            });
+        }
+    }
+
+    function editUserAccount(u) {
+        document.getElementById('user-form-header').innerText = "Edit Account: " + u.fullName;
+        document.getElementById('user-edit-id').value = u.id;
+        document.getElementById('user-fullname').value = u.fullName;
+        document.getElementById('user-email').value = u.email;
+        document.getElementById('user-role').value = u.role;
+        document.getElementById('user-status').value = u.status;
+        document.getElementById('user-password').value = ""; // keep empty
+
+        document.getElementById('user-cancel-edit-btn').classList.remove('hidden');
+        document.getElementById('user-submit-btn').innerText = "Update User";
+    }
+
+    function cancelUserEditing() {
+        document.getElementById('user-form-header').innerText = "Register New Account";
+        document.getElementById('user-edit-id').value = "";
+        document.getElementById('user-fullname').value = "";
+        document.getElementById('user-email').value = "";
+        document.getElementById('user-password').value = "";
+
+        document.getElementById('user-cancel-edit-btn').classList.add('hidden');
+        document.getElementById('user-submit-btn').innerText = "Publish User";
+    }
+
+    function deleteUserAccount(id) {
+        if (!confirm("Are you sure you want to completely delete this user record from PostgreSQL db?")) {
+            return;
+        }
+
+        fetch('api.php?action=users&id=' + id, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(res => res.json())
+        .then(data => {
+            alert('User profile deleted.');
+            window.location.reload();
+        });
+    }
+
+    // Settings actions
+    function handleSaveSettings(e) {
+        e.preventDefault();
+        const academyName = document.getElementById('sett-name').value;
+        const academyLogo = document.getElementById('sett-logo').value;
+        const faviconUrl = document.getElementById('sett-favicon').value;
+        const academyDescription = document.getElementById('sett-description').value;
+        const contactEmail = document.getElementById('sett-email').value;
+        const contactPhone = document.getElementById('sett-phone').value;
+        const country = document.getElementById('sett-country').value;
+        const currency = document.getElementById('sett-currency').value;
+        const currencySymbol = document.getElementById('sett-symbol').value;
+        const language = document.getElementById('sett-lang').value;
+        const systemFont = document.getElementById('sett-font').value;
+        const commissionPercentageMarketer = document.getElementById('sett-comm-marketer').value;
+        const commissionPercentageStudent = document.getElementById('sett-comm-student').value;
+
+        // Invoices and Cert Templates
+        const certificateTemplate = {
+            headerText: document.getElementById('cert-header').value,
+            signatureText: document.getElementById('cert-signature-name').value,
+            signatureRole: document.getElementById('cert-signature-role').value,
+            bodyTemplate: document.getElementById('cert-body').value
+        };
+
+        const invoiceTemplate = {
+            headerNotes: document.getElementById('inv-header').value,
+            footerNotes: document.getElementById('inv-footer').value,
+            termsAndConditions: document.getElementById('inv-terms').value
+        };
+
+        fetch('api.php?action=settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                academyName, academyLogo, faviconUrl, academyDescription,
+                contactEmail, contactPhone, country, currency, currencySymbol,
+                language, systemFont, commissionPercentageMarketer, commissionPercentageStudent,
+                certificateTemplate, invoiceTemplate
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            alert('White Label System settings saved successfully.');
+            window.location.reload();
+        });
+    }
+
+    // Theme Engine studio
+    function selectThemePreset(pri, sec, sidebar, mode) {
+        document.getElementById('palette-primary-color').value = pri;
+        document.getElementById('palette-primary-text').value = pri;
+        document.getElementById('palette-secondary-color').value = sec;
+        document.getElementById('palette-secondary-text').value = sec;
+        document.getElementById('palette-sidebar-color').value = sidebar;
+        document.getElementById('palette-sidebar-text').value = sidebar;
+        document.getElementById('palette-mode').value = mode;
+        
+        alert(`Preset selected! Click "Apply Custom Palette" to save to system settings.`);
+    }
+
+    // Bind color inputs to text inputs
+    document.getElementById('palette-primary-color').onchange = function() {
+        document.getElementById('palette-primary-text').value = this.value;
+    };
+    document.getElementById('palette-secondary-color').onchange = function() {
+        document.getElementById('palette-secondary-text').value = this.value;
+    };
+    document.getElementById('palette-sidebar-color').onchange = function() {
+        document.getElementById('palette-sidebar-text').value = this.value;
+    };
+
+    function handleApplyCustomColors(e) {
+        e.preventDefault();
+        const primaryColor = document.getElementById('palette-primary-text').value;
+        const secondaryColor = document.getElementById('palette-secondary-text').value;
+        const sidebarColor = document.getElementById('palette-sidebar-text').value;
+        const themeMode = document.getElementById('palette-mode').value;
+
+        fetch('api.php?action=settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ primaryColor, secondaryColor, sidebarColor, themeMode })
+        })
+        .then(res => res.json())
+        .then(data => {
+            alert('Custom styling palette applied successfully.');
+            window.location.reload();
+        });
+    }
+
+    // Audit logs
+    function handleClearLogs() {
+        if (!confirm("Clear admin audit logs?")) return;
+        fetch('api.php?action=logs-clear', { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+            alert('Audit logs purges finished.');
+            window.location.reload();
+        });
+    }
+
+    function handleResetSystem() {
+        if (!confirm("Are you sure you want to reset system DB back to initial seed data?")) return;
+        fetch('api.php?action=system-reset', { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+            alert('Database reset successful.');
+            window.location.reload();
+        });
+    }
+
+    // Course Syllabus management functions
+    function openCourseEditor(course) {
+        document.getElementById('course-form-header').innerText = "Edit Syllabus: " + course.title;
+        document.getElementById('edit-course-id').value = course.id;
+        document.getElementById('course-title-f').value = course.title;
+        document.getElementById('course-price-f').value = course.price;
+        document.getElementById('course-category-f').value = course.category;
+        document.getElementById('course-lecturer-f').value = course.lecturerId;
+        document.getElementById('course-zoom-f').value = course.zoomLink || "";
+        document.getElementById('course-schedule-f').value = course.zoomSchedule || "";
+        document.getElementById('course-description-f').value = course.description || "";
+
+        document.getElementById('course-cancel-edit-btn').classList.remove('hidden');
+        document.getElementById('course-submit-btn').innerText = "Update Course";
+        
+        switchTab('courses');
+    }
+
+    function cancelCourseEditing() {
+        document.getElementById('course-form-header').innerText = "Deploy New Course";
+        document.getElementById('edit-course-id').value = "";
+        document.getElementById('course-title-f').value = "";
+        document.getElementById('course-price-f').value = "";
+        document.getElementById('course-zoom-f').value = "";
+        document.getElementById('course-schedule-f').value = "";
+        document.getElementById('course-description-f').value = "";
+
+        document.getElementById('course-cancel-edit-btn').classList.add('hidden');
+        document.getElementById('course-submit-btn').innerText = "Publish Course";
+    }
+
+    function handleCourseSubmit(e) {
+        e.preventDefault();
+        const id = document.getElementById('edit-course-id').value;
+        const title = document.getElementById('course-title-f').value;
+        const price = document.getElementById('course-price-f').value;
+        const category = document.getElementById('course-category-f').value;
+        const lecturerId = document.getElementById('course-lecturer-f').value;
+        const zoomLink = document.getElementById('course-zoom-f').value;
+        const zoomSchedule = document.getElementById('course-schedule-f').value;
+        const description = document.getElementById('course-description-f').value;
+
+        if (id && id !== '') {
+            // Edit PUT
+            fetch('api.php?action=courses&id=' + id, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, price, category, lecturerId, zoomLink, zoomSchedule, description })
+            })
+            .then(res => res.json())
+            .then(data => {
+                alert('Course syllabus updated successfully.');
+                window.location.reload();
+            });
+        } else {
+            // Create POST
+            fetch('api.php?action=courses', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, price, category, lecturerId, zoomLink, zoomSchedule, description })
+            })
+            .then(res => res.json())
+            .then(data => {
+                alert('Syllabus Course created successfully.');
+                window.location.reload();
+            });
+        }
+    }
+
+    function handleArchiveCourse(courseId, courseTitle) {
+        if (!confirm(`Are you absolutely sure you want to permanently erase student access logs and wipe syllabus content for "${courseTitle}"?`)) {
+            return;
+        }
+
+        fetch('api.php?action=courses&id=' + courseId, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(res => res.json())
+        .then(data => {
+            alert('Syllabus channel archived successfully.');
+            window.location.reload();
+        });
+    }
+
+    function uploadLogoImage(input) {
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+        
+        const btn = input.previousElementSibling;
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = `<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> <span>Uploading...</span>`;
+        lucide.createIcons();
+        btn.disabled = true;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const base64 = e.target.result;
+            fetch('api.php?action=upload', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: file.name, base64: base64 })
+            })
+            .then(res => res.json())
+            .then(data => {
+                btn.innerHTML = originalHtml;
+                lucide.createIcons();
+                btn.disabled = false;
+                
+                if (data.success) {
+                    document.getElementById('sett-logo').value = data.url;
+                    alert('Logo uploaded successfully! Please click "Save System Configuration Settings" below to apply the change.');
+                } else {
+                    alert('Upload failed: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(err => {
+                btn.innerHTML = originalHtml;
+                lucide.createIcons();
+                btn.disabled = false;
+                alert('Connection error. Could not upload image.');
+            });
+        };
+        reader.readAsDataURL(file);
+    }
+</script>

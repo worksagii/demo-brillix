@@ -1,0 +1,6 @@
+{
+  "name": "Brillix Academy ERP",
+  "description": "An enterprise-grade SaaS academy management platform for Brillix Academy. Features course management, Zoom attendance, payment tracking, affiliate referrals, certificate generator, and multi-dashboard view-as-user controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

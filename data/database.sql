@@ -1,6 +1,6 @@
 -- =========================================================
 -- Brillix Academy ERP Master MySQL Database Backup Dump
--- Generated At: 2026-06-12T09:39:50+00:00
+-- Generated At: 2026-06-14T17:22:34+00:00
 -- Target System compatibility: MySQL 5.7+ / 8.0+
 -- =========================================================
 
@@ -36,6 +36,9 @@ INSERT INTO `users` VALUES ('usr-1781020809571', 'rohan@gmail.com', 'rohan123', 
 INSERT INTO `users` VALUES ('usr-1781023052512', 'uhkjfhdfvh@gmail.com', 'haritha', 'haritha', 'Student', 'Active', 0245568555, 'Sri Lanka', 'usr-marketer', 'Kanishka Bandara', '2026-06-09T16:37:32+00:00', NULL);
 INSERT INTO `users` VALUES ('usr-1781193886882', 'johndoe@gmail.com', 'johndoe123', 'John Doe student', 'Student', 'Active', '', 'Sri Lanka', 'usr-admin', 'Super Admin Brillix', '2026-06-11T16:04:46+00:00', NULL);
 INSERT INTO `users` VALUES ('usr-1781238063375', 'teststudent1@example.com', 'teststudent1', 'Test Student', 'Student', 'Active', +94771234567, 'Sri LankaSri Lanka', 'usr-marketer', 'Kanishka Bandara', '2026-06-12T04:21:03+00:00', NULL);
+INSERT INTO `users` VALUES ('usr-1781453934631', 'pgayantha688@gmail.com', 'Thilanka', 'Sadun', 'Student', 'Active', +94720913709, 'Sri Lanka', 'usr-marketer', 'Kanishka Bandara', '2026-06-14T16:18:54+00:00', NULL);
+INSERT INTO `users` VALUES ('usr-1781455336588', 'pjjugayantha688@gmail.com', 'rdhrdhreurh', 'Pasan Gayantha', 'Student', 'Active', +94720913709, 'Sri Lanka', 'usr-marketer', 'Kanishka Bandara', '2026-06-14T16:42:16+00:00', NULL);
+INSERT INTO `users` VALUES ('usr-1781455526730', 'sspanda907@gmail.com', 'rhfhrd', 'chdgft', 'Student', 'Active', 54565445434, 'Sri Lanka', 'usr-marketer', 'Kanishka Bandara', '2026-06-14T16:45:26+00:00', NULL);
 
 -- Table: courses
 DROP TABLE IF EXISTS `courses`;
@@ -112,6 +115,9 @@ INSERT INTO `enrollments` VALUES ('enr-1781020809571', 'usr-1781020809571', 'crs
 INSERT INTO `enrollments` VALUES ('enr-1781023052512', 'usr-1781023052512', 'crs-1780988303359', 0, '2026-06-09T16:37:32+00:00', 'Active', NULL);
 INSERT INTO `enrollments` VALUES ('enr-1781193886886', 'usr-1781193886882', 'crs-mern', 0, '2026-06-11T16:04:46+00:00', 'Active', NULL);
 INSERT INTO `enrollments` VALUES ('enr-1781238063379', 'usr-1781238063375', 'crs-mern', 0, '2026-06-12T04:21:03+00:00', 'Active', NULL);
+INSERT INTO `enrollments` VALUES ('enr-1781453934632', 'usr-1781453934631', 'crs-1780988303359', 0, '2026-06-14T16:18:54+00:00', 'Active', NULL);
+INSERT INTO `enrollments` VALUES ('enr-1781455336588', 'usr-1781455336588', 'crs-1780988303359', 0, '2026-06-14T16:42:16+00:00', 'Active', NULL);
+INSERT INTO `enrollments` VALUES ('enr-1781455526730', 'usr-1781455526730', 'crs-1780988303359', 0, '2026-06-14T16:45:26+00:00', 'Active', NULL);
 
 -- Table: payments
 DROP TABLE IF EXISTS `payments`;
@@ -141,6 +147,9 @@ INSERT INTO `payments` VALUES ('pay-38077', 'usr-1781020809571', 'Rohan Gunaseka
 INSERT INTO `payments` VALUES ('pay-58501', 'usr-1781023052512', 'haritha', 'uhkjfhdfvh@gmail.com', 'crs-1780988303359', 'crypto', 19900, 'Slip Upload', 1111, '', 'Commercial Bank', 'Approved', '2026-06-09T16:37:32+00:00', '#', 'Full', NULL);
 INSERT INTO `payments` VALUES ('pay-98162', 'usr-1781193886882', 'John Doe student', 'johndoe@gmail.com', 'crs-mern', 'Full Stack Cloud Application Development (MERN & Vite)', 45000, 'Slip Upload', 'TXN-SEYLAN-789', '', 'Seylan Bank', 'Approved', '2026-06-11T16:04:46+00:00', '#', 'Full', NULL);
 INSERT INTO `payments` VALUES ('pay-10898', 'usr-1781238063375', 'Test Student', 'teststudent1@example.com', 'crs-mern', 'Full Stack Cloud Application Development (MERN & Vite)', 45000, 'Slip Upload', 'TXN-TEST-12345', '', 'Sampath Bank', 'Approved', '2026-06-12T04:21:03+00:00', '#', 'Full', NULL);
+INSERT INTO `payments` VALUES ('pay-40647', 'usr-1781453934631', 'Sadun', 'pgayantha688@gmail.com', 'crs-1780988303359', 'crypto', 19900, 'Slip Upload', 45963987786678786786, 'uploads/1ZeATVStXH.jpg', 'Sampath Bank', 'Approved', '2026-06-14T16:18:54+00:00', '#', 'Full', NULL);
+INSERT INTO `payments` VALUES ('pay-82577', 'usr-1781455336588', 'Pasan Gayantha', 'pjjugayantha688@gmail.com', 'crs-1780988303359', 'crypto', 19900, 'Slip Upload', 'fffffhghhhghghg', 'uploads/1ZeATVStXH.jpg', 'Commercial Bank', 'Approved', '2026-06-14T16:42:16+00:00', '#', 'Full', NULL);
+INSERT INTO `payments` VALUES ('pay-89465', 'usr-1781455526730', 'chdgft', 'sspanda907@gmail.com', 'crs-1780988303359', 'crypto', 19900, 'Slip Upload', 454541, 'uploads/msedge_RhQpdkdWhM.png', 'Commercial Bank', 'Approved', '2026-06-14T16:45:26+00:00', '#', 'Full', NULL);
 
 -- Table: attendance
 DROP TABLE IF EXISTS `attendance`;
@@ -170,7 +179,7 @@ CREATE TABLE `wallets` (
   `createdAt` VARCHAR(50) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO `wallets` VALUES ('wlt-1', 'Commercial Bank', -33750, '2026-06-01T08:00:00Z');
+INSERT INTO `wallets` VALUES ('wlt-1', 'Commercial Bank', 25950, '2026-06-01T08:00:00Z');
 INSERT INTO `wallets` VALUES ('wlt-2', 'Sampath Bank', 2214000, '2026-06-01T08:00:00Z');
 INSERT INTO `wallets` VALUES ('wlt-3', 'Petty Cash Wallet', 70000, '2026-06-01T08:00:00Z');
 INSERT INTO `wallets` VALUES ('wlt-1781193802320-42', 'Seylan Bank Wallet', 245000, '2026-06-11T16:03:22+00:00');
@@ -198,6 +207,9 @@ INSERT INTO `salaries` VALUES ('sal-1781026045863-92', 'usr-lecturer', 'Prof. Ro
 INSERT INTO `salaries` VALUES ('sal-1781193924041-99', 'usr-lecturer', 'Prof. Rohan Silva', 'crs-mern', 'Full Stack Cloud Application Development (MERN & Vite)', 'usr-1781193886882', 'John Doe student', 27000, 'Paid', '2026-06-11T16:05:24+00:00', '2026-06-12T04:28:20+00:00', 'wlt-2');
 INSERT INTO `salaries` VALUES ('sal-1781238343660-78', 'usr-lecturer', 'Prof. Rohan Silva', 'crs-mern', 'Full Stack Cloud Application Development (MERN & Vite)', 'usr-1781238063375', 'Test Student', 27000, 'Paid', '2026-06-12T04:25:43+00:00', '2026-06-12T04:28:21+00:00', 'wlt-2');
 INSERT INTO `salaries` VALUES ('sal-1781242171896-67', 'usr-lecturer', 'Prof. Rohan Silva', 'crs-1780988303359', 'crypto', 'usr-1781023052512', 'haritha', 11940, 'Pending', '2026-06-12T05:29:31+00:00', NULL, NULL);
+INSERT INTO `salaries` VALUES ('sal-1781454848773-35', 'usr-lecturer', 'Prof. Rohan Silva', 'crs-1780988303359', 'crypto', 'usr-1781453934631', 'Sadun', 11940, 'Pending', '2026-06-14T16:34:08+00:00', NULL, NULL);
+INSERT INTO `salaries` VALUES ('sal-1781455395329-61', 'usr-lecturer', 'Prof. Rohan Silva', 'crs-1780988303359', 'crypto', 'usr-1781455336588', 'Pasan Gayantha', 11940, 'Pending', '2026-06-14T16:43:15+00:00', NULL, NULL);
+INSERT INTO `salaries` VALUES ('sal-1781455571126-78', 'usr-lecturer', 'Prof. Rohan Silva', 'crs-1780988303359', 'crypto', 'usr-1781455526730', 'chdgft', 11940, 'Pending', '2026-06-14T16:46:11+00:00', NULL, NULL);
 
 -- Table: expenses
 DROP TABLE IF EXISTS `expenses`;
@@ -239,5 +251,8 @@ INSERT INTO `transactions` VALUES ('txn-1781238500972-78', 'Salary', 27000, 'Lec
 INSERT INTO `transactions` VALUES ('txn-1781238501101-48', 'Salary', 27000, 'Lecturer Salary Settle: Prof. Rohan Silva (Full Stack Cloud Application Development (MERN & Vite))', 'Completed', 'wlt-2', '2026-06-12T04:28:21+00:00', 'sal-1781238343660-78');
 INSERT INTO `transactions` VALUES ('txn-1781239135693-46', 'Salary', 6750, 'Marketer Payout Settle: Kanishka Bandara (Full Stack Cloud Application Development (MERN & Vite))', 'Completed', 'wlt-1', '2026-06-12T04:38:55+00:00', 'mktpay-1781238343660-40');
 INSERT INTO `transactions` VALUES ('txn-1781242171896-99', 'Income', 19900, 'Course Registration: haritha (crypto)', 'Completed', 'wlt-1781242135481-46', '2026-06-12T05:29:31+00:00', 'pay-58501');
+INSERT INTO `transactions` VALUES ('txn-1781454848773-56', 'Income', 19900, 'Course Registration: Sadun (crypto)', 'Completed', 'wlt-1', '2026-06-14T16:34:08+00:00', 'pay-40647');
+INSERT INTO `transactions` VALUES ('txn-1781455395329-62', 'Income', 19900, 'Course Registration: Pasan Gayantha (crypto)', 'Completed', 'wlt-1', '2026-06-14T16:43:15+00:00', 'pay-82577');
+INSERT INTO `transactions` VALUES ('txn-1781455571126-40', 'Income', 19900, 'Course Registration: chdgft (crypto)', 'Completed', 'wlt-1', '2026-06-14T16:46:11+00:00', 'pay-89465');
 
 SET FOREIGN_KEY_CHECKS = 1;

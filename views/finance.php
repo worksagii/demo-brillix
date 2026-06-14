@@ -686,82 +686,7 @@ if (empty($chartLabels)) {
                 </div>
             </div>
 
-            <!-- Record Expense Modal -->
-            <div id="expense-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
-                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
-                    <h3 class="font-bold text-sm mb-4 text-white">Record Academy Expense</h3>
-                    
-                    <form onsubmit="handleRecordExpense(event)" class="space-y-4">
-                        <div>
-                            <label class="text-slate-400 block mb-1">Select Debit Source Wallet</label>
-                            <select id="expense-wallet-id" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
-                                <option value="">&mdash; Debit Account &mdash;</option>
-                                <?php foreach ($wallets as $w): ?>
-                                    <option value="<?= $w['id'] ?>"><?= htmlspecialchars($w['name']) ?> (Rs. <?= number_format($w['balance'], 2) ?>)</option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="text-slate-400 block mb-1">Expense Category</label>
-                            <select id="expense-category" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
-                                <option value="Marketing">Marketing / Ads</option>
-                                <option value="Operations">Operations / Software</option>
-                                <option value="Salaries">Staff / Admin Withdrawals</option>
-                                <option value="Rent & Utilities">Rent & Utility Bills</option>
-                                <option value="Course Development">Course Creation & Material</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="text-slate-400 block mb-1">Amount (Rs.)</label>
-                            <input type="number" step="0.01" id="expense-amount" placeholder="e.g. 15000" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
-                        </div>
-                        <div>
-                            <label class="text-slate-400 block mb-1">Description</label>
-                            <input type="text" id="expense-desc" placeholder="e.g. Facebook Ads campaign boost" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
-                        </div>
-                        <div class="flex gap-2 justify-end pt-2">
-                            <button type="button" onclick="closeRecordExpenseModal()" class="px-4 py-2 bg-slate-905 border border-slate-800 text-slate-400 rounded hover:text-white">Cancel</button>
-                            <button type="submit" class="px-4 py-2 bg-rose-600 text-xs font-bold text-white rounded hover:opacity-90">Debit & Log</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
 
-            <!-- Transfer Modal -->
-            <div id="transfer-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
-                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
-                    <h3 class="font-bold text-sm mb-4 text-white">Transfer Cash Between Accounts</h3>
-                    
-                    <form onsubmit="handleTransfer(event)" class="space-y-4">
-                        <div>
-                            <label class="text-slate-400 block mb-1">Debit From Wallet</label>
-                            <select id="transfer-from-id" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
-                                <option value="">&mdash; Debit Wallet &mdash;</option>
-                                <?php foreach ($wallets as $w): ?>
-                                    <option value="<?= $w['id'] ?>"><?= htmlspecialchars($w['name']) ?> (Rs. <?= number_format($w['balance'], 2) ?>)</option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="text-slate-400 block mb-1">Credit Into Wallet</label>
-                            <select id="transfer-to-id" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
-                                <option value="">&mdash; Credit Wallet &mdash;</option>
-                                <?php foreach ($wallets as $w): ?>
-                                    <option value="<?= $w['id'] ?>"><?= htmlspecialchars($w['name']) ?> (Rs. <?= number_format($w['balance'], 2) ?>)</option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="text-slate-400 block mb-1">Shift Amount (Rs.)</label>
-                            <input type="number" step="0.01" id="transfer-amount" placeholder="e.g. 25000" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
-                        </div>
-                        <div class="flex gap-2 justify-end pt-2">
-                            <button type="button" onclick="closeTransferModal()" class="px-4 py-2 bg-slate-905 border border-slate-800 text-slate-400 rounded hover:text-white">Cancel</button>
-                            <button type="submit" class="px-4 py-2 bg-blue-600 text-xs font-bold text-white rounded hover:opacity-90">Complete Shift</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
         </div>
 
         <!-- Tab: Profit & Loss Reports -->
@@ -972,6 +897,83 @@ if (empty($chartLabels)) {
                         </form>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <!-- Record Expense Modal -->
+        <div id="expense-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
+            <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
+                <h3 class="font-bold text-sm mb-4 text-white">Record Academy Expense</h3>
+                
+                <form onsubmit="handleRecordExpense(event)" class="space-y-4">
+                    <div>
+                        <label class="text-slate-400 block mb-1">Select Debit Source Wallet</label>
+                        <select id="expense-wallet-id" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
+                            <option value="">&mdash; Debit Account &mdash;</option>
+                            <?php foreach ($wallets as $w): ?>
+                                <option value="<?= $w['id'] ?>"><?= htmlspecialchars($w['name']) ?> (Rs. <?= number_format($w['balance'], 2) ?>)</option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-slate-400 block mb-1">Expense Category</label>
+                        <select id="expense-category" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
+                            <option value="Marketing">Marketing / Ads</option>
+                            <option value="Operations">Operations / Software</option>
+                            <option value="Salaries">Staff / Admin Withdrawals</option>
+                            <option value="Rent & Utilities">Rent & Utility Bills</option>
+                            <option value="Course Development">Course Creation & Material</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-slate-400 block mb-1">Amount (Rs.)</label>
+                        <input type="number" step="0.01" id="expense-amount" placeholder="e.g. 15000" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                    </div>
+                    <div>
+                        <label class="text-slate-400 block mb-1">Description</label>
+                        <input type="text" id="expense-desc" placeholder="e.g. Facebook Ads campaign boost" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                    </div>
+                    <div class="flex gap-2 justify-end pt-2">
+                        <button type="button" onclick="closeRecordExpenseModal()" class="px-4 py-2 bg-slate-905 border border-slate-800 text-slate-400 rounded hover:text-white">Cancel</button>
+                        <button type="submit" class="px-4 py-2 bg-rose-600 text-xs font-bold text-white rounded hover:opacity-90">Debit & Log</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Transfer Modal -->
+        <div id="transfer-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
+            <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
+                <h3 class="font-bold text-sm mb-4 text-white">Transfer Cash Between Accounts</h3>
+                
+                <form onsubmit="handleTransfer(event)" class="space-y-4">
+                    <div>
+                        <label class="text-slate-400 block mb-1">Debit From Wallet</label>
+                        <select id="transfer-from-id" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
+                            <option value="">&mdash; Debit Wallet &mdash;</option>
+                            <?php foreach ($wallets as $w): ?>
+                                <option value="<?= $w['id'] ?>"><?= htmlspecialchars($w['name']) ?> (Rs. <?= number_format($w['balance'], 2) ?>)</option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-slate-400 block mb-1">Credit Into Wallet</label>
+                        <select id="transfer-to-id" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
+                            <option value="">&mdash; Credit Wallet &mdash;</option>
+                            <?php foreach ($wallets as $w): ?>
+                                <option value="<?= $w['id'] ?>"><?= htmlspecialchars($w['name']) ?> (Rs. <?= number_format($w['balance'], 2) ?>)</option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-slate-400 block mb-1">Shift Amount (Rs.)</label>
+                        <input type="number" step="0.01" id="transfer-amount" placeholder="e.g. 25000" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                    </div>
+                    <div class="flex gap-2 justify-end pt-2">
+                        <button type="button" onclick="closeTransferModal()" class="px-4 py-2 bg-slate-905 border border-slate-800 text-slate-400 rounded hover:text-white">Cancel</button>
+                        <button type="submit" class="px-4 py-2 bg-blue-600 text-xs font-bold text-white rounded hover:opacity-90">Complete Shift</button>
+                    </div>
+                </form>
             </div>
         </div>
 

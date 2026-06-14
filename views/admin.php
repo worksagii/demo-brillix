@@ -852,7 +852,11 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
 
             <?php if ($isSuperAdmin): ?>
             <!-- Actions grid -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs font-semibold">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 text-xs font-semibold">
+                <button onclick="handleClearDatabase()" class="p-4 bg-red-950/10 hover:bg-red-950/20 border border-red-900/30 rounded-xl text-center text-red-500 font-extrabold glass-panel">
+                    <i data-lucide="alert-octagon" class="w-5 h-5 mx-auto mb-2 text-red-500"></i>
+                    Wipe & Clear Entire DB
+                </button>
                 <button onclick="handleClearLogs()" class="p-4 bg-slate-950 hover:bg-slate-900 border border-slate-800 rounded-xl text-center text-rose-400 glass-panel">
                     <i data-lucide="trash-2" class="w-5 h-5 mx-auto mb-2 text-rose-500"></i>
                     Purge System Audit Logs
@@ -1078,9 +1082,10 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                         <div>
                             <span class="text-slate-500 block font-mono text-[9px] mb-1">RECEIPT FILE SLIP</span>
                             <div class="p-2 bg-slate-900 rounded border border-slate-800 text-center">
-                                <p id="audit-slip-text" class="text-blue-400 underline font-mono cursor-pointer mb-2"></p>
+                                <a id="audit-slip-link" href="#" target="_blank" class="text-blue-400 underline font-mono cursor-pointer mb-2 block text-center">View Full Size Uploaded Image</a>
                                 <div class="bg-black/50 aspect-video rounded overflow-hidden flex items-center justify-center border border-slate-850">
-                                    <i data-lucide="image" class="w-10 h-10 text-slate-600 animate-pulse"></i>
+                                    <img id="audit-slip-preview" class="max-h-full max-w-full object-contain" />
+                                    <i id="audit-slip-placeholder" data-lucide="image" class="w-10 h-10 text-slate-600 animate-pulse hidden"></i>
                                 </div>
                             </div>
                         </div>
@@ -1578,6 +1583,31 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
     }
 
     // Audit logs
+    function handleClearDatabase() {
+        if (!confirm("WARNING: This will permanently wipe all user accounts, financial transactions, course syllabus modules, audit logs, and other records. Only the Super Admin credentials will remain. Do you want to proceed?")) {
+            return;
+        }
+        const verification = prompt("This action CANNOT be undone. Please type 'WIPE' to confirm database clearing:");
+        if (verification !== "WIPE") {
+            alert("Database clear cancelled. Verification code was incorrect.");
+            return;
+        }
+        
+        fetch('api.php?action=database-clear', { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                alert("Error: " + data.error);
+            } else {
+                alert('Database cleared successfully.');
+                window.location.reload();
+            }
+        })
+        .catch(err => {
+            alert('Connection error. Could not clear database.');
+        });
+    }
+
     function handleClearLogs() {
         if (!confirm("Clear admin audit logs?")) return;
         fetch('api.php?action=logs-clear', { method: 'POST' })
@@ -1820,7 +1850,25 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         document.getElementById('audit-student-name').innerText = payment.studentName;
         document.getElementById('audit-amount').innerText = "Rs. " + Number(payment.amount).toLocaleString();
         document.getElementById('audit-course').innerText = payment.courseTitle;
-        document.getElementById('audit-slip-text').innerText = payment.slipUrl;
+        
+        const previewImg = document.getElementById('audit-slip-preview');
+        const linkBtn = document.getElementById('audit-slip-link');
+        const placeholder = document.getElementById('audit-slip-placeholder');
+        
+        if (payment.slipUrl && payment.slipUrl.trim() !== '') {
+            previewImg.src = payment.slipUrl;
+            previewImg.classList.remove('hidden');
+            linkBtn.href = payment.slipUrl;
+            linkBtn.classList.remove('hidden');
+            if (placeholder) placeholder.classList.add('hidden');
+        } else {
+            previewImg.src = "";
+            previewImg.classList.add('hidden');
+            linkBtn.href = "#";
+            linkBtn.classList.add('hidden');
+            if (placeholder) placeholder.classList.remove('hidden');
+        }
+        
         document.getElementById('audit-wallet-id').value = "";
         document.getElementById('audit-txn-id').value = "";
     }

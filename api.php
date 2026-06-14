@@ -939,26 +939,46 @@ switch ($action) {
                 if ($studentUser && isset($studentUser['registeredById']) && !empty($studentUser['registeredById'])) {
                     $mktId = $studentUser['registeredById'];
                     $mktName = $studentUser['registeredByName'] ?? 'Marketer';
-                    $commPercentage = isset($db['settings']['commissionPercentageMarketer']) ? (float)$db['settings']['commissionPercentageMarketer'] : 15.0;
-                    $marketerShare = round($payAmount * ($commPercentage / 100), 2);
-                    
+
                     if (!isset($db['marketer_payouts'])) {
                         $db['marketer_payouts'] = [];
                     }
-                    $db['marketer_payouts'][] = [
-                        "id" => "mktpay-" . round(microtime(true) * 1000) . "-" . rand(10, 99),
-                        "marketerId" => $mktId,
-                        "marketerName" => $mktName,
-                        "studentId" => $studentId,
-                        "studentName" => $studentUser['fullName'],
-                        "courseId" => $courseId,
-                        "courseTitle" => $pay['courseTitle'],
-                        "amount" => $marketerShare,
-                        "status" => "Pending",
-                        "createdAt" => date('c'),
-                        "paidAt" => null,
-                        "walletId" => null
-                    ];
+
+                    // Enforce "marketer can earn commission for at most one course sale per student"
+                    $alreadyEarned = false;
+                    foreach ($db['marketer_payouts'] as $mp) {
+                        if ($mp['marketerId'] === $mktId && $mp['studentId'] === $studentId && $mp['amount'] > 0) {
+                            $alreadyEarned = true;
+                            break;
+                        }
+                    }
+
+                    if (!$alreadyEarned) {
+                        // Lookup course to get manual marketer commission
+                        $courseComm = 0.0;
+                        foreach ($db['courses'] as $crs) {
+                            if ($crs['id'] === $courseId) {
+                                $courseComm = isset($crs['marketerCommission']) ? (float)$crs['marketerCommission'] : 0.0;
+                                break;
+                            }
+                        }
+                        $marketerShare = $courseComm;
+
+                        $db['marketer_payouts'][] = [
+                            "id" => "mktpay-" . round(microtime(true) * 1000) . "-" . rand(10, 99),
+                            "marketerId" => $mktId,
+                            "marketerName" => $mktName,
+                            "studentId" => $studentId,
+                            "studentName" => $studentUser['fullName'],
+                            "courseId" => $courseId,
+                            "courseTitle" => $pay['courseTitle'],
+                            "amount" => $marketerShare,
+                            "status" => "Pending",
+                            "createdAt" => date('c'),
+                            "paidAt" => null,
+                            "walletId" => null
+                        ];
+                    }
                 }
 
                 $enrollFound = false;
@@ -1767,6 +1787,31 @@ switch ($action) {
         $db['logs'] = [];
         writeDB($db);
         appendAudit($user['id'], $user['fullName'], $user['role'], 'Audit Logs Purged', 'Logs database table state cleared.');
+        sendResponse(['success' => true]);
+        break;
+
+    case 'database-clear':
+        $user = requireRoles(['Super Admin']);
+        $db = readDB();
+        
+        $db['users'] = array_values(array_filter($db['users'], function($u) {
+            return isset($u['role']) && $u['role'] === 'Super Admin';
+        }));
+        
+        $tablesToClear = [
+            'courses', 'lessons', 'resources', 'enrollments', 'payments', 
+            'wallets', 'salaries', 'expenses', 'transactions', 'attendance', 
+            'certificates', 'assignments', 'submissions', 'tickets', 'announcements', 
+            'crmLeads', 'quizzes', 'logs', 'marketingStrategies', 'marketingTasks', 
+            'brandGuidelines', 'campaignPerformances', 'marketer_payouts', 
+            'session_logs', 'emails'
+        ];
+        
+        foreach ($tablesToClear as $table) {
+            $db[$table] = [];
+        }
+        
+        writeDB($db);
         sendResponse(['success' => true]);
         break;
 

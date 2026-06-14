@@ -268,7 +268,7 @@ foreach ($myStudents as $s) {
                     </div>
                     <div>
                         <label class="text-slate-400 block mb-1">Registered By (Marketer Username)</label>
-                        <input type="text" id="mkt-reg-addedby" placeholder="e.g. marketer" value="<?= htmlspecialchars($currentUser['username'] ?? '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" readonly required />
+                        <input type="text" id="mkt-reg-addedby" placeholder="e.g. marketer" value="<?= htmlspecialchars($currentUser['username'] ?? '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
                     </div>
                     <div>
                         <label class="text-slate-400 block mb-1 font-mono">Upload Payment Slip</label>

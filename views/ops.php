@@ -8,7 +8,7 @@ if (!defined('DB_FILE')) {
     exit;
 }
 
-$allowedFeatures = isset($settings['roleFeatures']['Operations Manager']) ? $settings['roleFeatures']['Operations Manager'] : ["enroll", "tickets", "announcements", "courses", "revenues", "slips"];
+$allowedFeatures = isset($settings['roleFeatures']['Operations Manager']) ? $settings['roleFeatures']['Operations Manager'] : ["enroll", "tickets", "announcements", "courses", "revenues", "slips", "marketer-commissions"];
 
 // Summarize totals
 $totalRevenue = 0;
@@ -19,6 +19,29 @@ foreach ($payments as $p) {
         $totalRevenue += $p['amount'];
     } elseif ($p['status'] === 'Pending') {
         $awaitingSlipsCount++;
+    }
+}
+
+// Calculate payouts summaries
+$salaries = isset($db['salaries']) ? $db['salaries'] : [];
+$marketerPayouts = isset($db['marketer_payouts']) ? $db['marketer_payouts'] : [];
+
+$totalPayoutsPaid = 0;
+$totalPayoutsPending = 0;
+
+foreach ($salaries as $s) {
+    if ($s['status'] === 'Paid') {
+        $totalPayoutsPaid += (float)$s['amount'];
+    } elseif ($s['status'] === 'Pending') {
+        $totalPayoutsPending += (float)$s['amount'];
+    }
+}
+
+foreach ($marketerPayouts as $mp) {
+    if ($mp['status'] === 'Paid') {
+        $totalPayoutsPaid += (float)$mp['amount'];
+    } elseif ($mp['status'] === 'Pending') {
+        $totalPayoutsPending += (float)$mp['amount'];
     }
 }
 
@@ -131,6 +154,16 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                 </button>
             <?php endif; ?>
 
+            <?php if (in_array("marketer-commissions", $allowedFeatures)): ?>
+                <button 
+                    onclick="switchTab('marketer-commissions')"
+                    id="tab-btn-marketer-commissions"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+                >
+                    <i data-lucide="percent" class="w-4.5 h-4.5"></i>
+                    <span>Marketer Commissions</span>
+                </button>
+            <?php endif; ?>
 
         </nav>
 
@@ -614,9 +647,10 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                         <div>
                             <span class="text-slate-500 block font-mono text-[9px] mb-1">RECEIPT FILE SLIP</span>
                             <div class="p-2 bg-slate-900 rounded border border-slate-800 text-center">
-                                <p id="audit-slip-text" class="text-blue-400 underline font-mono cursor-pointer mb-2"></p>
+                                <a id="audit-slip-link" href="#" target="_blank" class="text-blue-400 underline font-mono cursor-pointer mb-2 block text-center">View Full Size Uploaded Image</a>
                                 <div class="bg-black/50 aspect-video rounded overflow-hidden flex items-center justify-center border border-slate-850">
-                                    <i data-lucide="image" class="w-10 h-10 text-slate-600 animate-pulse"></i>
+                                    <img id="audit-slip-preview" class="max-h-full max-w-full object-contain" />
+                                    <i id="audit-slip-placeholder" data-lucide="image" class="w-10 h-10 text-slate-600 animate-pulse hidden"></i>
                                 </div>
                             </div>
                         </div>
@@ -656,7 +690,83 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
             </div>
         </div>
 
+        <!-- Tab: Marketer Commissions -->
+        <div id="tab-content-marketer-commissions" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="mb-6">
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Marketer Course Commissions</h1>
+                <p class="text-slate-400 text-sm mt-1">Configure manual LKR commission payouts earned by affiliate marketers for each course enrollment.</p>
+            </div>
 
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Course List with Commission Info -->
+                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
+                    <h3 class="font-bold text-sm mb-4 text-white">Course Commissions Registry</h3>
+                    <div class="space-y-3">
+                        <?php foreach ($courses as $c): 
+                            $comm = isset($c['marketerCommission']) ? (float)$c['marketerCommission'] : 0.0;
+                        ?>
+                            <div class="p-4 bg-slate-900 rounded-lg border border-slate-800 hover:border-slate-750 transition flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-xs">
+                                <div class="flex items-center gap-3">
+                                    <img src="<?= htmlspecialchars(!empty($c['thumbnailUrl']) ? $c['thumbnailUrl'] : 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=600') ?>" class="w-10 h-10 object-cover rounded border border-slate-800" />
+                                    <div>
+                                        <h4 class="font-bold text-sm text-slate-100"><?= htmlspecialchars($c['title']) ?></h4>
+                                        <p class="text-slate-400 font-mono">Price: Rs. <?= number_format($c['price'], 2) ?></p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
+                                    <div>
+                                        <span class="text-[10px] text-slate-500 block uppercase font-mono">Marketer Commission</span>
+                                        <span class="text-sm font-bold font-mono text-emerald-450">Rs. <?= number_format($comm, 2) ?></span>
+                                    </div>
+                                    <button 
+                                        onclick='openCommissionEditor(<?= htmlspecialchars(json_encode($c), ENT_QUOTES, 'UTF-8') ?>)'
+                                        class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded text-xs font-semibold transition shrink-0"
+                                    >
+                                        Edit Rate
+                                    </button>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                        <?php if (empty($courses)): ?>
+                            <p class="text-slate-500 italic text-center py-4">No courses registered in the system.</p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <!-- Update Commission Form -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 h-fit glass-panel text-xs">
+                    <h3 id="commission-form-header" class="font-bold text-sm mb-4 border-b border-slate-800 pb-3 text-white">Configure Commission</h3>
+                    
+                    <div id="commission-editor-select-prompt" class="p-6 text-center text-slate-500 border border-dashed border-slate-850 rounded-lg">
+                        <i data-lucide="percent" class="w-8 h-8 mx-auto text-slate-700 mb-2"></i>
+                        <p>Select a course on the left to configure its marketer commission.</p>
+                    </div>
+
+                    <form id="commission-editor-form" onsubmit="handleCommissionSubmit(event)" class="space-y-4 hidden">
+                        <input type="hidden" id="comm-course-id" />
+                        <div>
+                            <label class="text-slate-400 block mb-1">Course Title</label>
+                            <input type="text" id="comm-course-title" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white opacity-60" readonly />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Course Price (LKR)</label>
+                            <input type="text" id="comm-course-price" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white opacity-60" readonly />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Marketer Commission Payout (LKR)</label>
+                            <input type="number" id="comm-marketer-amount" placeholder="e.g. 2500" class="w-full bg-slate-900 border border-slate-855 rounded px-2.5 py-2 text-white font-mono text-sm" required min="0" />
+                            <p class="text-slate-500 text-[10px] mt-1">Specify the manual flat cash commission (in LKR) awarded to the marketer upon successful student payment verification.</p>
+                        </div>
+
+                        <div class="flex gap-2 pt-2">
+                            <button type="button" onclick="cancelCommissionEditing()" class="flex-1 py-2 bg-slate-900 border border-slate-800 text-slate-400 rounded font-semibold">Cancel</button>
+                            <button type="submit" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold rounded">Save Commission</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
 
     </div>
 </div>
@@ -683,6 +793,48 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
             activeBtn.classList.remove('text-slate-400');
             activeBtn.classList.add('bg-blue-600', 'text-white');
         }
+    }
+
+    // Marketer Commission settings functions
+    function openCommissionEditor(course) {
+        document.getElementById('commission-form-header').innerText = "Configure: " + course.title;
+        document.getElementById('comm-course-id').value = course.id;
+        document.getElementById('comm-course-title').value = course.title;
+        document.getElementById('comm-course-price').value = "Rs. " + Number(course.price).toLocaleString();
+        document.getElementById('comm-marketer-amount').value = course.marketerCommission || 0;
+
+        document.getElementById('commission-editor-select-prompt').classList.add('hidden');
+        document.getElementById('commission-editor-form').classList.remove('hidden');
+    }
+
+    function cancelCommissionEditing() {
+        document.getElementById('commission-form-header').innerText = "Configure Commission";
+        document.getElementById('comm-course-id').value = "";
+        document.getElementById('comm-course-title').value = "";
+        document.getElementById('comm-course-price').value = "";
+        document.getElementById('comm-marketer-amount').value = "";
+
+        document.getElementById('commission-editor-select-prompt').classList.remove('hidden');
+        document.getElementById('commission-editor-form').classList.add('hidden');
+    }
+
+    function handleCommissionSubmit(e) {
+        e.preventDefault();
+        const courseId = document.getElementById('comm-course-id').value;
+        const marketerCommission = document.getElementById('comm-marketer-amount').value;
+
+        if (!courseId) return;
+
+        fetch('api.php?action=courses&id=' + courseId, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ marketerCommission: parseFloat(marketerCommission) })
+        })
+        .then(res => res.json())
+        .then(data => {
+            alert('Marketer commission configured successfully.');
+            window.location.reload();
+        });
     }
 
     // Default tab
@@ -995,7 +1147,25 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         document.getElementById('audit-student-name').innerText = payment.studentName;
         document.getElementById('audit-amount').innerText = "Rs. " + Number(payment.amount).toLocaleString();
         document.getElementById('audit-course').innerText = payment.courseTitle;
-        document.getElementById('audit-slip-text').innerText = payment.slipUrl;
+        
+        const previewImg = document.getElementById('audit-slip-preview');
+        const linkBtn = document.getElementById('audit-slip-link');
+        const placeholder = document.getElementById('audit-slip-placeholder');
+        
+        if (payment.slipUrl && payment.slipUrl.trim() !== '') {
+            previewImg.src = payment.slipUrl;
+            previewImg.classList.remove('hidden');
+            linkBtn.href = payment.slipUrl;
+            linkBtn.classList.remove('hidden');
+            if (placeholder) placeholder.classList.add('hidden');
+        } else {
+            previewImg.src = "";
+            previewImg.classList.add('hidden');
+            linkBtn.href = "#";
+            linkBtn.classList.add('hidden');
+            if (placeholder) placeholder.classList.remove('hidden');
+        }
+        
         document.getElementById('audit-txn-id').value = "";
     }
 

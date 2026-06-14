@@ -3,17 +3,24 @@
  * views/admin.php - Super Admin & Owner Dashboard template
  */
 
+if (!defined('DB_FILE')) {
+    header('Location: ../index.php');
+    exit;
+}
+
+$wallets = isset($db['wallets']) ? $db['wallets'] : [];
+$salaries = isset($db['salaries']) ? $db['salaries'] : [];
+$expenses = isset($db['expenses']) ? $db['expenses'] : [];
+$transactions = isset($db['transactions']) ? $db['transactions'] : [];
 $isSuperAdmin = ($activeRole === 'Super Admin');
 $allowedFeatures = $isSuperAdmin 
-    ? ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips", "commissions"]
-    : (isset($settings['roleFeatures']['Owner']) ? $settings['roleFeatures']['Owner'] : ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips", "commissions"]);
+    ? ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips"]
+    : (isset($settings['roleFeatures']['Owner']) ? $settings['roleFeatures']['Owner'] : ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips"]);
 
 $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lecturer'; });
 
 // Summarize totals
 $totalRevenue = 0;
-$totalPayoutsPaid = 0;
-$totalPayoutsPending = 0;
 $awaitingSlipsCount = 0;
 
 foreach ($payments as $p) {
@@ -21,14 +28,6 @@ foreach ($payments as $p) {
         $totalRevenue += $p['amount'];
     } elseif ($p['status'] === 'Pending') {
         $awaitingSlipsCount++;
-    }
-}
-
-foreach ($withdrawals as $w) {
-    if ($w['status'] === 'Approved') {
-        $totalPayoutsPaid += $w['amount'];
-    } elseif ($w['status'] === 'Pending') {
-        $totalPayoutsPending += $w['amount'];
     }
 }
 
@@ -87,11 +86,12 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
     <div class="w-full md:w-64 bg-slate-950 p-4 md:p-6 flex flex-col border-b md:border-b-0 md:border-r border-slate-800 md:shrink-0">
         <div class="flex flex-col sm:flex-row md:flex-col justify-between items-start sm:items-center md:items-start gap-4 mb-4 md:mb-6">
             <div class="min-w-0">
-                <span class="text-xs tracking-widest text-blue-500 font-mono block mb-1">SUPER ADMIN PANEL</span>
+                <span class="text-xs tracking-widest text-blue-500 font-mono block mb-1"><?= htmlspecialchars($activeRole === 'Super Admin' ? 'SUPER ADMIN PANEL' : 'OWNER PANEL') ?></span>
                 <h2 class="text-base md:text-lg font-bold truncate text-slate-100"><?= htmlspecialchars($currentUser['fullName']) ?></h2>
                 <p class="text-xs text-slate-400 font-mono truncate"><?= htmlspecialchars($currentUser['email']) ?></p>
             </div>
 
+            <?php if ($isSuperAdmin): ?>
             <!-- Impersonation Selector -->
             <div class="w-full sm:w-48 md:w-full p-2.5 md:p-3 bg-blue-950/20 rounded-lg border border-blue-500/20 shrink-0">
                 <span class="text-[9px] md:text-[10px] tracking-wider text-blue-400 font-bold block mb-1.5 md:mb-2 text-center uppercase">VIEW-AS-USER CONTROL</span>
@@ -104,10 +104,13 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                     <option value="Student" <?= $impersonatedRole === 'Student' ? 'selected' : '' ?>>View Student Dashboard</option>
                     <option value="Lecturer" <?= $impersonatedRole === 'Lecturer' ? 'selected' : '' ?>>View Lecturer Dashboard</option>
                     <option value="Marketing Team" <?= $impersonatedRole === 'Marketing Team' ? 'selected' : '' ?>>View Marketer Dashboard</option>
+                    <option value="Marketing Manager" <?= $impersonatedRole === 'Marketing Manager' ? 'selected' : '' ?>>View Marketing Manager Dashboard</option>
                     <option value="Operations Manager" <?= $impersonatedRole === 'Operations Manager' ? 'selected' : '' ?>>View Operations Dashboard</option>
+                    <option value="Accountant Manager" <?= $impersonatedRole === 'Accountant Manager' ? 'selected' : '' ?>>View Accountant/Finance Dashboard</option>
                     <option value="Owner" <?= $impersonatedRole === 'Owner' ? 'selected' : '' ?>>View Owner Dashboard</option>
                 </select>
             </div>
+            <?php endif; ?>
         </div>
 
         <nav class="flex flex-row md:flex-col gap-2 overflow-x-auto md:overflow-x-visible pb-2 md:pb-0 scrollbar-none font-sans text-sm font-medium shrink-0">
@@ -190,6 +193,17 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                 </button>
             <?php endif; ?>
 
+            <?php if (in_array("wallets", $allowedFeatures) || $isSuperAdmin || $currentUser['role'] === 'Owner'): ?>
+                <button 
+                    onclick="switchTab('wallets')"
+                    id="tab-btn-wallets"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+                >
+                    <i data-lucide="banknote" class="w-4.5 h-4.5"></i>
+                    <span>Wallets & Accounts</span>
+                </button>
+            <?php endif; ?>
+
             <?php if (in_array("slips", $allowedFeatures)): ?>
                 <button 
                     onclick="switchTab('slips')"
@@ -204,16 +218,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                 </button>
             <?php endif; ?>
 
-            <?php if (in_array("commissions", $allowedFeatures)): ?>
-                <button 
-                    onclick="switchTab('commissions')"
-                    id="tab-btn-commissions"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
-                >
-                    <i data-lucide="wallet" class="w-4.5 h-4.5"></i>
-                    <span>Payouts & Commissions</span>
-                </button>
-            <?php endif; ?>
+
         </nav>
 
         <div class="hidden md:block mt-auto pt-4 border-t border-slate-800 text-center font-mono text-[10px] text-slate-500">
@@ -285,17 +290,71 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                             <input type="email" id="user-email" placeholder="student@brillix.com" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
                         </div>
                         <div>
+                            <label id="user-username-label" class="text-slate-400 block mb-1">Username (Optional)</label>
+                            <input type="text" id="user-username" placeholder="e.g. sahan123" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
                             <label class="text-slate-400 block mb-1">Session Passkey (Leave blank to keep current when editing)</label>
-                            <input type="password" id="user-password" placeholder="Choose strong passkey" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            <div class="relative flex items-center">
+                                <input type="password" id="user-password" placeholder="Choose strong passkey" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 pr-10 text-white" />
+                                <button type="button" onclick="togglePasswordVisibility('user-password', this)" class="absolute right-3 text-slate-500 hover:text-white transition focus:outline-none">
+                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="admin-student-details-section" class="hidden space-y-4 pt-2 border-t border-slate-800/40">
+                            <div>
+                                <label class="text-slate-400 block mb-1">Registered By (Marketer Username)</label>
+                                <input type="text" id="user-addedby" placeholder="e.g. marketer" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Select Service</label>
+                                <select id="user-course" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white">
+                                    <option value="">-- Choose Course/Offering --</option>
+                                    <?php foreach ($courses as $c): ?>
+                                        <option value="<?= htmlspecialchars($c['id']) ?>"><?= htmlspecialchars($c['title']) ?> (Rs. <?= number_format($c['price']) ?>)</option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Select Bank Account Paid To</label>
+                                <select id="user-bank" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white">
+                                    <?php 
+                                    $bankAccs = isset($settings['bankAccounts']) ? $settings['bankAccounts'] : [];
+                                    if (empty($bankAccs)): ?>
+                                        <option value="Commercial Bank">Commercial Bank</option>
+                                    <?php else: 
+                                        foreach ($bankAccs as $ba): ?>
+                                            <option value="<?= htmlspecialchars($ba['bankName']) ?>"><?= htmlspecialchars($ba['bankName']) ?> - <?= htmlspecialchars($ba['accountNumber']) ?></option>
+                                        <?php endforeach;
+                                    endif; ?>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1 font-mono">Upload Payment Slip</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="file" id="user-slip" accept="image/*,application/pdf" class="hidden" onchange="uploadAdminRegistrationSlip(this)" />
+                                    <button type="button" onclick="document.getElementById('user-slip').click()" class="px-4 py-2 bg-slate-800 border border-slate-700 text-white rounded text-xs font-semibold hover:bg-slate-750 transition flex items-center gap-2">
+                                        <i data-lucide="upload" class="w-4.5 h-4.5"></i>
+                                        <span>Select Slip File</span>
+                                    </button>
+                                    <span id="user-slip-filename" class="text-slate-400 text-xs italic">No file selected</span>
+                                    <input type="hidden" id="user-slip-url" />
+                                </div>
+                            </div>
                         </div>
                         <div class="grid grid-cols-2 gap-2">
                             <div>
                                 <label class="text-slate-400 block mb-1">Role Type</label>
                                 <select id="user-role" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white">
-                                    <option value="Student">Student</option>
+                                    <?php if ($isSuperAdmin): ?>
+                                        <option value="Student">Student</option>
+                                    <?php endif; ?>
                                     <option value="Lecturer">Lecturer</option>
                                     <option value="Marketing Team">Marketing Team</option>
+                                    <option value="Marketing Manager">Marketing Manager</option>
                                     <option value="Operations Manager">Operations Manager</option>
+                                    <option value="Accountant Manager">Accountant Manager</option>
                                     <option value="Owner">Owner</option>
                                     <?php if ($isSuperAdmin): ?>
                                         <option value="Super Admin">Super Admin</option>
@@ -336,7 +395,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                             <div class="p-4 bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-between gap-4 glass-panel text-xs">
                                 <div class="flex gap-4 items-center">
                                     <div class="relative w-12 h-12 shrink-0 group">
-                                        <img src="<?= htmlspecialchars($c['thumbnailUrl']) ?>" class="w-12 h-12 object-cover rounded border border-slate-800" />
+                                        <img src="<?= htmlspecialchars(!empty($c['thumbnailUrl']) ? $c['thumbnailUrl'] : 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=600') ?>" class="w-12 h-12 object-cover rounded border border-slate-800" />
                                         <?php if (in_array($currentUser['role'], ['Super Admin', 'Owner', 'Operations Manager'])): ?>
                                             <div onclick="triggerCourseThumbnailUpload('<?= $c['id'] ?>')" class="absolute inset-0 bg-black/60 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity duration-200" title="Upload Course Thumbnail">
                                                 <i data-lucide="camera" class="w-4 h-4 text-white"></i>
@@ -559,6 +618,52 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                     </div>
                 </div>
 
+                <!-- Academy Official Bank Accounts Settings -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel space-y-4">
+                    <h3 class="font-bold text-sm text-slate-200 font-sans">Academy Official Bank Accounts (For Student Wire Deposits)</h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3 bg-slate-900/40 p-3 rounded border border-slate-850">
+                        <div>
+                            <label class="text-slate-400 block mb-1">Bank Name</label>
+                            <input type="text" id="new-bank-name" placeholder="e.g. Commercial Bank" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Branch</label>
+                            <input type="text" id="new-bank-branch" placeholder="e.g. Colombo Fort" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Account Number</label>
+                            <input type="text" id="new-bank-account" placeholder="e.g. 1020038827" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Account Holder</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="new-bank-holder" placeholder="e.g. Brillix Academy (Pvt) Ltd" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                                <button type="button" onclick="handleAddAcademyBankAccount()" class="px-4 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold rounded flex items-center justify-center shrink-0">
+                                    Add
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                    <th class="py-2.5">Bank Name</th>
+                                    <th class="py-2.5">Branch</th>
+                                    <th class="py-2.5">Account Number</th>
+                                    <th class="py-2.5">Account Holder</th>
+                                    <th class="py-2.5 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="academy-banks-table-body" class="divide-y divide-slate-800">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
                 <div class="text-right">
                     <button type="submit" class="px-6 py-3 bg-blue-600 hover:bg-blue-500 rounded font-semibold text-white uppercase tracking-wider text-xs">
                         Save System Configuration Settings
@@ -745,6 +850,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                 <p class="text-slate-400 text-sm mt-1">Audit administrative operations logs, purges, database resets, and multi-format recovery backups.</p>
             </div>
 
+            <?php if ($isSuperAdmin): ?>
             <!-- Actions grid -->
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs font-semibold">
                 <button onclick="handleClearLogs()" class="p-4 bg-slate-950 hover:bg-slate-900 border border-slate-800 rounded-xl text-center text-rose-400 glass-panel">
@@ -764,6 +870,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                     Download ZIP Recovery Bundle
                 </a>
             </div>
+            <?php endif; ?>
 
             <!-- Audits list table -->
             <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel mt-6 min-w-0">
@@ -806,7 +913,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             </div>
 
             <!-- Stats grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex items-center justify-between glass-panel">
                     <div>
                         <span class="text-xs text-slate-400 block font-mono">TOTAL REVENUE (LKR)</span>
@@ -821,20 +928,6 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                     </div>
                     <i data-lucide="clock" class="w-8 h-8 text-amber-500"></i>
                 </div>
-                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex items-center justify-between glass-panel">
-                    <div>
-                        <span class="text-xs text-slate-400 block font-mono">TOTAL PAYOUTS PAID</span>
-                        <span class="text-2xl font-black text-emerald-400 mt-1 block font-mono">Rs. <?= number_format($totalPayoutsPaid) ?></span>
-                    </div>
-                    <i data-lucide="check-circle" class="w-8 h-8 text-emerald-400"></i>
-                </div>
-                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex items-center justify-between glass-panel">
-                    <div>
-                        <span class="text-xs text-slate-400 block font-mono">PAYOUTS PENDING</span>
-                        <span class="text-2xl font-black text-rose-400 mt-1 block font-mono">Rs. <?= number_format($totalPayoutsPending) ?></span>
-                    </div>
-                    <i data-lucide="alert-triangle" class="w-8 h-8 text-rose-400"></i>
-                </div>
             </div>
 
             <!-- Revenue Chart -->
@@ -842,6 +935,64 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                 <h3 class="font-bold text-sm mb-4 text-white">Monthly Certified Cash Flow</h3>
                 <div class="h-80 w-full relative">
                     <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Wallets & Accounts -->
+        <div id="tab-content-wallets" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="mb-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+                <div>
+                    <h2 class="text-xl md:text-2xl font-extrabold text-white">Wallets & Bank Accounts Desk</h2>
+                    <p class="text-slate-400 text-xs mt-1">Manage institutional banks, cash-registers, and online wallets. Handle balance shifts between repositories.</p>
+                </div>
+                <button onclick="openAddWalletModal()" class="px-4 py-2 bg-emerald-600 text-slate-950 font-bold hover:opacity-90 rounded text-xs uppercase tracking-wider flex items-center gap-2">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>Register Account</span>
+                </button>
+            </div>
+
+            <!-- Wallets Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <?php foreach ($wallets as $w): ?>
+                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex flex-col justify-between h-40 glass-panel relative">
+                        <button onclick="handleDeleteWallet('<?= $w['id'] ?>', '<?= htmlspecialchars($w['name']) ?>')" class="absolute top-4 right-4 text-slate-600 hover:text-rose-400 transition" title="Close/Delete Account">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                        <div>
+                            <span class="text-[10px] text-slate-500 font-mono tracking-widest block">WALLET / BANK REPOSITORY</span>
+                            <h4 class="font-bold text-slate-200 mt-1"><?= htmlspecialchars($w['name']) ?></h4>
+                        </div>
+                        <div>
+                            <span class="text-[9px] text-slate-500 block font-mono">REPRESENTATIVE BALANCE</span>
+                            <span class="text-xl font-bold font-mono text-emerald-450">Rs. <?= number_format($w['balance'], 2) ?></span>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+                <?php if (empty($wallets)): ?>
+                    <div class="col-span-3 p-8 bg-slate-950 border border-slate-800 text-center text-slate-500">No active bank accounts seeded. Create one.</div>
+                <?php endif; ?>
+            </div>
+
+            <!-- Add Wallet Modal -->
+            <div id="add-wallet-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
+                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
+                    <h3 class="font-bold text-sm mb-4 text-white">Register Wallet/Bank Account</h3>
+                    
+                    <form onsubmit="handleAddWallet(event)" class="space-y-4">
+                        <div>
+                            <label class="text-slate-400 block mb-1">Account/Bank Name</label>
+                            <input type="text" id="new-wallet-name" placeholder="e.g. PayPal Core, HNB Primary" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Opening/Starting Cash Balance (Rs.)</label>
+                            <input type="number" step="0.01" id="new-wallet-balance" placeholder="e.g. 50000" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div class="flex gap-2 justify-end pt-2">
+                            <button type="button" onclick="closeAddWalletModal()" class="px-4 py-2 bg-slate-905 border border-slate-800 text-slate-400 rounded hover:text-white">Cancel</button>
+                            <button type="submit" class="px-4 py-2 bg-[#10b981] text-xs font-bold text-slate-950 rounded hover:opacity-90">Create Account</button>
+                        </div>
+                    </form>
                 </div>
             </div>
         </div>
@@ -937,15 +1088,26 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                         <!-- Transaction ID Form -->
                         <form onsubmit="handleApprovePayment(event)" class="space-y-4 pt-3 border-t border-slate-800">
                             <input type="hidden" id="audit-pay-id" />
-                            <div>
-                                <label class="text-slate-400 block mb-1">Official Bank Transaction Reference ID</label>
-                                <input 
-                                    type="text" 
-                                    id="audit-txn-id" 
-                                    placeholder="e.g. TXN998299401" 
-                                    class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" 
-                                    required 
-                                />
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="text-slate-400 block mb-1">Settle to Wallet/Account</label>
+                                    <select id="audit-wallet-id" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white" required>
+                                        <option value="">-- Select Wallet --</option>
+                                        <?php foreach ($wallets as $w): ?>
+                                            <option value="<?= $w['id'] ?>"><?= htmlspecialchars($w['name']) ?> (Rs. <?= number_format($w['balance'], 2) ?>)</option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-slate-400 block mb-1">Official Bank Transaction Reference ID</label>
+                                    <input 
+                                        type="text" 
+                                        id="audit-txn-id" 
+                                        placeholder="e.g. TXN998299401" 
+                                        class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" 
+                                        required 
+                                    />
+                                </div>
                             </div>
 
                             <div class="flex gap-2 justify-end">
@@ -969,93 +1131,81 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             </div>
         </div>
 
-        <!-- Tab: Payouts/Commissions -->
-        <div id="tab-content-commissions" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
-            <div class="mb-6">
-                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Affiliate Payouts & Commission Claims</h1>
-                <p class="text-slate-400 text-sm mt-1">Audit marketer payout claims and verify settlement payments.</p>
-            </div>
 
-            <!-- Payout request ledger -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <!-- Payout claims processing -->
-                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
-                    <h3 class="font-bold text-sm mb-4 text-white">Pending Payouts Claims</h3>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-xs text-left">
-                            <thead>
-                                <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
-                                    <th class="py-2.5">Marketer</th>
-                                    <th class="py-2.5">Value</th>
-                                    <th class="py-2.5">Bank Information Details</th>
-                                    <th class="py-2.5 text-right">Audit</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-800">
-                                <?php 
-                                $pendingWithdrawals = array_filter($withdrawals, function($w) { return $w['status'] === 'Pending'; });
-                                foreach ($pendingWithdrawals as $w): ?>
-                                    <tr class="hover:bg-slate-900/50 transition">
-                                        <td class="py-3">
-                                            <span class="font-bold text-slate-200 block"><?= htmlspecialchars($w['userName']) ?></span>
-                                            <span class="text-[10px] text-slate-500 block"><?= htmlspecialchars($w['userEmail']) ?></span>
-                                        </td>
-                                        <td class="py-3 font-mono font-bold text-emerald-400">Rs. <?= number_format($w['amount']) ?></td>
-                                        <td class="py-3">
-                                            <span class="font-bold text-slate-300 block"><?= htmlspecialchars($w['bankName']) ?></span>
-                                            <span class="text-[10px] text-slate-500 font-mono block">AcNo: <?= htmlspecialchars($w['accountNumber']) ?> &bull; Holder: <?= htmlspecialchars($w['accountHolder']) ?></span>
-                                        </td>
-                                        <td class="py-3 text-right">
-                                            <div class="flex gap-2 justify-end">
-                                                <button 
-                                                    onclick="handleRejectWithdrawal('<?= $w['id'] ?>')"
-                                                    class="px-2.5 py-1 bg-rose-500/10 text-rose-400 border border-rose-500/20 rounded hover:bg-rose-500 hover:text-white"
-                                                >
-                                                    Deny
-                                                </button>
-                                                <button 
-                                                    onclick="handleApproveWithdrawal('<?= $w['id'] ?>')"
-                                                    class="px-2.5 py-1 bg-emerald-600 text-slate-950 font-bold rounded hover:opacity-90"
-                                                >
-                                                    Settle
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                                <?php if (empty($pendingWithdrawals)): ?>
-                                    <tr><td colspan="4" class="py-4 text-center text-slate-500">All marketer cashout claims are settled.</td></tr>
-                                <?php endif; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Commissions listing -->
-                <div class="lg:col-span-1 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel">
-                    <h3 class="font-bold text-sm mb-4 text-white">Matured Commissions Ledger</h3>
-                    <div class="space-y-3 overflow-y-auto max-h-96">
-                        <?php foreach ($commissions as $c): ?>
-                            <div class="p-3 bg-slate-900 rounded border border-slate-800 text-xs flex justify-between items-center">
-                                <div>
-                                    <span class="font-bold text-slate-200 block"><?= htmlspecialchars($c['userName']) ?> (<?= htmlspecialchars($c['userRole']) ?>)</span>
-                                    <span class="text-[10px] text-slate-500 font-mono block">Accrued <?= substr($c['createdAt'], 0, 10) ?></span>
-                                </div>
-                                <div class="text-right">
-                                    <span class="block font-bold text-emerald-400 font-mono">Rs. <?= number_format($c['amount']) ?></span>
-                                    <span class="text-[9px] uppercase font-mono text-slate-500"><?= $c['status'] ?></span>
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-            </div>
-        </div>
 
     </div>
 </div>
 
 <script>
+    // Academy Official Bank Accounts Settings Management
+    let currentAcademyBankAccounts = <?= json_encode(isset($settings['bankAccounts']) ? $settings['bankAccounts'] : []) ?>;
+
+    function renderAcademyBankAccounts() {
+        const tbody = document.getElementById('academy-banks-table-body');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        currentAcademyBankAccounts.forEach((ba, idx) => {
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-900/30 transition';
+            tr.innerHTML = `
+                <td class="py-2.5 font-bold text-slate-200">${escapeHtml(ba.bankName)}</td>
+                <td class="py-2.5 text-slate-400">${escapeHtml(ba.branch || '-')}</td>
+                <td class="py-2.5 font-mono text-slate-300">${escapeHtml(ba.accountNumber)}</td>
+                <td class="py-2.5 text-slate-400">${escapeHtml(ba.accountHolder || '-')}</td>
+                <td class="py-2.5 text-right">
+                    <button type="button" onclick="handleDeleteAcademyBankAccount(${idx})" class="text-rose-400 font-semibold hover:underline">Remove</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+        if (currentAcademyBankAccounts.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-500">No academy bank accounts registered.</td></tr>`;
+        }
+    }
+
+    function handleAddAcademyBankAccount() {
+        const bankName = document.getElementById('new-bank-name').value.trim();
+        const branch = document.getElementById('new-bank-branch').value.trim();
+        const accountNumber = document.getElementById('new-bank-account').value.trim();
+        const accountHolder = document.getElementById('new-bank-holder').value.trim();
+
+        if (!bankName || !accountNumber) {
+            alert('Bank Name and Account Number are required.');
+            return;
+        }
+
+        currentAcademyBankAccounts.push({ bankName, branch, accountNumber, accountHolder });
+        
+        // Clear inputs
+        document.getElementById('new-bank-name').value = '';
+        document.getElementById('new-bank-branch').value = '';
+        document.getElementById('new-bank-account').value = '';
+        document.getElementById('new-bank-holder').value = '';
+
+        renderAcademyBankAccounts();
+    }
+
+    function handleDeleteAcademyBankAccount(idx) {
+        if (!confirm('Are you sure you want to remove this bank account from settings?')) return;
+        currentAcademyBankAccounts.splice(idx, 1);
+        renderAcademyBankAccounts();
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.toString()
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    // Call render once the DOM content is ready
+    document.addEventListener("DOMContentLoaded", function() {
+        renderAcademyBankAccounts();
+    });
+
     // Tab switcher
     const tabPanes = document.querySelectorAll('.tab-pane');
     const tabBtns = document.querySelectorAll('.tab-btn');
@@ -1083,6 +1233,81 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
     const defaultTab = "<?= $allowedFeatures[0] ?>";
     switchTab(defaultTab);
 
+    function updateUsernameLabelAndState() {
+        const roleVal = document.getElementById('user-role').value;
+        const usernameLabel = document.getElementById('user-username-label');
+        const usernameInput = document.getElementById('user-username');
+        const isSuperAdmin = <?= json_encode($isSuperAdmin) ?>;
+
+        if (roleVal === 'Super Admin') {
+            if (usernameLabel) usernameLabel.innerText = "Username (Optional)";
+            usernameInput.required = false;
+        } else {
+            if (roleVal === 'Student') {
+                if (usernameLabel) usernameLabel.innerText = "Student Username (Create for Student)";
+            } else {
+                if (usernameLabel) usernameLabel.innerText = "Username (Required)";
+            }
+            usernameInput.required = true;
+        }
+
+        if (isSuperAdmin) {
+            usernameInput.disabled = false;
+        } else {
+            // Owner is logged in
+            if (roleVal === 'Student') {
+                usernameInput.disabled = false;
+            } else {
+                usernameInput.disabled = true;
+            }
+        }
+    }
+
+    function generateStudentKey() {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%';
+        let passkey = '';
+        for (let i = 0; i < 10; i++) {
+            passkey += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        const input = document.getElementById('user-password');
+        if (input) {
+            input.value = passkey;
+        }
+    }
+
+    // Dynamic role section toggle
+    document.getElementById('user-role').addEventListener('change', function() {
+        const sect = document.getElementById('admin-student-details-section');
+        const passInput = document.getElementById('user-password');
+        const editId = document.getElementById('user-edit-id').value;
+        if (this.value === 'Student') {
+            sect.classList.remove('hidden');
+            if (passInput && passInput.value === '' && (!editId || editId === '')) {
+                generateStudentKey();
+                passInput.readOnly = true;
+            }
+        } else {
+            sect.classList.add('hidden');
+            if (passInput) {
+                passInput.readOnly = false;
+            }
+        }
+        updateUsernameLabelAndState();
+    });
+
+    // Run once on load
+    updateUsernameLabelAndState();
+    const initialRoleVal = document.getElementById('user-role').value;
+    const initialEditId = document.getElementById('user-edit-id').value;
+    if (initialRoleVal === 'Student' && (!initialEditId || initialEditId === '')) {
+        generateStudentKey();
+        const passInput = document.getElementById('user-password');
+        if (passInput) passInput.readOnly = true;
+    }
+
+    // Populate lookup map of user IDs to usernames
+    const allUsersMap = <?= json_encode(array_combine(array_column($db['users'], 'id'), array_map(function($usr) { return isset($usr['username']) ? $usr['username'] : ''; }, $db['users']))) ?>;
+
     // Impersonation व्यू view trigger
     function triggerImpersonation(role) {
         fetch('api.php?action=impersonate', {
@@ -1102,13 +1327,18 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         const id = document.getElementById('user-edit-id').value;
         const fullName = document.getElementById('user-fullname').value;
         const email = document.getElementById('user-email').value;
+        const username = document.getElementById('user-username').value;
         const password = document.getElementById('user-password').value;
         const role = document.getElementById('user-role').value;
         const status = document.getElementById('user-status').value;
+        const addedBy = document.getElementById('user-addedby').value;
+        const courseId = document.getElementById('user-course').value;
+        const bankName = document.getElementById('user-bank') ? document.getElementById('user-bank').value : '';
+        const slipUrl = document.getElementById('user-slip-url') ? document.getElementById('user-slip-url').value : '';
 
         if (id && id !== '') {
             // Edit PUT
-            const updatedFields = { fullName, email, role, status };
+            const updatedFields = { fullName, email, username, role, status, addedBy };
             if (password && password !== '') {
                 updatedFields.password = password;
             }
@@ -1119,20 +1349,28 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             })
             .then(res => res.json())
             .then(data => {
-                alert('User account updated successfully.');
-                window.location.reload();
+                if (data.error) {
+                    alert(data.error);
+                } else {
+                    alert('User account updated successfully.');
+                    window.location.reload();
+                }
             });
         } else {
             // Create POST
             fetch('api.php?action=users', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ fullName, email, password, role, status })
+                body: JSON.stringify({ fullName, email, username, password, role, status, addedBy, courseId, slipUrl, bankName })
             })
             .then(res => res.json())
             .then(data => {
-                alert('New user created successfully.');
-                window.location.reload();
+                if (data.error) {
+                    alert(data.error);
+                } else {
+                    alert('New user created successfully.');
+                    window.location.reload();
+                }
             });
         }
     }
@@ -1142,12 +1380,29 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         document.getElementById('user-edit-id').value = u.id;
         document.getElementById('user-fullname').value = u.fullName;
         document.getElementById('user-email').value = u.email;
+        document.getElementById('user-username').value = u.username || "";
         document.getElementById('user-role').value = u.role;
         document.getElementById('user-status').value = u.status;
         document.getElementById('user-password').value = ""; // keep empty
+        document.getElementById('user-password').readOnly = false;
+
+        const sect = document.getElementById('admin-student-details-section');
+        if (u.role === 'Student') {
+            sect.classList.remove('hidden');
+            document.getElementById('user-addedby').value = allUsersMap[u.registeredById] || "";
+        } else {
+            sect.classList.add('hidden');
+            document.getElementById('user-addedby').value = "";
+        }
+        document.getElementById('user-course').value = ""; // course cannot be changed from users edit currently (requires enrollment edits)
+        if (document.getElementById('user-slip-url')) {
+            document.getElementById('user-slip-url').value = "";
+            document.getElementById('user-slip-filename').innerText = "No file selected";
+        }
 
         document.getElementById('user-cancel-edit-btn').classList.remove('hidden');
         document.getElementById('user-submit-btn').innerText = "Update User";
+        updateUsernameLabelAndState();
     }
 
     function cancelUserEditing() {
@@ -1155,10 +1410,63 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         document.getElementById('user-edit-id').value = "";
         document.getElementById('user-fullname').value = "";
         document.getElementById('user-email').value = "";
+        document.getElementById('user-username').value = "";
         document.getElementById('user-password').value = "";
+        document.getElementById('user-password').readOnly = false;
+        document.getElementById('user-addedby').value = "";
+        document.getElementById('user-course').value = "";
+        document.getElementById('admin-student-details-section').classList.add('hidden');
+        if (document.getElementById('user-slip-url')) {
+            document.getElementById('user-slip-url').value = "";
+            document.getElementById('user-slip-filename').innerText = "No file selected";
+        }
 
         document.getElementById('user-cancel-edit-btn').classList.add('hidden');
         document.getElementById('user-submit-btn').innerText = "Publish User";
+        updateUsernameLabelAndState();
+    }
+
+    function uploadAdminRegistrationSlip(input) {
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+        
+        const btn = input.nextElementSibling;
+        const label = document.getElementById('user-slip-filename');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> <span>Uploading...</span>`;
+        if (window.lucide) lucide.createIcons();
+        btn.disabled = true;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const base64 = e.target.result;
+            fetch('api.php?action=upload', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: file.name, base64: base64 })
+            })
+            .then(res => res.json())
+            .then(data => {
+                btn.innerHTML = originalText;
+                if (window.lucide) lucide.createIcons();
+                btn.disabled = false;
+                
+                if (data.success) {
+                    document.getElementById('user-slip-url').value = data.url;
+                    label.innerText = file.name;
+                    alert('Payment slip uploaded successfully!');
+                } else {
+                    alert('Upload failed: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(err => {
+                btn.innerHTML = originalText;
+                if (window.lucide) lucide.createIcons();
+                btn.disabled = false;
+                alert('Connection error. Could not upload payment slip.');
+            });
+        };
+        reader.readAsDataURL(file);
     }
 
     function deleteUserAccount(id) {
@@ -1215,7 +1523,8 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                 academyName, academyLogo, faviconUrl, academyDescription,
                 contactEmail, contactPhone, country, currency, currencySymbol,
                 language, systemFont, commissionPercentageMarketer, commissionPercentageStudent,
-                certificateTemplate, invoiceTemplate
+                certificateTemplate, invoiceTemplate,
+                bankAccounts: currentAcademyBankAccounts
             })
         })
         .then(res => res.json())
@@ -1512,6 +1821,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         document.getElementById('audit-amount').innerText = "Rs. " + Number(payment.amount).toLocaleString();
         document.getElementById('audit-course').innerText = payment.courseTitle;
         document.getElementById('audit-slip-text').innerText = payment.slipUrl;
+        document.getElementById('audit-wallet-id').value = "";
         document.getElementById('audit-txn-id').value = "";
     }
 
@@ -1523,11 +1833,12 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         e.preventDefault();
         const payId = document.getElementById('audit-pay-id').value;
         const transId = document.getElementById('audit-txn-id').value;
+        const walletId = document.getElementById('audit-wallet-id').value;
 
         fetch('api.php?action=payments&id=' + payId, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: 'Approved', transId })
+            body: JSON.stringify({ status: 'Approved', transId, walletId })
         })
         .then(res => res.json())
         .then(data => {
@@ -1550,36 +1861,62 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             alert('Receipt slip rejected.');
             window.location.reload();
         });
+    }    // Wallets & Add Modal
+    function openAddWalletModal() {
+        document.getElementById('add-wallet-modal').classList.remove('hidden');
     }
+    function closeAddWalletModal() {
+        document.getElementById('add-wallet-modal').classList.add('hidden');
+    }
+    function handleAddWallet(e) {
+        e.preventDefault();
+        const name = document.getElementById('new-wallet-name').value;
+        const balance = document.getElementById('new-wallet-balance').value;
 
-    // Marketer claims payouts
-    function handleApproveWithdrawal(id) {
-        if (!confirm("Approve and settle this payout cash request?")) return;
-
-        fetch('api.php?action=withdrawals&id=' + id, {
-            method: 'PUT',
+        fetch('api.php?action=wallets', {
+            method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: 'Approved' })
+            body: JSON.stringify({ name, balance })
         })
         .then(res => res.json())
         .then(data => {
-            alert('Payout settled successfully!');
-            window.location.reload();
+            if (data.success) {
+                alert('Account wallet registered successfully.');
+                window.location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
         });
     }
 
-    function handleRejectWithdrawal(id) {
-        if (!confirm("Deny this marketer payout claim?")) return;
-
-        fetch('api.php?action=withdrawals&id=' + id, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: 'Rejected' })
+    function handleDeleteWallet(id, name) {
+        if (!confirm('Are you sure you want to permanently disable/delete account: ' + name + '?')) return;
+        fetch('api.php?action=wallets&id=' + id, {
+            method: 'DELETE'
         })
         .then(res => res.json())
         .then(data => {
-            alert('Payout claim rejected.');
-            window.location.reload();
+            if (data.success) {
+                window.location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
         });
     }
+
+    function togglePasswordVisibility(inputId, btn) {
+        const input = document.getElementById(inputId);
+        const icon = btn.querySelector('i');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.setAttribute('data-lucide', 'eye-off');
+        } else {
+            input.type = 'password';
+            icon.setAttribute('data-lucide', 'eye');
+        }
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+    }
+
 </script>

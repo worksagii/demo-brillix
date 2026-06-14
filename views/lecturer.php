@@ -3,6 +3,11 @@
  * views/lecturer.php - Lecturer Dashboard template
  */
 
+if (!defined('DB_FILE')) {
+    header('Location: ../index.php');
+    exit;
+}
+
 $allowedFeatures = isset($settings['roleFeatures']['Lecturer']) ? $settings['roleFeatures']['Lecturer'] : ["courses", "assignments", "grading", "attendance"];
 
 // Filter data for current lecturer
@@ -21,6 +26,26 @@ foreach ($submissions as $sub) {
         }
     }
 }
+
+// Lecturer financial calculations
+$salaries = isset($db['salaries']) ? $db['salaries'] : [];
+$mySalaries = array_filter($salaries, function($s) use ($currentUser) {
+    return $s['lecturerId'] === $currentUser['id'];
+});
+$lecturerTotalIncome = 0;
+$lecturerTotalPayout = 0;
+foreach ($mySalaries as $sal) {
+    $lecturerTotalIncome += (float)$sal['amount'];
+    if ($sal['status'] === 'Paid') {
+        $lecturerTotalPayout += (float)$sal['amount'];
+    }
+}
+
+// Lecturer session logs
+$sessionLogs = isset($db['session_logs']) ? $db['session_logs'] : [];
+$mySessionLogs = array_filter($sessionLogs, function($l) use ($currentUser) {
+    return $l['lecturerId'] === $currentUser['id'];
+});
 ?>
 <div class="w-full flex-1 flex flex-col md:flex-row min-h-0 bg-slate-900 text-slate-100">
     <!-- Sidebar navigation -->
@@ -76,8 +101,8 @@ foreach ($submissions as $sub) {
                     id="tab-btn-attendance"
                     class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
                 >
-                    <i data-lucide="users" class="w-4.5 h-4.5"></i>
-                    <span>Attendance Registers</span>
+                    <i data-lucide="calendar" class="w-4.5 h-4.5"></i>
+                    <span>Session Logs</span>
                 </button>
             <?php endif; ?>
         </nav>
@@ -92,9 +117,22 @@ foreach ($submissions as $sub) {
         
         <!-- Tab: Courses -->
         <div id="tab-content-courses" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-8">
-            <div>
-                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Active Faculty Classrooms</h1>
-                <p class="text-slate-400 text-sm mt-1">Deploy unlimited lessons, video recordings, Zoom codes, and PDFs for your courses.</p>
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6">
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Active Faculty Classrooms</h1>
+                    <p class="text-slate-400 text-sm mt-1">Deploy unlimited lessons, video recordings, Zoom codes, and PDFs for your courses.</p>
+                </div>
+                <!-- Lecturer Earnings Metrics -->
+                <div class="flex gap-4">
+                    <div class="p-4 bg-gradient-to-br from-blue-950/40 to-slate-950/50 border border-slate-800 rounded-xl glass-panel w-44">
+                        <span class="text-[10px] text-slate-500 font-mono block uppercase">Total Accrued Income</span>
+                        <span class="text-lg font-bold text-white">Rs. <?= number_format($lecturerTotalIncome, 2) ?></span>
+                    </div>
+                    <div class="p-4 bg-gradient-to-br from-emerald-950/40 to-slate-950/50 border border-slate-800 rounded-xl glass-panel w-44">
+                        <span class="text-[10px] text-slate-500 font-mono block uppercase">Total Disbursed Payout</span>
+                        <span class="text-lg font-bold text-white">Rs. <?= number_format($lecturerTotalPayout, 2) ?></span>
+                    </div>
+                </div>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -104,7 +142,7 @@ foreach ($submissions as $sub) {
                     <?php foreach ($myCourses as $c): ?>
                         <div class="p-5 bg-slate-950 rounded-xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4 glass-panel">
                             <div class="flex gap-4">
-                                <img src="<?= htmlspecialchars($c['thumbnailUrl']) ?>" alt="<?= htmlspecialchars($c['title']) ?>" class="w-16 h-16 rounded object-cover border border-slate-800" />
+                                <img src="<?= htmlspecialchars(!empty($c['thumbnailUrl']) ? $c['thumbnailUrl'] : 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=600') ?>" alt="<?= htmlspecialchars($c['title']) ?>" class="w-16 h-16 rounded object-cover border border-slate-800" />
                                 <div>
                                     <span class="text-[10px] uppercase font-mono px-2 py-0.5 bg-slate-900 text-blue-400 rounded inline-block mb-1"><?= htmlspecialchars($c['category']) ?></span>
                                     <h4 class="font-bold text-sm text-slate-100"><?= htmlspecialchars($c['title']) ?></h4>
@@ -405,49 +443,95 @@ foreach ($submissions as $sub) {
             </div>
         </div>
 
-        <!-- Tab: Attendance -->
+        <!-- Tab: Attendance (now Session Logs) -->
         <div id="tab-content-attendance" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-8">
             <div>
-                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Attendance Registers</h1>
-                <p class="text-slate-400 text-sm mt-1">Track student lecture attendance. Selected present students are compiled onto final scores.</p>
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Lecturer Session Logs</h1>
+                <p class="text-slate-400 text-sm mt-1">Submit your classroom session logs (date, lesson, worked hours, and student count) for review and audit verification.</p>
             </div>
 
-            <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 glass-panel max-w-3xl">
-                <h3 class="font-bold text-sm mb-4 border-b border-slate-800 pb-3">Create Roster Register</h3>
-                
-                <form onsubmit="handleAttendanceSubmit(event)" class="space-y-4 text-xs">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Log Form -->
+                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 glass-panel h-fit">
+                    <h3 class="font-bold text-sm mb-4 border-b border-slate-800 pb-3 flex items-center gap-1.5"><i data-lucide="calendar" class="w-4 h-4 text-blue-400"></i> Log Session</h3>
+                    
+                    <form onsubmit="handleSessionLogSubmit(event)" class="space-y-4 text-xs">
                         <div>
-                            <label class="text-slate-400 block mb-1">Choose Course Syllabus</label>
-                            <select id="att-course-id" onchange="loadAttendanceRoster(this.value)" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required>
-                                <option value="">&mdash; Select Course &mdash;</option>
+                            <label class="text-slate-400 block mb-1">Session Date</label>
+                            <input type="date" id="log-date" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" value="<?= date('Y-m-d') ?>" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Select Course Syllabus</label>
+                            <select id="log-course-id" class="w-full bg-slate-900 border border-slate-850 rounded p-2.5 text-white" required>
+                                <option value="">&mdash; Choose Course &mdash;</option>
                                 <?php foreach ($myCourses as $c): ?>
-                                    <option value="<?= $c['id'] ?>"><?= htmlspecialchars($c['title']) ?></option>
+                                    <option value="<?= htmlspecialchars($c['id']) ?>"><?= htmlspecialchars($c['title']) ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
                         <div>
-                            <label class="text-slate-400 block mb-1">Session Lesson Title</label>
-                            <input type="text" id="att-session" placeholder="e.g., Week 2 live session" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required />
+                            <label class="text-slate-400 block mb-1">Lesson Topic / Topic Code</label>
+                            <input type="text" id="log-lesson" placeholder="e.g. Intro to Node.js Routing" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required />
                         </div>
                         <div>
-                            <label class="text-slate-400 block mb-1">Date</label>
-                            <input type="date" id="att-date" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required />
+                            <label class="text-slate-400 block mb-1">Worked Hours</label>
+                            <input type="text" id="log-hours" placeholder="e.g. 7:30 to 9:30" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required />
                         </div>
-                    </div>
-
-                    <!-- Students Checklist box -->
-                    <div class="mt-6">
-                        <label class="text-slate-400 block mb-2 font-mono font-bold tracking-wide">STUDENT LIST ENROLLMENTS ROSTER</label>
-                        <div id="attendance-roster-box" class="bg-slate-900 border border-slate-850 rounded p-4 divide-y divide-slate-800/80 max-h-80 overflow-y-auto space-y-2">
-                            <p class="text-slate-500 text-center py-6">Please select a course syllabus above to load student registers.</p>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Active Students Count</label>
+                            <input type="number" id="log-students" placeholder="e.g. 24" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" min="0" required />
                         </div>
-                    </div>
 
-                    <button type="submit" class="mt-4 px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded font-semibold uppercase tracking-wide">
-                        Save Attendance Register
-                    </button>
-                </form>
+                        <button type="submit" class="w-full py-2.5 bg-blue-650 hover:opacity-90 text-white font-bold rounded uppercase tracking-wider transition">
+                            Log Session
+                        </button>
+                    </form>
+                </div>
+
+                <!-- History Table -->
+                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
+                    <h3 class="font-bold text-sm mb-4 text-white font-sans">Logged Session History</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left font-sans">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                    <th class="py-2.5">Date</th>
+                                    <th class="py-2.5">Course Offering</th>
+                                    <th class="py-2.5">Lesson Topic</th>
+                                    <th class="py-2.5">Worked Hours</th>
+                                    <th class="py-2.5 text-right font-mono">Students</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                                <?php 
+                                $sortedLogs = $mySessionLogs;
+                                usort($sortedLogs, function($a, $b) {
+                                    return strcmp($b['createdAt'], $a['createdAt']);
+                                });
+                                foreach ($sortedLogs as $log): 
+                                    $courseTitle = $log['courseId'];
+                                    foreach ($myCourses as $c) {
+                                        if ($c['id'] === $log['courseId']) {
+                                            $courseTitle = $c['title'];
+                                            break;
+                                        }
+                                    }
+                                ?>
+                                    <tr class="hover:bg-slate-900/50 transition">
+                                        <td class="py-3 font-mono text-slate-400"><?= htmlspecialchars($log['date']) ?></td>
+                                        <td class="py-3 font-bold text-slate-200"><?= htmlspecialchars($courseTitle) ?></td>
+                                        <td class="py-3 text-slate-350"><?= htmlspecialchars($log['lesson']) ?></td>
+                                        <td class="py-3 font-mono text-slate-450"><?= htmlspecialchars($log['workedHours']) ?></td>
+                                        <td class="py-3 text-right font-mono font-bold text-slate-300"><?= htmlspecialchars($log['studentCount']) ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                <?php if (empty($sortedLogs)): ?>
+                                    <tr><td colspan="5" class="py-6 text-center text-slate-500">No session logs submitted yet. Use the form on the left to log.</td></tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -599,98 +683,29 @@ foreach ($submissions as $sub) {
         });
     }
 
-    // Attendance rosters loading
-    const enrollmentsList = <?= json_encode($enrollments) ?>;
-    const usersList = <?= json_encode($users) ?>;
-
-    function loadAttendanceRoster(courseId) {
-        const box = document.getElementById('attendance-roster-box');
-        box.innerHTML = '';
-        if (!courseId || courseId === '') {
-            box.innerHTML = '<p class="text-slate-500 text-center py-6">Please select a course syllabus above to load student registers.</p>';
-            return;
-        }
-
-        // Filter student enrollments
-        const courseEnrolls = enrollmentsList.filter(e => e.courseId === courseId && e.status === 'Active');
-        if (courseEnrolls.length === 0) {
-            box.innerHTML = '<p class="text-slate-500 text-center py-6">No active student enrollments found in this course.</p>';
-            return;
-        }
-
-        courseEnrolls.forEach(e => {
-            const stu = usersList.find(u => u.id === e.studentId);
-            if (!stu) return;
-
-            const row = document.createElement('div');
-            row.className = 'flex items-center justify-between py-2 text-slate-300';
-            row.innerHTML = `
-                <div class="flex flex-col">
-                    <span class="font-bold text-slate-200">${stu.fullName}</span>
-                    <span class="text-[10px] text-slate-500 font-mono">ID: ${stu.id}</span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <label class="text-[11px] text-slate-450">Present</label>
-                    <input 
-                        type="checkbox" 
-                        name="roster_present[]" 
-                        value="${stu.id}" 
-                        checked
-                        class="rounded bg-slate-900 border-slate-800 text-blue-600 focus:ring-blue-500 w-4 h-4"
-                    />
-                </div>
-            `;
-            box.appendChild(row);
-        });
-    }
-
-    function handleAttendanceSubmit(e) {
+    function handleSessionLogSubmit(e) {
         e.preventDefault();
-        const courseId = document.getElementById('att-course-id').value;
-        const sessionTitle = document.getElementById('att-session').value;
-        const date = document.getElementById('att-date').value;
+        const date = document.getElementById('log-date').value;
+        const courseId = document.getElementById('log-course-id').value;
+        const lesson = document.getElementById('log-lesson').value;
+        const workedHours = document.getElementById('log-hours').value;
+        const studentCount = document.getElementById('log-students').value;
 
-        if (!courseId || !sessionTitle) return;
-
-        const rosterChecks = document.querySelectorAll('input[name="roster_present[]"]');
-        if (rosterChecks.length === 0) return;
-
-        // Get course title
-        const coursesList = <?= json_encode($courses) ?>;
-        const courseObj = coursesList.find(c => c.id === courseId);
-        const courseTitle = courseObj ? courseObj.title : courseId;
-
-        const records = [];
-        rosterChecks.forEach(chk => {
-            const sid = chk.value;
-            const present = chk.checked;
-            const stu = usersList.find(u => u.id === sid);
-            
-            records.push({
-                courseId,
-                courseTitle,
-                studentId: sid,
-                studentName: stu ? stu.fullName : "Pupil",
-                sessionTitle,
-                date,
-                present,
-                joinTime: "18:00 PM",
-                durationMins: 120,
-                method: "Manual"
-            });
-        });
-
-        fetch('api.php?action=attendance', {
+        fetch('api.php?action=session-logs', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ records })
+            body: JSON.stringify({ date, courseId, lesson, workedHours, studentCount })
         })
         .then(res => res.json())
         .then(data => {
-            alert('Manual attendance ledger synced successfully!');
-            document.getElementById('att-course-id').value = "";
-            document.getElementById('att-session').value = "";
-            document.getElementById('attendance-roster-box').innerHTML = '<p class="text-slate-500 text-center py-6">Please select a course syllabus above to load student registers.</p>';
+            if (data.success) {
+                alert('Session log submitted successfully!');
+                window.location.reload();
+            } else {
+                alert('Error submitting session log: ' + data.error);
+            }
         });
     }
+
+
 </script>

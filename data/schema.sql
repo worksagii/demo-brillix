@@ -17,8 +17,6 @@ CREATE TABLE `users` (
   `status` VARCHAR(50) NOT NULL DEFAULT 'Active',
   `phone` VARCHAR(50) DEFAULT NULL,
   `country` VARCHAR(100) DEFAULT NULL,
-  `referralCode` VARCHAR(50) DEFAULT NULL,
-  `referredById` VARCHAR(100) DEFAULT NULL,
   `createdAt` VARCHAR(50) NOT NULL,
   `avatarUrl` VARCHAR(255) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -102,50 +100,7 @@ CREATE TABLE `payments` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
--- Table: referrals
-DROP TABLE IF EXISTS `referrals`;
-CREATE TABLE `referrals` (
-  `id` VARCHAR(100) NOT NULL PRIMARY KEY,
-  `referrerId` VARCHAR(100) NOT NULL,
-  `referrerName` VARCHAR(150) NOT NULL,
-  `refereeId` VARCHAR(100) NOT NULL,
-  `refereeName` VARCHAR(150) NOT NULL,
-  `referredAt` VARCHAR(50) NOT NULL,
-  `status` VARCHAR(50) NOT NULL DEFAULT 'Pending',
-  `orderValue` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-  `commissionEarned` DECIMAL(10,2) NOT NULL DEFAULT 0.00
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-
--- Table: commissions
-DROP TABLE IF EXISTS `commissions`;
-CREATE TABLE `commissions` (
-  `id` VARCHAR(100) NOT NULL PRIMARY KEY,
-  `referralId` VARCHAR(100) NOT NULL,
-  `userId` VARCHAR(100) NOT NULL,
-  `userName` VARCHAR(150) NOT NULL,
-  `userRole` VARCHAR(50) NOT NULL,
-  `amount` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-  `status` VARCHAR(50) NOT NULL DEFAULT 'Pending',
-  `createdAt` VARCHAR(50) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-
--- Table: withdrawals
-DROP TABLE IF EXISTS `withdrawals`;
-CREATE TABLE `withdrawals` (
-  `id` VARCHAR(100) NOT NULL PRIMARY KEY,
-  `userId` VARCHAR(100) NOT NULL,
-  `userName` VARCHAR(150) NOT NULL,
-  `userEmail` VARCHAR(150) NOT NULL,
-  `amount` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-  `bankName` VARCHAR(100) NOT NULL,
-  `accountNumber` VARCHAR(100) NOT NULL,
-  `accountHolder` VARCHAR(150) NOT NULL,
-  `status` VARCHAR(50) NOT NULL DEFAULT 'Pending',
-  `requestedAt` VARCHAR(50) NOT NULL,
-  `processedAt` VARCHAR(50) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 -- Table: attendance

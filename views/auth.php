@@ -2,6 +2,11 @@
 /**
  * views/auth.php - Login and Register View template
  */
+
+if (!defined('DB_FILE')) {
+    header('Location: ../index.php');
+    exit;
+}
 ?>
 <!doctype html>
 <html lang="en">
@@ -104,13 +109,13 @@
                 <!-- LOGIN FORM -->
                 <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-4 text-xs">
                     <div>
-                        <label class="text-slate-400 block mb-1.5 font-mono font-bold tracking-wide">STUDENT / STAFF EMAIL ADDRESS</label>
+                        <label class="text-slate-400 block mb-1.5 font-mono font-bold tracking-wide">STUDENT / STAFF EMAIL OR USERNAME</label>
                         <div class="relative flex items-center">
-                            <i data-lucide="mail" class="absolute left-3 text-slate-500 w-4.5 h-4.5"></i>
+                            <i data-lucide="user" class="absolute left-3 text-slate-500 w-4.5 h-4.5"></i>
                             <input 
-                                type="email" 
+                                type="text" 
                                 id="login-email"
-                                placeholder="Enter your registered email address"
+                                placeholder="Enter registered email or username"
                                 class="w-full bg-slate-950 border border-slate-850 rounded-xl py-3 pl-10 pr-3 text-white placeholder-slate-500 focus:outline-none focus:border-[var(--primary-brand)] transition"
                                 required
                             />
@@ -125,9 +130,17 @@
                                 type="password" 
                                 id="login-password"
                                 placeholder="Enter your personal passkey" 
-                                class="w-full bg-slate-950 border border-slate-850 rounded-xl py-3 pl-10 pr-3 text-white placeholder-slate-500 focus:outline-none focus:border-[var(--primary-brand)] transition"
+                                class="w-full bg-slate-950 border border-slate-850 rounded-xl py-3 pl-10 pr-12 text-white placeholder-slate-500 focus:outline-none focus:border-[var(--primary-brand)] transition"
                                 required
                             />
+                            <button 
+                                type="button"
+                                onclick="togglePasswordVisibility('login-password', this)"
+                                class="absolute right-3 text-slate-500 hover:text-white transition focus:outline-none"
+                                title="Toggle Password Visibility"
+                            >
+                                <i data-lucide="eye" class="w-4.5 h-4.5"></i>
+                            </button>
                         </div>
                     </div>
 
@@ -139,99 +152,6 @@
                     </button>
                 </form>
 
-                <!-- REGISTER FORM -->
-                <form id="register-form" onsubmit="handleRegisterSubmit(event)" class="hidden space-y-4 text-xs">
-                    <div>
-                        <label class="text-slate-400 block mb-1.5 font-mono font-bold tracking-wide">SCHOLAR FULL NAME</label>
-                        <div class="relative flex items-center">
-                            <i data-lucide="user" class="absolute left-3 text-slate-500 w-4.5 h-4.5"></i>
-                            <input 
-                                type="text" 
-                                id="reg-name"
-                                placeholder="e.g. Sahan Gunathilake"
-                                class="w-full bg-slate-950 border border-slate-850 rounded-xl py-3 pl-10 pr-3 text-white placeholder-slate-500 focus:outline-none focus:border-[var(--primary-brand)] transition"
-                                required
-                            />
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="text-slate-400 block mb-1.5 font-mono font-bold tracking-wide text-[10px]">ONBOARDING AFFILIATE CODE</label>
-                            <input 
-                                type="text" 
-                                id="reg-ref"
-                                placeholder="optional"
-                                class="w-full bg-slate-950 border border-slate-850 rounded-xl p-3 text-white placeholder-slate-500 focus:outline-none focus:border-[var(--primary-brand)] transition font-mono uppercase text-center"
-                            />
-                        </div>
-
-                        <div>
-                            <label class="text-slate-400 block mb-1.5 font-mono font-bold tracking-wide text-[10px]">COUNTRY REGION</label>
-                            <div class="relative flex items-center">
-                                <i data-lucide="map-pin" class="absolute left-3 text-slate-500 w-3.5 h-3.5"></i>
-                                <input 
-                                    type="text" 
-                                    id="reg-country"
-                                    value="Sri Lanka"
-                                    class="w-full bg-slate-950 border border-slate-850 rounded-xl py-3 pl-8 pr-3 text-white focus:outline-none focus:border-[var(--primary-brand)] transition text-center font-bold"
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="text-slate-400 block mb-1.5 font-mono font-bold tracking-wide">MOBILE TELEPHONE CHANNEL</label>
-                        <div class="relative flex items-center">
-                            <i data-lucide="phone" class="absolute left-3 text-slate-500 w-4.5 h-4.5"></i>
-                            <input 
-                                type="text" 
-                                id="reg-phone"
-                                placeholder="e.g. +94 77 123 4567"
-                                class="w-full bg-slate-950 border border-slate-850 rounded-xl py-3 pl-10 pr-3 text-white placeholder-slate-500 focus:outline-none focus:border-[var(--primary-brand)] transition"
-                            />
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="text-slate-400 block mb-1.5 font-mono font-bold tracking-wide">REGISTER CORRESPONDENCE EMAIL</label>
-                        <div class="relative flex items-center">
-                            <i data-lucide="mail" class="absolute left-3 text-slate-500 w-4.5 h-4.5"></i>
-                            <input 
-                                type="email" 
-                                id="reg-email"
-                                placeholder="Enter your personal email"
-                                class="w-full bg-slate-950 border border-slate-850 rounded-xl py-3 pl-10 pr-3 text-white placeholder-slate-500 focus:outline-none focus:border-[var(--primary-brand)] transition"
-                                required
-                            />
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="text-slate-400 block mb-1.5 font-mono font-bold tracking-wide">CHOOSE PERSONAL PASSKEY</label>
-                        <div class="relative flex items-center">
-                            <i data-lucide="lock" class="absolute left-3 text-slate-500 w-4.5 h-4.5"></i>
-                            <input 
-                                type="password" 
-                                id="reg-password"
-                                placeholder="Choose a strong passkey" 
-                                class="w-full bg-slate-950 border border-slate-850 rounded-xl py-3 pl-10 pr-3 text-white placeholder-slate-500 focus:outline-none focus:border-[var(--primary-brand)] transition"
-                                required
-                            />
-                        </div>
-                    </div>
-
-                    <button 
-                        type="submit" 
-                        class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 font-extrabold rounded-xl text-slate-950 font-sans text-xs uppercase tracking-wider shadow-lg transition-all"
-                    >
-                        Deploy student registration
-                    </button>
-                </form>
-
-                <div class="pt-4 border-t border-slate-800/80 flex justify-between items-center text-xs text-slate-400">
-                    <span id="auth-switch-prompt">New Student? <button type="button" onclick="showRegister()" class="text-[var(--primary-brand)] font-bold hover:underline">Self Register</button></span>
-                </div>
             </div>
         </div>
     </div>
@@ -239,30 +159,19 @@
     <script>
         lucide.createIcons();
 
-        // Check if referral code is in URL search
-        const urlParams = new URLSearchParams(window.location.search);
-        const refCode = urlParams.get('ref');
-        if (refCode) {
-            showRegister();
-            document.getElementById('reg-ref').value = refCode;
-        }
-
-        function showLogin() {
-            document.getElementById('register-form').classList.add('hidden');
-            document.getElementById('login-form').classList.remove('hidden');
-            document.getElementById('auth-title').innerText = "Unified Portal Sign In";
-            document.getElementById('auth-subtitle').innerText = "Enter your official academy address and passkey to run your dashboard.";
-            document.getElementById('auth-switch-prompt').innerHTML = 'New Student? <button type="button" onclick="showRegister()" class="text-[var(--primary-brand)] font-bold hover:underline">Self Register</button>';
-            document.getElementById('auth-error-box').classList.add('hidden');
-        }
-
-        function showRegister() {
-            document.getElementById('login-form').classList.add('hidden');
-            document.getElementById('register-form').classList.remove('hidden');
-            document.getElementById('auth-title').innerText = "Scholar Safe Registration";
-            document.getElementById('auth-subtitle').innerText = "Create your student dashboard and start learning from virtual masterclasses immediately.";
-            document.getElementById('auth-switch-prompt').innerHTML = 'Registered Account? <button type="button" onclick="showLogin()" class="text-[var(--primary-brand)] font-bold hover:underline">Log In</button>';
-            document.getElementById('auth-error-box').classList.add('hidden');
+        function togglePasswordVisibility(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                icon.setAttribute('data-lucide', 'eye');
+            }
+            if (window.lucide) {
+                lucide.createIcons();
+            }
         }
 
         function handleLoginSubmit(e) {
@@ -278,39 +187,6 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email, password })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.error) {
-                    errorMsg.innerText = data.error;
-                    errorBox.classList.remove('hidden');
-                } else if (data.success) {
-                    window.location.reload();
-                }
-            })
-            .catch(err => {
-                errorMsg.innerText = "Connection failed. Make sure your PHP server is running.";
-                errorBox.classList.remove('hidden');
-            });
-        }
-
-        function handleRegisterSubmit(e) {
-            e.preventDefault();
-            const fullName = document.getElementById('reg-name').value;
-            const email = document.getElementById('reg-email').value;
-            const password = document.getElementById('reg-password').value;
-            const phone = document.getElementById('reg-phone').value;
-            const country = document.getElementById('reg-country').value;
-            const referredByCode = document.getElementById('reg-ref').value;
-            const errorBox = document.getElementById('auth-error-box');
-            const errorMsg = document.getElementById('auth-error-msg');
-
-            errorBox.classList.add('hidden');
-
-            fetch('api.php?action=register', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ fullName, email, password, phone, country, referredByCode })
             })
             .then(res => res.json())
             .then(data => {

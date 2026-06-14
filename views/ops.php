@@ -3,12 +3,15 @@
  * views/ops.php - Operations Manager Dashboard template
  */
 
-$allowedFeatures = isset($settings['roleFeatures']['Operations Manager']) ? $settings['roleFeatures']['Operations Manager'] : ["enroll", "tickets", "announcements", "courses", "revenues", "slips", "commissions"];
+if (!defined('DB_FILE')) {
+    header('Location: ../index.php');
+    exit;
+}
+
+$allowedFeatures = isset($settings['roleFeatures']['Operations Manager']) ? $settings['roleFeatures']['Operations Manager'] : ["enroll", "tickets", "announcements", "courses", "revenues", "slips"];
 
 // Summarize totals
 $totalRevenue = 0;
-$totalPayoutsPaid = 0;
-$totalPayoutsPending = 0;
 $awaitingSlipsCount = 0;
 
 foreach ($payments as $p) {
@@ -16,14 +19,6 @@ foreach ($payments as $p) {
         $totalRevenue += $p['amount'];
     } elseif ($p['status'] === 'Pending') {
         $awaitingSlipsCount++;
-    }
-}
-
-foreach ($withdrawals as $w) {
-    if ($w['status'] === 'Approved') {
-        $totalPayoutsPaid += $w['amount'];
-    } elseif ($w['status'] === 'Pending') {
-        $totalPayoutsPending += $w['amount'];
     }
 }
 
@@ -136,16 +131,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                 </button>
             <?php endif; ?>
 
-            <?php if (in_array("commissions", $allowedFeatures)): ?>
-                <button 
-                    onclick="switchTab('commissions')"
-                    id="tab-btn-commissions"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
-                >
-                    <i data-lucide="wallet" class="w-4.5 h-4.5"></i>
-                    <span>Payouts & Commissions</span>
-                </button>
-            <?php endif; ?>
+
         </nav>
 
         <div class="hidden md:block mt-auto pt-6 border-t border-slate-800 text-center">
@@ -289,7 +275,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                             <div class="p-4 bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-between gap-4 glass-panel text-xs">
                                 <div class="flex gap-4 items-center">
                                     <div class="relative w-12 h-12 shrink-0 group">
-                                        <img src="<?= htmlspecialchars($c['thumbnailUrl']) ?>" class="w-12 h-12 object-cover rounded border border-slate-800" />
+                                        <img src="<?= htmlspecialchars(!empty($c['thumbnailUrl']) ? $c['thumbnailUrl'] : 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=600') ?>" class="w-12 h-12 object-cover rounded border border-slate-800" />
                                         <?php if (in_array($currentUser['role'], ['Super Admin', 'Owner', 'Operations Manager'])): ?>
                                             <div onclick="triggerCourseThumbnailUpload('<?= $c['id'] ?>')" class="absolute inset-0 bg-black/60 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity duration-200" title="Upload Course Thumbnail">
                                                 <i data-lucide="camera" class="w-4 h-4 text-white"></i>
@@ -474,7 +460,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                             <select id="ann-target" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white">
                                 <option value="All">All Portal Users</option>
                                 <option value="Lecturer">Lecturers Faculty Only</option>
-                                <option value="Student">Students Scholars Only</option>
+                                <option value="Student">Students Only</option>
                                 <option value="Marketing Team">Marketing Team Affiliates Only</option>
                             </select>
                         </div>
@@ -670,88 +656,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
             </div>
         </div>
 
-        <!-- Tab: Payouts/Commissions -->
-        <div id="tab-content-commissions" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
-            <div class="mb-6">
-                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Affiliate Payouts & Commission Claims</h1>
-                <p class="text-slate-400 text-sm mt-1">Audit marketer payout claims and verify settlement payments.</p>
-            </div>
 
-            <!-- Payout request ledger -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <!-- Payout claims processing -->
-                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
-                    <h3 class="font-bold text-sm mb-4 text-white">Pending Payouts Claims</h3>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-xs text-left">
-                            <thead>
-                                <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
-                                    <th class="py-2.5">Marketer</th>
-                                    <th class="py-2.5">Value</th>
-                                    <th class="py-2.5">Bank Information Details</th>
-                                    <th class="py-2.5 text-right">Audit</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-800">
-                                <?php 
-                                $pendingWithdrawals = array_filter($withdrawals, function($w) { return $w['status'] === 'Pending'; });
-                                foreach ($pendingWithdrawals as $w): ?>
-                                    <tr class="hover:bg-slate-900/50 transition">
-                                        <td class="py-3">
-                                            <span class="font-bold text-slate-200 block"><?= htmlspecialchars($w['userName']) ?></span>
-                                            <span class="text-[10px] text-slate-500 block"><?= htmlspecialchars($w['userEmail']) ?></span>
-                                        </td>
-                                        <td class="py-3 font-mono font-bold text-emerald-400">Rs. <?= number_format($w['amount']) ?></td>
-                                        <td class="py-3">
-                                            <span class="font-bold text-slate-300 block"><?= htmlspecialchars($w['bankName']) ?></span>
-                                            <span class="text-[10px] text-slate-500 font-mono block">AcNo: <?= htmlspecialchars($w['accountNumber']) ?> &bull; Holder: <?= htmlspecialchars($w['accountHolder']) ?></span>
-                                        </td>
-                                        <td class="py-3 text-right">
-                                            <div class="flex gap-2 justify-end">
-                                                <button 
-                                                    onclick="handleRejectWithdrawal('<?= $w['id'] ?>')"
-                                                    class="px-2.5 py-1 bg-rose-500/10 text-rose-400 border border-rose-500/20 rounded hover:bg-rose-500 hover:text-white"
-                                                >
-                                                    Deny
-                                                </button>
-                                                <button 
-                                                    onclick="handleApproveWithdrawal('<?= $w['id'] ?>')"
-                                                    class="px-2.5 py-1 bg-emerald-600 text-slate-950 font-bold rounded hover:opacity-90"
-                                                >
-                                                    Settle
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                                <?php if (empty($pendingWithdrawals)): ?>
-                                    <tr><td colspan="4" class="py-4 text-center text-slate-500">All marketer cashout claims are settled.</td></tr>
-                                <?php endif; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Commissions listing -->
-                <div class="lg:col-span-1 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel">
-                    <h3 class="font-bold text-sm mb-4 text-white">Matured Commissions Ledger</h3>
-                    <div class="space-y-3 overflow-y-auto max-h-96">
-                        <?php foreach ($commissions as $c): ?>
-                            <div class="p-3 bg-slate-900 rounded border border-slate-800 text-xs flex justify-between items-center">
-                                <div>
-                                    <span class="font-bold text-slate-200 block"><?= htmlspecialchars($c['userName']) ?> (<?= htmlspecialchars($c['userRole']) ?>)</span>
-                                    <span class="text-[10px] text-slate-500 font-mono block">Accrued <?= substr($c['createdAt'], 0, 10) ?></span>
-                                </div>
-                                <div class="text-right">
-                                    <span class="block font-bold text-emerald-400 font-mono">Rs. <?= number_format($c['amount']) ?></span>
-                                    <span class="text-[9px] uppercase font-mono text-slate-500"><?= $c['status'] ?></span>
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-            </div>
-        </div>
 
     </div>
 </div>
@@ -1131,34 +1036,5 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         });
     }
 
-    // Marketer claims payouts
-    function handleApproveWithdrawal(id) {
-        if (!confirm("Approve and settle this payout cash request?")) return;
 
-        fetch('api.php?action=withdrawals&id=' + id, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: 'Approved' })
-        })
-        .then(res => res.json())
-        .then(data => {
-            alert('Payout settled successfully!');
-            window.location.reload();
-        });
-    }
-
-    function handleRejectWithdrawal(id) {
-        if (!confirm("Deny this marketer payout claim?")) return;
-
-        fetch('api.php?action=withdrawals&id=' + id, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: 'Rejected' })
-        })
-        .then(res => res.json())
-        .then(data => {
-            alert('Payout claim rejected.');
-            window.location.reload();
-        });
-    }
 </script>

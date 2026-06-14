@@ -3,10 +3,22 @@
  * index.php - Main entry controller and template wrapper
  */
 
+require_once __DIR__ . '/utils/rate_limit.php';
+checkRateLimit(false);
+
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/views/theme_styles.php';
 
 $currentUser = getCurrentUser();
+
+if ($currentUser && $currentUser['role'] === 'Student') {
+    unset($_SESSION['user']);
+    unset($_SESSION['impersonated_role']);
+    session_destroy();
+    header('Location: index.php');
+    exit;
+}
+
 $db = readDB();
 $settings = isset($db['settings']) ? $db['settings'] : null;
 
@@ -27,18 +39,19 @@ $lessons = isset($db['lessons']) ? $db['lessons'] : [];
 $resources = isset($db['resources']) ? $db['resources'] : [];
 $enrollments = isset($db['enrollments']) ? $db['enrollments'] : [];
 $payments = isset($db['payments']) ? $db['payments'] : [];
-$withdrawals = isset($db['withdrawals']) ? $db['withdrawals'] : [];
 $tickets = isset($db['tickets']) ? $db['tickets'] : [];
 $announcements = isset($db['announcements']) ? $db['announcements'] : [];
 $assignments = isset($db['assignments']) ? $db['assignments'] : [];
 $submissions = isset($db['submissions']) ? $db['submissions'] : [];
-$commissions = isset($db['commissions']) ? $db['commissions'] : [];
-$referrals = isset($db['referrals']) ? $db['referrals'] : [];
 $auditLogs = isset($db['logs']) ? $db['logs'] : [];
 $quizzes = isset($db['quizzes']) ? $db['quizzes'] : [];
 $crmLeads = isset($db['crmLeads']) ? $db['crmLeads'] : [];
 $attendance = isset($db['attendance']) ? $db['attendance'] : [];
 $certificates = isset($db['certificates']) ? $db['certificates'] : [];
+$marketingStrategies = isset($db['marketingStrategies']) ? $db['marketingStrategies'] : [];
+$marketingTasks = isset($db['marketingTasks']) ? $db['marketingTasks'] : [];
+$brandGuidelines = isset($db['brandGuidelines']) ? $db['brandGuidelines'] : [];
+$campaignPerformances = isset($db['campaignPerformances']) ? $db['campaignPerformances'] : [];
 
 // Determine if the current active session is Super Admin
 $isSuperAdmin = ($activeRole === 'Super Admin');
@@ -76,29 +89,11 @@ if (!$isSuperAdmin) {
     });
     $payments = array_values($payments);
 
-    // 5. Completely hide Super Admin withdrawals
-    $withdrawals = array_filter($withdrawals, function($w) use ($superAdminIds) {
-        return !isset($superAdminIds[$w['userId']]);
-    });
-    $withdrawals = array_values($withdrawals);
-
-    // 6. Completely hide Super Admin submissions
+    // 5. Completely hide Super Admin submissions
     $submissions = array_filter($submissions, function($s) use ($superAdminIds) {
         return !isset($superAdminIds[$s['studentId']]);
     });
     $submissions = array_values($submissions);
-
-    // 7. Completely hide Super Admin commissions
-    $commissions = array_filter($commissions, function($c) use ($superAdminIds) {
-        return !isset($superAdminIds[$c['userId']]);
-    });
-    $commissions = array_values($commissions);
-
-    // 8. Completely hide Super Admin referrals
-    $referrals = array_filter($referrals, function($r) use ($superAdminIds) {
-        return !isset($superAdminIds[$r['referrerId']]) && !isset($superAdminIds[$r['refereeId']]);
-    });
-    $referrals = array_values($referrals);
 
     // 9. Completely hide Super Admin attendance records
     $attendance = array_filter($attendance, function($a) use ($superAdminIds) {
@@ -127,7 +122,7 @@ if (!$isSuperAdmin) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : "Brillix Academy") ?> - Enterprise ERP</title>
+    <title><?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : "Brillix Academy") ?> - ERP Management Suite</title>
     <!-- Tailwind CSS Local -->
     <script src="assets/js/tailwind.js"></script>
     <!-- Lucide Icons Local -->
@@ -157,8 +152,9 @@ if (!$isSuperAdmin) {
 
     <!-- Core Frame Header -->
     <header class="bg-slate-950 border-b border-slate-800 shrink-0 w-full">
-        <div class="max-w-7xl mx-auto w-full px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="flex items-center gap-3 shrink-0">
+        <div class="w-full flex flex-col md:flex-row md:items-stretch min-h-0">
+            <!-- Left Branding Area: aligns with sidebar -->
+            <div class="w-full md:w-64 p-4 md:px-6 flex items-center gap-3 shrink-0 md:border-r border-slate-800">
                 <?php if (isset($settings['academyLogo']) && (strpos($settings['academyLogo'], 'http') === 0 || strpos($settings['academyLogo'], '/') === 0 || strpos($settings['academyLogo'], 'data:') === 0 || strpos($settings['academyLogo'], 'uploads/') === 0)): ?>
                     <div class="relative w-8 h-8 shrink-0 group">
                         <img id="header-logo-img" src="<?= htmlspecialchars($settings['academyLogo']) ?>" alt="Academy Logo" class="w-8 h-8 object-contain rounded bg-slate-950/20 border border-slate-800" referrerPolicy="no-referrer" />
@@ -186,34 +182,39 @@ if (!$isSuperAdmin) {
 
                 <div>
                     <h1 class="text-xl font-bold tracking-tight text-white"><?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : "Brillix Academy") ?></h1>
-                    <p class="text-[10px] font-mono text-slate-400">• Enterprise ERP management suite</p>
+                    <p class="text-[10px] font-mono text-slate-400">• ERP management suite</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-4 font-mono text-xs text-slate-400 shrink-0">
-                <button 
-                    onclick="window.location.reload();"
-                    class="flex items-center gap-1.5 px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg text-slate-300 transition shrink-0 whitespace-nowrap"
-                    title="Synchronize Database Tables"
-                >
-                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-blue-400"></i>
-                    <span>Sync Database</span>
-                </button>
+            <!-- Right Actions Area: aligns with Main Content Panel content wrapper -->
+            <div class="flex-1 w-full flex items-center">
+                <div class="max-w-7xl mx-auto w-full px-4 md:px-8 py-3 flex flex-row items-center justify-end gap-4">
+                    <div class="flex items-center gap-4 font-mono text-xs text-slate-400 shrink-0">
+                        <button 
+                            onclick="window.location.reload();"
+                            class="flex items-center gap-1.5 px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg text-slate-300 transition shrink-0 whitespace-nowrap"
+                            title="Synchronize Database Tables"
+                        >
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-blue-400"></i>
+                            <span>Sync Database</span>
+                        </button>
 
-                <div class="h-5 w-[1px] bg-slate-800 shrink-0" />
+                        <div class="h-5 w-[1px] bg-slate-800 shrink-0" />
 
-                <div class="flex items-center gap-3 font-sans shrink-0">
-                    <div class="text-right shrink-0">
-                        <span class="block text-slate-200 font-bold leading-none whitespace-nowrap"><?= htmlspecialchars($currentUser['fullName']) ?></span>
-                        <span class="text-[10px] text-slate-500 block mt-0.5 whitespace-nowrap"><?= htmlspecialchars($currentUser['role']) ?> Account</span>
+                        <div class="flex items-center gap-3 font-sans shrink-0">
+                            <div class="text-right shrink-0">
+                                <span class="block text-slate-200 font-bold leading-none whitespace-nowrap"><?= htmlspecialchars($currentUser['fullName']) ?></span>
+                                <span class="text-[10px] text-slate-500 block mt-0.5 whitespace-nowrap"><?= htmlspecialchars($currentUser['role']) ?> Account</span>
+                            </div>
+                            <a 
+                                href="api.php?action=logout"
+                                class="p-2 bg-slate-900 hover:text-rose-400 rounded-lg text-slate-400 transition shrink-0"
+                                title="Disconnect Session"
+                            >
+                                <i data-lucide="log-out" class="w-4 h-4"></i>
+                            </a>
+                        </div>
                     </div>
-                    <a 
-                        href="api.php?action=logout"
-                        class="p-2 bg-slate-900 hover:text-rose-400 rounded-lg text-slate-400 transition shrink-0"
-                        title="Disconnect Session"
-                    >
-                        <i data-lucide="log-out" class="w-4 h-4"></i>
-                    </a>
                 </div>
             </div>
         </div>
@@ -225,7 +226,7 @@ if (!$isSuperAdmin) {
         // Render Dashboard depending on the Active impersonated/original role
         switch ($activeRole) {
             case 'Student':
-                require_once __DIR__ . '/views/student.php';
+                echo "<div class='p-12 text-center text-rose-400 font-bold'>Error: Student portal has been deactivated.</div>";
                 break;
             case 'Lecturer':
                 require_once __DIR__ . '/views/lecturer.php';
@@ -233,8 +234,14 @@ if (!$isSuperAdmin) {
             case 'Marketing Team':
                 require_once __DIR__ . '/views/marketing.php';
                 break;
+            case 'Marketing Manager':
+                require_once __DIR__ . '/views/marketing_manager.php';
+                break;
             case 'Operations Manager':
                 require_once __DIR__ . '/views/ops.php';
+                break;
+            case 'Accountant Manager':
+                require_once __DIR__ . '/views/finance.php';
                 break;
             case 'Super Admin':
             case 'Owner':

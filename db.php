@@ -25,18 +25,19 @@ function getDefaultDB() {
             [
                 "id" => "usr-admin",
                 "email" => "admin@brillix.com",
+                "username" => "admin",
                 "password" => "admin123",
                 "fullName" => "Super Admin Brillix",
                 "role" => "Super Admin",
                 "status" => "Active",
                 "phone" => "+94 77 123 4567",
                 "country" => "Sri Lanka",
-                "referralCode" => "ADM-BRX-MAIN",
                 "createdAt" => "2026-01-01T08:00:00Z"
             ],
             [
                 "id" => "usr-owner",
                 "email" => "owner@brillix.com",
+                "username" => "owner",
                 "password" => "owner123",
                 "fullName" => "Mrs. Sanduni Jayasuriya",
                 "role" => "Owner",
@@ -48,6 +49,7 @@ function getDefaultDB() {
             [
                 "id" => "usr-ops",
                 "email" => "ops@brillix.com",
+                "username" => "ops",
                 "password" => "ops123",
                 "fullName" => "Nisansala Perera",
                 "role" => "Operations Manager",
@@ -59,6 +61,7 @@ function getDefaultDB() {
             [
                 "id" => "usr-lecturer",
                 "email" => "lecturer@brillix.com",
+                "username" => "lecturer",
                 "password" => "lecturer123",
                 "fullName" => "Prof. Rohan Silva",
                 "role" => "Lecturer",
@@ -70,27 +73,50 @@ function getDefaultDB() {
             [
                 "id" => "usr-marketer",
                 "email" => "marketer@brillix.com",
+                "username" => "marketer",
                 "password" => "marketer123",
                 "fullName" => "Kanishka Bandara",
                 "role" => "Marketing Team",
                 "status" => "Active",
                 "phone" => "+94 70 777 8899",
                 "country" => "Sri Lanka",
-                "referralCode" => "MKT-KANISHKA1",
                 "createdAt" => "2026-01-10T09:00:00Z"
             ],
             [
                 "id" => "usr-student",
                 "email" => "student@brillix.com",
+                "username" => "student",
                 "password" => "student123",
                 "fullName" => "Sahan Gunathilake",
                 "role" => "Student",
                 "status" => "Active",
                 "phone" => "+94 75 222 3344",
                 "country" => "Sri Lanka",
-                "referralCode" => "STU-SAHAN100",
-                "referredById" => "usr-marketer",
                 "createdAt" => "2026-02-01T10:00:00Z"
+            ],
+            [
+                "id" => "usr-finance",
+                "email" => "finance@brillix.com",
+                "username" => "finance",
+                "password" => "finance123",
+                "fullName" => "Ruwan Gunawardena",
+                "role" => "Accountant Manager",
+                "status" => "Active",
+                "phone" => "+94 76 999 8811",
+                "country" => "Sri Lanka",
+                "createdAt" => "2026-01-06T11:00:00Z"
+            ],
+            [
+                "id" => "usr-mkt-manager",
+                "email" => "manager@brillix.com",
+                "username" => "manager",
+                "password" => "manager123",
+                "fullName" => "Amara Wijesinghe",
+                "role" => "Marketing Manager",
+                "status" => "Active",
+                "phone" => "+94 77 111 2233",
+                "country" => "Sri Lanka",
+                "createdAt" => "2026-01-12T09:00:00Z"
             ]
         ],
         "courses" => [
@@ -192,45 +218,25 @@ function getDefaultDB() {
                 ]
             ]
         ],
-        "referrals" => [
-            [
-                "id" => "ref-1",
-                "referrerId" => "usr-marketer",
-                "referrerName" => "Kanishka Bandara",
-                "refereeId" => "usr-student",
-                "refereeName" => "Sahan Gunathilake",
-                "referredAt" => "2026-02-01T10:00:00Z",
-                "status" => "Matured",
-                "orderValue" => 45000,
-                "commissionEarned" => 6750
-            ]
+
+        "wallets" => [
+            ["id" => "wlt-1", "name" => "Commercial Bank", "balance" => 1500000.00, "createdAt" => "2026-06-01T08:00:00Z"],
+            ["id" => "wlt-2", "name" => "Sampath Bank", "balance" => 750000.00, "createdAt" => "2026-06-01T08:00:00Z"],
+            ["id" => "wlt-3", "name" => "Petty Cash Wallet", "balance" => 25000.00, "createdAt" => "2026-06-01T08:00:00Z"]
         ],
-        "commissions" => [
-            [
-                "id" => "comm-1",
-                "referralId" => "ref-1",
-                "userId" => "usr-marketer",
-                "userName" => "Kanishka Bandara",
-                "userRole" => "Marketing Team",
-                "amount" => 6750,
-                "status" => "Earned",
-                "createdAt" => "2026-02-02T09:50:00Z"
-            ]
+        "salaries" => [
+            ["id" => "sal-1", "lecturerId" => "usr-lecturer", "lecturerName" => "Prof. Rohan Silva", "courseId" => "crs-mern", "courseTitle" => "Full Stack Cloud Application Development (MERN & Vite)", "studentId" => "usr-student", "studentName" => "Sahan Gunathilake", "amount" => 27000.00, "status" => "Pending", "createdAt" => "2026-06-01T09:00:00Z"]
         ],
-        "withdrawals" => [
-            [
-                "id" => "wth-1",
-                "userId" => "usr-marketer",
-                "userName" => "Kanishka Bandara",
-                "userEmail" => "marketer@brillix.com",
-                "amount" => 5000,
-                "bankName" => "Commercial Bank",
-                "accountNumber" => "10029988112",
-                "accountHolder" => "K. R. Bandara",
-                "status" => "Pending",
-                "requestedAt" => "2026-06-02T10:00:00Z"
-            ]
+        "expenses" => [
+            ["id" => "exp-1", "category" => "Marketing", "amount" => 15000.00, "description" => "Facebook Lead Generation Ads Campaign", "walletId" => "wlt-1", "createdAt" => "2026-06-02T10:00:00Z"],
+            ["id" => "exp-2", "category" => "Operations", "amount" => 4500.00, "description" => "Zoom Enterprise Monthly Licensing", "walletId" => "wlt-3", "createdAt" => "2026-06-03T11:00:00Z"]
         ],
+        "transactions" => [
+            ["id" => "txn-1", "type" => "Income", "amount" => 45000.00, "description" => "Course Registration: Sahan Gunathilake (MERN)", "status" => "Completed", "walletId" => "wlt-1", "createdAt" => "2026-06-01T09:00:00Z", "referenceId" => "pay-1001"],
+            ["id" => "txn-2", "type" => "Expense", "amount" => 15000.00, "description" => "Facebook Lead Generation Ads Campaign", "status" => "Completed", "walletId" => "wlt-1", "createdAt" => "2026-06-02T10:00:00Z", "referenceId" => "exp-1"],
+            ["id" => "txn-3", "type" => "Expense", "amount" => 4500.00, "description" => "Zoom Enterprise Monthly Licensing", "status" => "Completed", "walletId" => "wlt-3", "createdAt" => "2026-06-03T11:00:00Z", "referenceId" => "exp-2"]
+        ],
+
         "attendance" => [
             ["id" => "att-1", "courseId" => "crs-mern", "courseTitle" => "Full Stack Cloud Application Development (MERN & Vite)", "studentId" => "usr-student", "studentName" => "Sahan Gunathilake", "sessionTitle" => "Vite Project Setups", "date" => "2026-05-20", "present" => true, "joinTime" => "18:02 PM", "durationMins" => 118, "method" => "Zoom"],
             ["id" => "att-2", "courseId" => "crs-mern", "courseTitle" => "Full Stack Cloud Application Development (MERN & Vite)", "studentId" => "usr-student", "studentName" => "Sahan Gunathilake", "sessionTitle" => "Advanced Tailwind V4 Integration", "date" => "2026-05-27", "present" => true, "joinTime" => "18:05 PM", "durationMins" => 95, "method" => "Zoom"]
@@ -300,8 +306,6 @@ function getDefaultDB() {
             "secondaryColor" => "#10b981",
             "sidebarColor" => "#0f172a",
             "themeMode" => "dark",
-            "commissionPercentageStudent" => 10,
-            "commissionPercentageMarketer" => 15,
             "bankAccounts" => [
                 ["bankName" => "Commercial Bank", "branch" => "Colombo Fort", "accountNumber" => "1020038827", "accountHolder" => "Brillix Academy (Pvt) Ltd"],
                 ["bankName" => "Sampath Bank", "branch" => "Galle City", "accountNumber" => "9811223400", "accountHolder" => "Brillix Academy (Pvt) Ltd"]
@@ -319,11 +323,13 @@ function getDefaultDB() {
                 "termsAndConditions" => "All course registrations remain subject to regular payments terms. Verified slips are logged and audited."
             ],
             "roleFeatures" => [
-                "Student" => ["courses", "assignments", "quizzes", "billing", "referral", "help"],
+                "Student" => ["courses", "assignments", "quizzes", "billing", "help"],
                 "Lecturer" => ["courses", "assignments", "grading", "attendance"],
-                "Marketing Team" => ["referrals", "payouts"],
-                "Operations Manager" => ["enroll", "tickets", "announcements", "courses", "revenues", "slips", "commissions"],
-                "Owner" => ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips", "commissions"]
+                "Marketing Team" => ["tasks", "guidelines"],
+                "Operations Manager" => ["enroll", "tickets", "announcements", "courses", "revenues", "slips"],
+                "Accountant Manager" => ["dashboard", "transactions", "salaries", "wallets", "reports"],
+                "Marketing Manager" => ["strategies", "tasks", "guidelines", "performance"],
+                "Owner" => ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips"]
             ]
         ],
         "quizzes" => [
@@ -349,7 +355,57 @@ function getDefaultDB() {
         ],
         "logs" => [
             ["id" => "log-1", "userId" => "usr-admin", "userName" => "Super Admin Brillix", "role" => "Super Admin", "action" => "System Seed Initialization", "details" => "Booted database tables, injected multi-role logins.", "ipAddress" => "127.0.0.1", "browser" => "Node.js Container V8", "time" => "2026-06-04T16:01:59Z"]
-        ]
+        ],
+        "marketingStrategies" => [
+            [
+                "id" => "strat-1",
+                "title" => "Enrollment Boost Q3 - Sri Lanka Tech Sector",
+                "goals" => "Increase MERN syllabus purchases by 35% in Colombo district.",
+                "audience" => "Undergraduates and junior developers aged 18-28.",
+                "platforms" => "Facebook, Instagram, Google Ads",
+                "ideas" => "Highlight the high-frequency Zoom lectures and live mentoring support in short reels.",
+                "createdAt" => "2026-06-05T09:00:00Z"
+            ]
+        ],
+        "marketingTasks" => [
+            [
+                "id" => "task-1",
+                "marketerId" => "usr-marketer",
+                "marketerName" => "Kanishka Bandara",
+                "title" => "Design Facebook Banner Campaign",
+                "instructions" => "Create 3 visual layout drafts for MERN Stack Course in dark style preset.",
+                "priority" => "High",
+                "status" => "Pending",
+                "deadline" => "2026-06-15",
+                "createdAt" => "2026-06-06T10:00:00Z",
+                "feedback" => ""
+            ]
+        ],
+        "brandGuidelines" => [
+            [
+                "id" => "guide-1",
+                "title" => "Brillix Visual Consistency and Growth Guide",
+                "hooks" => "Use 'Sri Lanka's Unified Cloud Enterprise' and 'Certified ERP Core' in captions.",
+                "tone" => "Professional, clean, futuristic, result-oriented.",
+                "ideas" => "Post screenshots of course dashboards and verification of digital certificates.",
+                "createdAt" => "2026-06-05T09:30:00Z"
+            ]
+        ],
+        "campaignPerformances" => [
+            [
+                "id" => "perf-1",
+                "campaignName" => "MERN FB Ads - Colombo District Group A",
+                "ctr" => 2.45,
+                "engagement" => 4.8,
+                "conversions" => 14,
+                "budget" => 5000,
+                "status" => "Underperforming",
+                "troubleshoot" => "CTR is high but conversions are low. Adjust landing page load speed or update pricing transparency."
+            ]
+        ],
+        "marketer_payouts" => [],
+        "session_logs" => [],
+        "emails" => []
     ];
 }
 
@@ -366,6 +422,54 @@ function readDB() {
         $default = getDefaultDB();
         writeDB($default);
         return $default;
+    }
+    // Auto-migrate and seed new marketing and financial schemas if missing
+    $defaults = getDefaultDB();
+    $modified = false;
+    foreach (['marketingStrategies', 'marketingTasks', 'brandGuidelines', 'campaignPerformances', 'wallets', 'salaries', 'expenses', 'transactions', 'marketer_payouts', 'session_logs', 'emails'] as $table) {
+        if (!isset($data[$table])) {
+            $data[$table] = $defaults[$table];
+            $modified = true;
+        }
+    }
+    // Populate default usernames and migrate Finance Team roles to Accountant Manager
+    if (isset($data['users']) && is_array($data['users'])) {
+        $seeds = [
+            "usr-admin" => "admin",
+            "usr-owner" => "owner",
+            "usr-ops" => "ops",
+            "usr-lecturer" => "lecturer",
+            "usr-marketer" => "marketer",
+            "usr-student" => "student",
+            "usr-finance" => "finance",
+            "usr-mkt-manager" => "manager"
+        ];
+        foreach ($data['users'] as $idx => $u) {
+            if (isset($seeds[$u['id']]) && (!isset($u['username']) || empty($u['username']))) {
+                $data['users'][$idx]['username'] = $seeds[$u['id']];
+                $modified = true;
+            }
+            if (isset($u['role']) && $u['role'] === 'Finance Team') {
+                $data['users'][$idx]['role'] = 'Accountant Manager';
+                $modified = true;
+            }
+        }
+    }
+    // Upgrade settings roleFeatures mapping from Finance Team to Accountant Manager
+    if (isset($data['settings']['roleFeatures']['Finance Team'])) {
+        $data['settings']['roleFeatures']['Accountant Manager'] = $defaults['settings']['roleFeatures']['Accountant Manager'];
+        unset($data['settings']['roleFeatures']['Finance Team']);
+        $modified = true;
+    }
+    // Delete deprecated referral system tables
+    foreach (['referrals', 'commissions', 'withdrawals'] as $deprecatedTable) {
+        if (isset($data[$deprecatedTable])) {
+            unset($data[$deprecatedTable]);
+            $modified = true;
+        }
+    }
+    if ($modified) {
+        writeDB($data);
     }
     return $data;
 }
@@ -395,7 +499,10 @@ function getImpersonatedRole() {
 function getActiveRole() {
     $imp = getImpersonatedRole();
     if ($imp) {
-        return $imp;
+        $user = getCurrentUser();
+        if ($user && $user['role'] === 'Super Admin') {
+            return $imp;
+        }
     }
     $user = getCurrentUser();
     return $user ? $user['role'] : null;

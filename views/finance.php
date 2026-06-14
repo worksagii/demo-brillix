@@ -1,151 +1,842 @@
 <?php
 /**
- * views/finance.php - Finance Team Dashboard template
+ * views/finance.php - Accountant Manager Dashboard template
  */
 
-$allowedFeatures = isset($settings['roleFeatures']['Finance Team']) ? $settings['roleFeatures']['Finance Team'] : ["revenues", "slips", "commissions"];
+if (!defined('DB_FILE')) {
+    header('Location: ../index.php');
+    exit;
+}
 
-// Summarize totals
-$totalRevenue = 0;
-$totalPayoutsPaid = 0;
-$totalPayoutsPending = 0;
-$awaitingSlipsCount = 0;
+$wallets = isset($db['wallets']) ? $db['wallets'] : [];
+$salaries = isset($db['salaries']) ? $db['salaries'] : [];
+$expenses = isset($db['expenses']) ? $db['expenses'] : [];
+$transactions = isset($db['transactions']) ? $db['transactions'] : [];
+$marketerPayouts = isset($db['marketer_payouts']) ? $db['marketer_payouts'] : [];
 
-foreach ($payments as $p) {
-    if ($p['status'] === 'Approved') {
-        $totalRevenue += $p['amount'];
-    } elseif ($p['status'] === 'Pending') {
-        $awaitingSlipsCount++;
+// Calculate overall summary metrics
+$totalIncome = 0;
+foreach ($transactions as $t) {
+    if ($t['type'] === 'Income' && $t['status'] === 'Completed') {
+        $totalIncome += $t['amount'];
     }
 }
 
-foreach ($withdrawals as $w) {
-    if ($w['status'] === 'Approved') {
-        $totalPayoutsPaid += $w['amount'];
-    } elseif ($w['status'] === 'Pending') {
-        $totalPayoutsPending += $w['amount'];
+$totalExpense = 0;
+foreach ($transactions as $t) {
+    if (($t['type'] === 'Expense' || $t['type'] === 'Salary') && $t['status'] === 'Completed') {
+        $totalExpense += $t['amount'];
     }
 }
 
-// Prepare Chart.js datasets: Monthly revenue matching
-$monthlyData = [];
-foreach ($payments as $p) {
-    if ($p['status'] === 'Approved') {
-        $month = substr($p['createdAt'], 0, 7); // YYYY-MM
-        if (!isset($monthlyData[$month])) {
-            $monthlyData[$month] = 0;
+$netProfit = $totalIncome - $totalExpense;
+
+$pendingSlipsCount = count(array_filter($payments, function($p) {
+    return $p['status'] === 'Pending';
+}));
+
+// Identify low balance alerts (balance < Rs. 50,000)
+$lowBalanceAlerts = [];
+foreach ($wallets as $w) {
+    if ((float)$w['balance'] < 50000.00) {
+        $lowBalanceAlerts[] = $w;
+    }
+}
+
+// Lecturer salary summaries
+$lecturerBalances = [];
+foreach ($users as $u) {
+    if (isset($u['role']) && $u['role'] === 'Lecturer') {
+        $lecturerBalances[$u['id']] = [
+            "id" => $u['id'],
+            "name" => $u['fullName'],
+            "email" => $u['email'],
+            "pending" => 0.00,
+            "paid" => 0.00,
+            "total" => 0.00
+        ];
+    }
+}
+
+foreach ($salaries as $sal) {
+    $lid = $sal['lecturerId'];
+    if (!isset($lecturerBalances[$lid])) {
+        $lecturerBalances[$lid] = [
+            "id" => $lid,
+            "name" => $sal['lecturerName'],
+            "email" => "",
+            "pending" => 0.00,
+            "paid" => 0.00,
+            "total" => 0.00
+        ];
+    }
+    if ($sal['status'] === 'Pending') {
+        $lecturerBalances[$lid]['pending'] += $sal['amount'];
+    } elseif ($sal['status'] === 'Paid') {
+        $lecturerBalances[$lid]['paid'] += $sal['amount'];
+    }
+    $lecturerBalances[$lid]['total'] += $sal['amount'];
+}
+
+// Marketer commission summaries
+$marketerBalances = [];
+foreach ($users as $u) {
+    if (isset($u['role']) && $u['role'] === 'Marketing Team') {
+        $marketerBalances[$u['id']] = [
+            "id" => $u['id'],
+            "name" => $u['fullName'],
+            "email" => $u['email'],
+            "pending" => 0.00,
+            "paid" => 0.00,
+            "total" => 0.00
+        ];
+    }
+}
+
+foreach ($marketerPayouts as $p) {
+    $mid = $p['marketerId'];
+    if (!isset($marketerBalances[$mid])) {
+        $marketerBalances[$mid] = [
+            "id" => $mid,
+            "name" => $p['marketerName'],
+            "email" => "",
+            "pending" => 0.00,
+            "paid" => 0.00,
+            "total" => 0.00
+        ];
+    }
+    if ($p['status'] === 'Pending') {
+        $marketerBalances[$mid]['pending'] += (float)$p['amount'];
+    } elseif ($p['status'] === 'Paid') {
+        $marketerBalances[$mid]['paid'] += (float)$p['amount'];
+    }
+    $marketerBalances[$mid]['total'] += (float)$p['amount'];
+}
+
+// Chart.js Datasets (monthly cash flows)
+$monthlyIncome = [];
+$monthlyExpense = [];
+
+foreach ($transactions as $t) {
+    if ($t['status'] === 'Completed') {
+        $month = substr($t['createdAt'], 0, 7); // YYYY-MM
+        if (!isset($monthlyIncome[$month])) $monthlyIncome[$month] = 0;
+        if (!isset($monthlyExpense[$month])) $monthlyExpense[$month] = 0;
+        
+        if ($t['type'] === 'Income') {
+            $monthlyIncome[$month] += $t['amount'];
+        } elseif ($t['type'] === 'Expense' || $t['type'] === 'Salary') {
+            $monthlyExpense[$month] += $t['amount'];
         }
-        $monthlyData[$month] += $p['amount'];
     }
 }
-ksort($monthlyData);
 
-$chartLabels = array_keys($monthlyData);
-$chartValues = array_values($monthlyData);
+$allMonths = array_unique(array_merge(array_keys($monthlyIncome), array_keys($monthlyExpense)));
+sort($allMonths);
+
+$chartLabels = [];
+$chartIncome = [];
+$chartExpense = [];
+
+foreach ($allMonths as $m) {
+    $chartLabels[] = $m;
+    $chartIncome[] = isset($monthlyIncome[$m]) ? $monthlyIncome[$m] : 0;
+    $chartExpense[] = isset($monthlyExpense[$m]) ? $monthlyExpense[$m] : 0;
+}
+
 if (empty($chartLabels)) {
     $chartLabels = [date('Y-m')];
-    $chartValues = [0];
+    $chartIncome = [0];
+    $chartExpense = [0];
 }
 ?>
-<div class="w-full flex-1 flex flex-col md:flex-row min-h-0 bg-slate-900 text-slate-100">
+<div class="w-full flex-1 flex flex-col md:flex-row min-h-0 bg-slate-900 text-slate-100 font-sans">
     <!-- Sidebar navigation -->
     <div class="w-full md:w-64 bg-slate-950 p-4 md:p-6 flex flex-col border-b md:border-b-0 md:border-r border-slate-800 md:shrink-0">
         <div class="mb-4 md:mb-8">
-            <span class="text-xs tracking-widest text-[#3b82f6] font-mono block mb-1">FINANCE PORTAL</span>
+            <span class="text-xs tracking-widest text-[#10b981] font-mono block mb-1">ACCOUNTANT CONSOLE</span>
             <h2 class="text-base md:text-lg font-bold truncate text-slate-100"><?= htmlspecialchars($currentUser['fullName']) ?></h2>
             <p class="text-xs text-slate-400 font-mono truncate"><?= htmlspecialchars($currentUser['email']) ?></p>
         </div>
 
-        <nav class="flex flex-row md:flex-col gap-2 overflow-x-auto md:overflow-x-visible pb-2 md:pb-0 scrollbar-none font-sans text-sm font-medium shrink-0">
-            <?php if (in_array("revenues", $allowedFeatures)): ?>
-                <button 
-                    onclick="switchTab('revenues')"
-                    id="tab-btn-revenues"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
-                >
-                    <i data-lucide="line-chart" class="w-4.5 h-4.5"></i>
-                    <span>Revenues & Metrics</span>
-                </button>
-            <?php endif; ?>
+        <nav class="flex flex-row md:flex-col gap-2 overflow-x-auto md:overflow-x-visible pb-2 md:pb-0 scrollbar-none text-sm font-medium shrink-0">
+            <button 
+                onclick="switchTab('dashboard')"
+                id="tab-btn-dashboard"
+                class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+            >
+                <i data-lucide="layout-dashboard" class="w-4.5 h-4.5"></i>
+                <span>Finance Dashboard</span>
+            </button>
 
-            <?php if (in_array("slips", $allowedFeatures)): ?>
-                <button 
-                    onclick="switchTab('slips')"
-                    id="tab-btn-slips"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
-                >
-                    <i data-lucide="file-check" class="w-4.5 h-4.5"></i>
-                    <span>Audit Bank Slips</span>
-                    <?php if ($awaitingSlipsCount > 0): ?>
-                        <span class="ml-auto bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full"><?= $awaitingSlipsCount ?></span>
-                    <?php endif; ?>
-                </button>
-            <?php endif; ?>
+            <button 
+                onclick="switchTab('transactions')"
+                id="tab-btn-transactions"
+                class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+            >
+                <i data-lucide="receipt" class="w-4.5 h-4.5"></i>
+                <span>Transactions Ledger</span>
+            </button>
 
-            <?php if (in_array("commissions", $allowedFeatures)): ?>
-                <button 
-                    onclick="switchTab('commissions')"
-                    id="tab-btn-commissions"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
-                >
-                    <i data-lucide="wallet" class="w-4.5 h-4.5"></i>
-                    <span>Payouts & Commissions</span>
-                </button>
-            <?php endif; ?>
+            <button 
+                onclick="switchTab('salaries')"
+                id="tab-btn-salaries"
+                class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+            >
+                <i data-lucide="wallet" class="w-4.5 h-4.5"></i>
+                <span>Salaries & Commissions</span>
+            </button>
+
+            <button 
+                onclick="switchTab('wallets')"
+                id="tab-btn-wallets"
+                class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+            >
+                <i data-lucide="banknote" class="w-4.5 h-4.5"></i>
+                <span>Wallets & Accounts</span>
+            </button>
+
+            <button 
+                onclick="switchTab('reports')"
+                id="tab-btn-reports"
+                class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+            >
+                <i data-lucide="pie-chart" class="w-4.5 h-4.5"></i>
+                <span>Profit & Loss Reports</span>
+            </button>
+
+            <button 
+                onclick="switchTab('slips')"
+                id="tab-btn-slips"
+                class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+            >
+                <i data-lucide="file-check" class="w-4.5 h-4.5"></i>
+                <span>Audit Bank Slips</span>
+                <?php if ($pendingSlipsCount > 0): ?>
+                    <span class="ml-auto bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full"><?= $pendingSlipsCount ?></span>
+                <?php endif; ?>
+            </button>
         </nav>
 
         <div class="hidden md:block mt-auto pt-6 border-t border-slate-800 text-center">
-            <p class="text-[10px] text-slate-500 font-mono">Finance Account: <?= htmlspecialchars($currentUser['id']) ?></p>
+            <p class="text-[10px] text-slate-500 font-mono">Accountant Ref ID: <?= htmlspecialchars($currentUser['id']) ?></p>
         </div>
     </div>
 
     <!-- Main Content Panel -->
     <div class="flex-1 min-w-0 overflow-y-auto bg-slate-900">
         
-        <!-- Tab: Revenues -->
-        <div id="tab-content-revenues" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
-            <div class="mb-6">
-                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Institutional Revenue Summary</h1>
-                <p class="text-slate-400 text-sm mt-1">Real-time summaries of certified payment flows, bank transfers, and payouts.</p>
+        <!-- Tab: Dashboard -->
+        <div id="tab-content-dashboard" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="mb-6 flex justify-between items-center">
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Financial Dashboard</h1>
+                    <p class="text-slate-400 text-sm mt-1">Real-time summaries of certified cash flow, expenses, net profits, and bank receipts verification alerts.</p>
+                </div>
             </div>
 
             <!-- Stats grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex items-center justify-between glass-panel">
                     <div>
-                        <span class="text-xs text-slate-400 block font-mono">TOTAL REVENUE (LKR)</span>
-                        <span class="text-2xl font-black text-white mt-1 block font-mono">Rs. <?= number_format($totalRevenue) ?></span>
+                        <span class="text-xs text-slate-400 block font-mono">TOTAL REVENUE (INCOME)</span>
+                        <span class="text-xl font-bold text-emerald-450 mt-1 block font-mono">Rs. <?= number_format($totalIncome, 2) ?></span>
                     </div>
-                    <i data-lucide="banknote" class="w-8 h-8 text-emerald-500"></i>
+                    <div class="p-3 bg-emerald-500/10 rounded-lg text-emerald-400"><i data-lucide="trending-up" class="w-6 h-6"></i></div>
                 </div>
                 <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex items-center justify-between glass-panel">
                     <div>
-                        <span class="text-xs text-slate-400 block font-mono">AWAITING VERIFY</span>
-                        <span class="text-2xl font-black text-amber-500 mt-1 block font-mono"><?= $awaitingSlipsCount ?> Slips</span>
+                        <span class="text-xs text-slate-400 block font-mono">TOTAL OUTFLOW (EXPENSES)</span>
+                        <span class="text-xl font-bold text-rose-400 mt-1 block font-mono">Rs. <?= number_format($totalExpense, 2) ?></span>
                     </div>
-                    <i data-lucide="clock" class="w-8 h-8 text-amber-500"></i>
+                    <div class="p-3 bg-rose-500/10 rounded-lg text-rose-400"><i data-lucide="trending-down" class="w-6 h-6"></i></div>
                 </div>
                 <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex items-center justify-between glass-panel">
                     <div>
-                        <span class="text-xs text-slate-400 block font-mono">TOTAL PAYOUTS PAID</span>
-                        <span class="text-2xl font-black text-emerald-400 mt-1 block font-mono">Rs. <?= number_format($totalPayoutsPaid) ?></span>
+                        <span class="text-xs text-slate-400 block font-mono">NET INSTITUTIONAL PROFIT</span>
+                        <span class="text-xl font-bold <?= $netProfit >= 0 ? 'text-blue-400' : 'text-rose-500' ?> mt-1 block font-mono">Rs. <?= number_format($netProfit, 2) ?></span>
                     </div>
-                    <i data-lucide="check-circle" class="w-8 h-8 text-emerald-400"></i>
+                    <div class="p-3 bg-blue-500/10 rounded-lg text-blue-400"><i data-lucide="dollar-sign" class="w-6 h-6"></i></div>
                 </div>
                 <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex items-center justify-between glass-panel">
                     <div>
-                        <span class="text-xs text-slate-400 block font-mono">PAYOUTS PENDING</span>
-                        <span class="text-2xl font-black text-rose-400 mt-1 block font-mono">Rs. <?= number_format($totalPayoutsPending) ?></span>
+                        <span class="text-xs text-slate-400 block font-mono">PENDING BANK RECEIPTS</span>
+                        <span class="text-xl font-bold text-amber-500 mt-1 block font-mono"><?= $pendingSlipsCount ?> Slips</span>
                     </div>
-                    <i data-lucide="alert-triangle" class="w-8 h-8 text-rose-400"></i>
+                    <div class="p-3 bg-amber-500/10 rounded-lg text-amber-500"><i data-lucide="clock" class="w-6 h-6"></i></div>
                 </div>
             </div>
 
-            <!-- Revenue Chart -->
+            <!-- Alerts & Quick Actions -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Alerts list -->
+                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel text-xs space-y-4">
+                    <h3 class="font-bold text-sm text-slate-100 flex items-center gap-2">
+                        <i data-lucide="bell" class="w-4.5 h-4.5 text-amber-500"></i>
+                        <span>System Financial Notifications</span>
+                    </h3>
+                    
+                    <div class="space-y-2.5">
+                        <?php if ($pendingSlipsCount > 0): ?>
+                            <div class="p-3 bg-amber-500/10 border border-amber-500/20 rounded-lg text-amber-400 flex items-center gap-3">
+                                <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                                <div>
+                                    <span class="font-bold">Pending Payment Slips Awaiting Review!</span>
+                                    <p class="text-[10px] text-slate-400 mt-0.5">There are <?= $pendingSlipsCount ?> manual bank wire slips to audit and activate.</p>
+                                </div>
+                                <button onclick="switchTab('slips')" class="ml-auto px-2.5 py-1 bg-amber-500 text-slate-950 font-bold rounded text-[10px] hover:opacity-90">Review</button>
+                            </div>
+                        <?php endif; ?>
+
+                        <?php foreach ($lowBalanceAlerts as $alertWallet): ?>
+                            <div class="p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg text-rose-450 flex items-center gap-3">
+                                <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+                                <div>
+                                    <span class="font-bold">Low Account Balance Alert: <?= htmlspecialchars($alertWallet['name']) ?></span>
+                                    <p class="text-[10px] text-slate-400 mt-0.5">This wallet balance is currently Rs. <?= number_format($alertWallet['balance'], 2) ?>. Settle pending transfers or limit withdrawals.</p>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+
+                        <?php if (empty($pendingSlipsCount) && empty($lowBalanceAlerts)): ?>
+                            <div class="p-6 text-center text-slate-500 bg-slate-900/40 rounded border border-slate-850">
+                                <i data-lucide="check-circle" class="w-8 h-8 mx-auto text-emerald-500/30 mb-2"></i>
+                                <p>All wallets are healthy and payments are reconciled. No issues active.</p>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <!-- Quick Actions Panel -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel text-xs space-y-4">
+                    <h3 class="font-bold text-sm text-slate-100 flex items-center gap-2">
+                        <i data-lucide="zap" class="w-4.5 h-4.5 text-blue-400"></i>
+                        <span>Quick Financial Inputs</span>
+                    </h3>
+                    <div class="grid grid-cols-1 gap-2.5">
+                        <button onclick="openRecordExpenseModal()" class="w-full py-2.5 bg-slate-900 border border-slate-800 hover:bg-slate-850 hover:text-white rounded-lg flex items-center gap-3 px-4 transition text-left">
+                            <i data-lucide="trending-down" class="w-4 h-4 text-rose-450"></i>
+                            <span>Record Academy Expense</span>
+                        </button>
+                        <button onclick="openTransferModal()" class="w-full py-2.5 bg-slate-900 border border-slate-800 hover:bg-slate-850 hover:text-white rounded-lg flex items-center gap-3 px-4 transition text-left">
+                            <i data-lucide="arrow-right-left" class="w-4 h-4 text-blue-400"></i>
+                            <span>Transfer Between Wallets</span>
+                        </button>
+                        <button onclick="switchTab('reports')" class="w-full py-2.5 bg-slate-900 border border-slate-800 hover:bg-slate-850 hover:text-white rounded-lg flex items-center gap-3 px-4 transition text-left">
+                            <i data-lucide="printer" class="w-4 h-4 text-emerald-400"></i>
+                            <span>Generate & Export Reports</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Revenue and Outflow Chart -->
             <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 glass-panel">
-                <h3 class="font-bold text-sm mb-4 text-white">Monthly Certified Cash Flow</h3>
+                <h3 class="font-bold text-sm mb-4 text-white">Monthly Revenue vs Expenses Chart</h3>
                 <div class="h-80 w-full relative">
-                    <canvas id="revenueChart"></canvas>
+                    <canvas id="cashFlowChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Transactions Ledger -->
+        <div id="tab-content-transactions" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="mb-4">
+                <h2 class="text-xl md:text-2xl font-extrabold text-white">Transactions History & Audit Log</h2>
+                <p class="text-slate-400 text-xs mt-1">Complete financial audit database of every coin processed. Transactions cannot be edited or deleted to ensure strict corporate transparency.</p>
+            </div>
+
+            <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel space-y-4">
+                <!-- Filters panel -->
+                <div class="flex flex-col md:flex-row gap-3 items-center justify-between text-xs">
+                    <div class="flex flex-wrap gap-2 w-full md:w-auto">
+                        <button onclick="filterTxns('All')" class="txn-filter-btn px-3 py-1.5 rounded bg-blue-600 text-white font-bold" id="filter-btn-All">All Transactions</button>
+                        <button onclick="filterTxns('Income')" class="txn-filter-btn px-3 py-1.5 rounded bg-slate-900 border border-slate-800 text-slate-400 hover:text-white" id="filter-btn-Income">Income</button>
+                        <button onclick="filterTxns('Expense')" class="txn-filter-btn px-3 py-1.5 rounded bg-slate-900 border border-slate-800 text-slate-400 hover:text-white" id="filter-btn-Expense">Expenses</button>
+                        <button onclick="filterTxns('Salary')" class="txn-filter-btn px-3 py-1.5 rounded bg-slate-900 border border-slate-800 text-slate-400 hover:text-white" id="filter-btn-Salary">Salaries</button>
+                        <button onclick="filterTxns('Transfer')" class="txn-filter-btn px-3 py-1.5 rounded bg-slate-900 border border-slate-800 text-slate-400 hover:text-white" id="filter-btn-Transfer">Transfers</button>
+                    </div>
+                    <div class="w-full md:w-72 relative">
+                        <input 
+                            type="text" 
+                            id="txn-search" 
+                            placeholder="Search by description or reference ID..." 
+                            class="w-full bg-slate-900 border border-slate-800 rounded pl-8 pr-2.5 py-1.5 text-white text-xs"
+                            oninput="searchTransactions(this.value)"
+                        />
+                        <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-2.5 top-2"></i>
+                    </div>
+                </div>
+
+                <!-- Ledger Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                <th class="py-2.5">Date</th>
+                                <th class="py-2.5">Txn ID</th>
+                                <th class="py-2.5">Type</th>
+                                <th class="py-2.5">Wallet/Account</th>
+                                <th class="py-2.5">Description</th>
+                                <th class="py-2.5">Reference ID</th>
+                                <th class="py-2.5 text-right">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="txn-table-body" class="divide-y divide-slate-800">
+                            <!-- Populated via Javascript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Lecturer Salaries & Marketer Commissions -->
+        <div id="tab-content-salaries" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-8">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Salaries & Commissions Desk</h1>
+                <p class="text-slate-400 text-sm mt-1">Audit auto-calculated lecturer earnings (60% course fee share) and marketer commission payouts (based on settings). Settle balances and disburse payouts in real-time.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Lecturer summary table -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
+                    <h3 class="font-bold text-sm mb-4 text-white">Lecturers Earnings Overview</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                    <th class="py-2.5">Lecturer</th>
+                                    <th class="py-2.5">Accumulated</th>
+                                    <th class="py-2.5">Paid</th>
+                                    <th class="py-2.5">Pending</th>
+                                    <th class="py-2.5 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                                <?php foreach ($lecturerBalances as $lect): ?>
+                                    <tr class="hover:bg-slate-900/50 transition">
+                                        <td class="py-3">
+                                            <span class="font-bold text-slate-200 block"><?= htmlspecialchars($lect['name']) ?></span>
+                                            <span class="text-[10px] text-slate-500 block"><?= htmlspecialchars($lect['email']) ?></span>
+                                        </td>
+                                        <td class="py-3 font-mono text-slate-350">Rs. <?= number_format($lect['total'], 2) ?></td>
+                                        <td class="py-3 font-mono text-emerald-450">Rs. <?= number_format($lect['paid'], 2) ?></td>
+                                        <td class="py-3 font-mono text-amber-500 font-bold">Rs. <?= number_format($lect['pending'], 2) ?></td>
+                                        <td class="py-3 text-right">
+                                            <?php if ($lect['pending'] > 0): ?>
+                                                <button 
+                                                    onclick="openPayLecturerModal('<?= $lect['id'] ?>', '<?= htmlspecialchars($lect['name']) ?>', <?= $lect['pending'] ?>)"
+                                                    class="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-slate-100 rounded text-xs font-semibold"
+                                                >
+                                                    Settle
+                                                </button>
+                                            <?php else: ?>
+                                                <span class="text-[10px] text-slate-500 italic">No balance due</span>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Marketer summary table -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
+                    <h3 class="font-bold text-sm mb-4 text-white font-sans">Marketers Commission Overview</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                    <th class="py-2.5">Marketer</th>
+                                    <th class="py-2.5">Accumulated</th>
+                                    <th class="py-2.5">Paid</th>
+                                    <th class="py-2.5">Pending</th>
+                                    <th class="py-2.5 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                                <?php foreach ($marketerBalances as $mkt): ?>
+                                    <tr class="hover:bg-slate-900/50 transition">
+                                        <td class="py-3">
+                                            <span class="font-bold text-slate-200 block"><?= htmlspecialchars($mkt['name']) ?></span>
+                                            <span class="text-[10px] text-slate-500 block"><?= htmlspecialchars($mkt['email']) ?></span>
+                                        </td>
+                                        <td class="py-3 font-mono text-slate-350">Rs. <?= number_format($mkt['total'], 2) ?></td>
+                                        <td class="py-3 font-mono text-emerald-450">Rs. <?= number_format($mkt['paid'], 2) ?></td>
+                                        <td class="py-3 font-mono text-amber-500 font-bold">Rs. <?= number_format($mkt['pending'], 2) ?></td>
+                                        <td class="py-3 text-right">
+                                            <?php if ($mkt['pending'] > 0): ?>
+                                                <button 
+                                                    onclick="openPayMarketerModal('<?= $mkt['id'] ?>', '<?= htmlspecialchars($mkt['name']) ?>', <?= $mkt['pending'] ?>)"
+                                                    class="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-slate-100 rounded text-xs font-semibold"
+                                                >
+                                                    Settle
+                                                </button>
+                                            <?php else: ?>
+                                                <span class="text-[10px] text-slate-500 italic">No balance due</span>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                <?php if (empty($marketerBalances)): ?>
+                                    <tr><td colspan="5" class="py-4 text-center text-slate-500">No marketers found.</td></tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Salaries Ledger -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
+                    <h3 class="font-bold text-sm mb-4 text-white">Lecturer Payout History Records</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                    <th class="py-2.5">Date</th>
+                                    <th class="py-2.5">Lecturer</th>
+                                    <th class="py-2.5">Course/Student</th>
+                                    <th class="py-2.5">Amount</th>
+                                    <th class="py-2.5">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                                <?php 
+                                $sortedSalaries = $salaries;
+                                usort($sortedSalaries, function($a, $b) {
+                                    return strcmp($b['createdAt'], $a['createdAt']);
+                                });
+                                foreach ($sortedSalaries as $sal): ?>
+                                    <tr class="hover:bg-slate-900/50 transition">
+                                        <td class="py-3 font-mono"><?= substr($sal['createdAt'], 0, 10) ?></td>
+                                        <td class="py-3 text-slate-200"><?= htmlspecialchars($sal['lecturerName']) ?></td>
+                                        <td class="py-3 text-slate-400">
+                                            <?= htmlspecialchars($sal['courseTitle']) ?>
+                                            <span class="text-[10px] text-slate-500 block">Student: <?= htmlspecialchars($sal['studentName']) ?></span>
+                                        </td>
+                                        <td class="py-3 font-mono font-bold text-slate-300">Rs. <?= number_format($sal['amount'], 2) ?></td>
+                                        <td class="py-3">
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-mono <?= $sal['status'] === 'Paid' ? 'bg-emerald-500/10 text-emerald-450 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-500 border border-amber-500/20' ?>">
+                                                <?= htmlspecialchars($sal['status']) ?>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                <?php if (empty($sortedSalaries)): ?>
+                                    <tr><td colspan="5" class="py-4 text-center text-slate-500">No lecturer payouts registered.</td></tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Marketer Payouts Ledger -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
+                    <h3 class="font-bold text-sm mb-4 text-white font-sans">Marketer Payout History Records</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                    <th class="py-2.5">Date</th>
+                                    <th class="py-2.5">Marketer</th>
+                                    <th class="py-2.5">Course/Student</th>
+                                    <th class="py-2.5">Amount</th>
+                                    <th class="py-2.5">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                                <?php 
+                                $sortedMarketerPayouts = $marketerPayouts;
+                                usort($sortedMarketerPayouts, function($a, $b) {
+                                    return strcmp($b['createdAt'], $a['createdAt']);
+                                });
+                                foreach ($sortedMarketerPayouts as $payout): ?>
+                                    <tr class="hover:bg-slate-900/50 transition">
+                                        <td class="py-3 font-mono"><?= substr($payout['createdAt'], 0, 10) ?></td>
+                                        <td class="py-3 text-slate-200"><?= htmlspecialchars($payout['marketerName']) ?></td>
+                                        <td class="py-3 text-slate-400">
+                                            <?= htmlspecialchars($payout['courseTitle']) ?>
+                                            <span class="text-[10px] text-slate-500 block">Student: <?= htmlspecialchars($payout['studentName']) ?></span>
+                                        </td>
+                                        <td class="py-3 font-mono font-bold text-slate-300">Rs. <?= number_format($payout['amount'], 2) ?></td>
+                                        <td class="py-3">
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-mono <?= $payout['status'] === 'Paid' ? 'bg-emerald-500/10 text-emerald-450 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-500 border border-amber-500/20' ?>">
+                                                <?= htmlspecialchars($payout['status']) ?>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                <?php if (empty($sortedMarketerPayouts)): ?>
+                                    <tr><td colspan="5" class="py-4 text-center text-slate-500">No marketer payouts registered.</td></tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pay Lecturer Salary Modal -->
+            <div id="pay-salary-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
+                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
+                    <h3 class="font-bold text-sm mb-2 text-white">Disburse Lecturer Commission Payout</h3>
+                    <p class="text-slate-400 mb-4" id="pay-lecturer-desc"></p>
+                    
+                    <form onsubmit="handlePayLecturer(event)" class="space-y-4">
+                        <input type="hidden" id="pay-lecturer-id" />
+                        <div>
+                            <label class="text-slate-400 block mb-1">Select Disbursing Wallet Account</label>
+                            <select id="pay-wallet-id" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
+                                <option value="">&mdash; Select Wallet &mdash;</option>
+                                <?php foreach ($wallets as $w): ?>
+                                    <option value="<?= $w['id'] ?>"><?= htmlspecialchars($w['name']) ?> (Rs. <?= number_format($w['balance'], 2) ?>)</option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="flex gap-2 justify-end pt-2">
+                            <button type="button" onclick="closePayLecturerModal()" class="px-4 py-2 bg-slate-905 border border-slate-800 text-slate-400 rounded hover:text-white">Cancel</button>
+                            <button type="submit" class="px-4 py-2 bg-blue-600 text-xs font-bold text-white rounded hover:opacity-90">Approve & Disburse</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Pay Marketer Commission Modal -->
+            <div id="pay-marketer-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
+                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
+                    <h3 class="font-bold text-sm mb-2 text-white font-sans">Disburse Marketer Commission Payout</h3>
+                    <p class="text-slate-400 mb-4 font-sans" id="pay-marketer-desc"></p>
+                    
+                    <form onsubmit="handlePayMarketer(event)" class="space-y-4">
+                        <input type="hidden" id="pay-marketer-id" />
+                        <div>
+                            <label class="text-slate-400 block mb-1 font-sans">Select Disbursing Wallet Account</label>
+                            <select id="pay-marketer-wallet-id" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
+                                <option value="">&mdash; Select Wallet &mdash;</option>
+                                <?php foreach ($wallets as $w): ?>
+                                    <option value="<?= $w['id'] ?>"><?= htmlspecialchars($w['name']) ?> (Rs. <?= number_format($w['balance'], 2) ?>)</option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="flex gap-2 justify-end pt-2">
+                            <button type="button" onclick="closePayMarketerModal()" class="px-4 py-2 bg-slate-905 border border-slate-800 text-slate-400 rounded hover:text-white">Cancel</button>
+                            <button type="submit" class="px-4 py-2 bg-blue-600 text-xs font-bold text-white rounded hover:opacity-90">Approve & Disburse</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Wallets & Accounts -->
+        <div id="tab-content-wallets" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="mb-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+                <div>
+                    <h2 class="text-xl md:text-2xl font-extrabold text-white">Wallets & Bank Accounts Desk</h2>
+                    <p class="text-slate-400 text-xs mt-1">Manage institutional banks, cash-registers, and online wallets. Handle balance shifts between repositories.</p>
+                </div>
+                <button onclick="openAddWalletModal()" class="px-4 py-2 bg-emerald-600 text-slate-950 font-bold hover:opacity-90 rounded text-xs uppercase tracking-wider flex items-center gap-2">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>Register Account</span>
+                </button>
+            </div>
+
+            <!-- Wallets Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <?php foreach ($wallets as $w): ?>
+                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex flex-col justify-between h-40 glass-panel relative">
+                        <button onclick="handleDeleteWallet('<?= $w['id'] ?>', '<?= htmlspecialchars($w['name']) ?>')" class="absolute top-4 right-4 text-slate-600 hover:text-rose-400 transition" title="Close/Delete Account">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                        <div>
+                            <span class="text-[10px] text-slate-500 font-mono tracking-widest block">WALLET / BANK REPOSITORY</span>
+                            <h4 class="font-bold text-slate-200 mt-1"><?= htmlspecialchars($w['name']) ?></h4>
+                        </div>
+                        <div>
+                            <span class="text-[9px] text-slate-500 block font-mono">REPRESENTATIVE BALANCE</span>
+                            <span class="text-xl font-bold font-mono text-emerald-450">Rs. <?= number_format($w['balance'], 2) ?></span>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+                <?php if (empty($wallets)): ?>
+                    <div class="col-span-3 p-8 bg-slate-950 border border-slate-800 text-center text-slate-500">No active bank accounts seeded. Create one.</div>
+                <?php endif; ?>
+            </div>
+
+            <!-- Add Wallet Modal -->
+            <div id="add-wallet-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
+                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
+                    <h3 class="font-bold text-sm mb-4 text-white">Register Wallet/Bank Account</h3>
+                    
+                    <form onsubmit="handleAddWallet(event)" class="space-y-4">
+                        <div>
+                            <label class="text-slate-400 block mb-1">Account/Bank Name</label>
+                            <input type="text" id="new-wallet-name" placeholder="e.g. PayPal Core, HNB Primary" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Opening/Starting Cash Balance (Rs.)</label>
+                            <input type="number" step="0.01" id="new-wallet-balance" placeholder="e.g. 50000" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div class="flex gap-2 justify-end pt-2">
+                            <button type="button" onclick="closeAddWalletModal()" class="px-4 py-2 bg-slate-905 border border-slate-800 text-slate-400 rounded hover:text-white">Cancel</button>
+                            <button type="submit" class="px-4 py-2 bg-[#10b981] text-xs font-bold text-slate-950 rounded hover:opacity-90">Create Account</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Record Expense Modal -->
+            <div id="expense-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
+                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
+                    <h3 class="font-bold text-sm mb-4 text-white">Record Academy Expense</h3>
+                    
+                    <form onsubmit="handleRecordExpense(event)" class="space-y-4">
+                        <div>
+                            <label class="text-slate-400 block mb-1">Select Debit Source Wallet</label>
+                            <select id="expense-wallet-id" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
+                                <option value="">&mdash; Debit Account &mdash;</option>
+                                <?php foreach ($wallets as $w): ?>
+                                    <option value="<?= $w['id'] ?>"><?= htmlspecialchars($w['name']) ?> (Rs. <?= number_format($w['balance'], 2) ?>)</option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Expense Category</label>
+                            <select id="expense-category" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
+                                <option value="Marketing">Marketing / Ads</option>
+                                <option value="Operations">Operations / Software</option>
+                                <option value="Salaries">Staff / Admin Withdrawals</option>
+                                <option value="Rent & Utilities">Rent & Utility Bills</option>
+                                <option value="Course Development">Course Creation & Material</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Amount (Rs.)</label>
+                            <input type="number" step="0.01" id="expense-amount" placeholder="e.g. 15000" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Description</label>
+                            <input type="text" id="expense-desc" placeholder="e.g. Facebook Ads campaign boost" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div class="flex gap-2 justify-end pt-2">
+                            <button type="button" onclick="closeRecordExpenseModal()" class="px-4 py-2 bg-slate-905 border border-slate-800 text-slate-400 rounded hover:text-white">Cancel</button>
+                            <button type="submit" class="px-4 py-2 bg-rose-600 text-xs font-bold text-white rounded hover:opacity-90">Debit & Log</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Transfer Modal -->
+            <div id="transfer-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
+                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
+                    <h3 class="font-bold text-sm mb-4 text-white">Transfer Cash Between Accounts</h3>
+                    
+                    <form onsubmit="handleTransfer(event)" class="space-y-4">
+                        <div>
+                            <label class="text-slate-400 block mb-1">Debit From Wallet</label>
+                            <select id="transfer-from-id" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
+                                <option value="">&mdash; Debit Wallet &mdash;</option>
+                                <?php foreach ($wallets as $w): ?>
+                                    <option value="<?= $w['id'] ?>"><?= htmlspecialchars($w['name']) ?> (Rs. <?= number_format($w['balance'], 2) ?>)</option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Credit Into Wallet</label>
+                            <select id="transfer-to-id" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
+                                <option value="">&mdash; Credit Wallet &mdash;</option>
+                                <?php foreach ($wallets as $w): ?>
+                                    <option value="<?= $w['id'] ?>"><?= htmlspecialchars($w['name']) ?> (Rs. <?= number_format($w['balance'], 2) ?>)</option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Shift Amount (Rs.)</label>
+                            <input type="number" step="0.01" id="transfer-amount" placeholder="e.g. 25000" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div class="flex gap-2 justify-end pt-2">
+                            <button type="button" onclick="closeTransferModal()" class="px-4 py-2 bg-slate-905 border border-slate-800 text-slate-400 rounded hover:text-white">Cancel</button>
+                            <button type="submit" class="px-4 py-2 bg-blue-600 text-xs font-bold text-white rounded hover:opacity-90">Complete Shift</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Profit & Loss Reports -->
+        <div id="tab-content-reports" class="tab-pane hidden p-4 md:p-8 max-w-3xl mx-auto w-full space-y-6">
+            <div class="mb-4 flex justify-between items-center print:hidden">
+                <div>
+                    <h2 class="text-xl md:text-2xl font-extrabold text-white">Profit & Loss (P&L) Reports</h2>
+                    <p class="text-slate-400 text-xs mt-1">Institutional finance audits summaries. Download CSV spreadsheet files or trigger local device layout printing.</p>
+                </div>
+                <button onclick="window.print()" class="px-4 py-2 bg-blue-650 hover:opacity-90 rounded border border-blue-500/25 text-xs text-blue-300 font-mono flex items-center gap-2">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>Print P&L Report</span>
+                </button>
+            </div>
+
+            <!-- Report sheet wrapper -->
+            <div class="bg-slate-950 p-8 rounded-xl border border-slate-800 print:border-none print:bg-transparent text-xs font-sans space-y-8" id="pnl-report-sheet">
+                <div class="text-center pb-6 border-b border-slate-800">
+                    <h1 class="text-lg font-bold text-white uppercase tracking-wider">Brillix Academy ERP Audit Statement</h1>
+                    <p class="text-[10px] text-slate-400 font-mono mt-1">Academic Year: 2026 &bull; Run Date: <?= date('Y-m-d H:i:s') ?></p>
+                </div>
+
+                <div class="space-y-4">
+                    <h3 class="font-bold text-[10px] text-slate-500 font-mono uppercase tracking-widest border-b border-slate-850 pb-1.5">1. Revenues & Inflow Receipts</h3>
+                    <div class="flex justify-between items-center text-slate-200">
+                        <span>Course Registrations & Subscriptions sales</span>
+                        <span class="font-mono text-emerald-450">Rs. <?= number_format($totalIncome, 2) ?></span>
+                    </div>
+                    <div class="flex justify-between items-center border-t border-slate-850 pt-2 text-white font-bold text-sm">
+                        <span>TOTAL INCOME</span>
+                        <span class="font-mono text-emerald-400">Rs. <?= number_format($totalIncome, 2) ?></span>
+                    </div>
+                </div>
+
+                <div class="space-y-4 pt-4">
+                    <h3 class="font-bold text-[10px] text-slate-500 font-mono uppercase tracking-widest border-b border-slate-850 pb-1.5">2. Debits & Operating Expenses</h3>
+                    <?php
+                    $catExpenses = [
+                        "Marketing" => 0.00,
+                        "Operations" => 0.00,
+                        "Salaries" => 0.00,
+                        "Rent & Utilities" => 0.00,
+                        "Course Development" => 0.00
+                    ];
+                    foreach ($expenses as $exp) {
+                        $cat = $exp['category'];
+                        if (isset($catExpenses[$cat])) {
+                            $catExpenses[$cat] += (float)$exp['amount'];
+                        }
+                    }
+                    // Add settled lecturer payouts to Salaries category
+                    foreach ($salaries as $sal) {
+                        if ($sal['status'] === 'Paid') {
+                            $catExpenses['Salaries'] += (float)$sal['amount'];
+                        }
+                    }
+
+                    foreach ($catExpenses as $cName => $cSum):
+                    ?>
+                        <div class="flex justify-between items-center text-slate-300">
+                            <span><?= htmlspecialchars($cName) ?></span>
+                            <span class="font-mono">Rs. <?= number_format($cSum, 2) ?></span>
+                        </div>
+                    <?php endforeach; ?>
+                    <div class="flex justify-between items-center border-t border-slate-850 pt-2 text-white font-bold text-sm">
+                        <span>TOTAL EXPENDITURE</span>
+                        <span class="font-mono text-rose-400">Rs. <?= number_format($totalExpense, 2) ?></span>
+                    </div>
+                </div>
+
+                <div class="pt-6 border-t border-slate-800">
+                    <div class="p-4 bg-slate-900 rounded border border-slate-800/80 flex justify-between items-center text-white font-bold text-base">
+                        <span>NET RETAINED PROFIT</span>
+                        <span class="font-mono <?= $netProfit >= 0 ? 'text-blue-400' : 'text-rose-500' ?>">Rs. <?= number_format($netProfit, 2) ?></span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -153,8 +844,8 @@ if (empty($chartLabels)) {
         <!-- Tab: Slips Audit -->
         <div id="tab-content-slips" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
-                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Bank Slips Verification Desk</h1>
-                <p class="text-slate-400 text-sm mt-1">Audit manual receipts. Approving bank slips activates student enrollment logs instantly.</p>
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Bank Slips Verification Desk</h1>
+                <p class="text-slate-400 text-sm mt-1">Audit manual receipts. Approving bank slips activates student enrollment logs and shifts assets into target accounts instantly.</p>
             </div>
 
             <!-- Slips Log Table -->
@@ -184,7 +875,7 @@ if (empty($chartLabels)) {
                                     </td>
                                     <td class="py-3"><?= htmlspecialchars($p['courseTitle']) ?></td>
                                     <td class="py-3 font-mono"><?= htmlspecialchars($p['bankName']) ?> &bull; <?= htmlspecialchars($p['paymentMethod']) ?></td>
-                                    <td class="py-3 font-mono font-bold text-emerald-400">Rs. <?= number_format($p['amount']) ?></td>
+                                    <td class="py-3 font-mono font-bold text-emerald-450">Rs. <?= number_format($p['amount']) ?></td>
                                     <td class="py-3 text-right">
                                         <button 
                                             onclick="openSlipVerification(<?= htmlspecialchars(json_encode($p)) ?>)"
@@ -203,7 +894,7 @@ if (empty($chartLabels)) {
                 </div>
             </div>
 
-            <!-- Verification Drawer modal -->
+            <!-- Verification Modal -->
             <div id="verify-slip-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
                 <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-lg glass-panel flex flex-col max-h-[85vh]">
                     <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 shrink-0">
@@ -219,7 +910,7 @@ if (empty($chartLabels)) {
                             </div>
                             <div>
                                 <span class="text-slate-500 block font-mono text-[9px]">PAYMENT VALUE</span>
-                                <span id="audit-amount" class="font-bold text-emerald-400"></span>
+                                <span id="audit-amount" class="font-bold text-emerald-450"></span>
                             </div>
                             <div class="col-span-2">
                                 <span class="text-slate-500 block font-mono text-[9px]">TARGET COURSE</span>
@@ -231,32 +922,43 @@ if (empty($chartLabels)) {
                         <div>
                             <span class="text-slate-500 block font-mono text-[9px] mb-1">RECEIPT FILE SLIP</span>
                             <div class="p-2 bg-slate-900 rounded border border-slate-800 text-center">
-                                <p id="audit-slip-text" class="text-blue-400 underline font-mono cursor-pointer mb-2"></p>
+                                <a id="audit-slip-link" href="#" target="_blank" class="text-blue-400 underline font-mono cursor-pointer mb-2 block text-center">View Full Size Uploaded Image</a>
                                 <div class="bg-black/50 aspect-video rounded overflow-hidden flex items-center justify-center border border-slate-850">
-                                    <i data-lucide="image" class="w-10 h-10 text-slate-600 animate-pulse"></i>
+                                    <img id="audit-slip-preview" class="max-h-full max-w-full object-contain" />
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Transaction ID Form -->
+                        <!-- Verification Form -->
                         <form onsubmit="handleApprovePayment(event)" class="space-y-4 pt-3 border-t border-slate-800">
                             <input type="hidden" id="audit-pay-id" />
-                            <div>
-                                <label class="text-slate-400 block mb-1">Official Bank Transaction Reference ID</label>
-                                <input 
-                                    type="text" 
-                                    id="audit-txn-id" 
-                                    placeholder="e.g. TXN998299401" 
-                                    class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" 
-                                    required 
-                                />
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="text-slate-400 block mb-1">Settle to Wallet/Account</label>
+                                    <select id="audit-wallet-id" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white" required>
+                                        <option value="">-- Select Wallet --</option>
+                                        <?php foreach ($wallets as $w): ?>
+                                            <option value="<?= $w['id'] ?>"><?= htmlspecialchars($w['name']) ?> (Rs. <?= number_format($w['balance'], 2) ?>)</option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-slate-400 block mb-1">Bank Transaction Reference ID</label>
+                                    <input 
+                                        type="text" 
+                                        id="audit-txn-id" 
+                                        placeholder="e.g. TXN998299401" 
+                                        class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 text-white" 
+                                        required 
+                                    />
+                                </div>
                             </div>
 
                             <div class="flex gap-2 justify-end">
                                 <button 
                                     type="button" 
                                     onclick="handleRejectPayment()" 
-                                    class="px-4 py-2 bg-rose-600/10 border border-rose-500/20 text-rose-400 rounded hover:bg-rose-600 hover:text-white"
+                                    class="px-4 py-2 bg-rose-600/10 border border-rose-500/20 text-rose-450 rounded hover:bg-rose-650 hover:text-white"
                                 >
                                     Reject Slip
                                 </button>
@@ -273,89 +975,6 @@ if (empty($chartLabels)) {
             </div>
         </div>
 
-        <!-- Tab: Payouts/Commissions -->
-        <div id="tab-content-commissions" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
-            <div class="mb-6">
-                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Affiliate Payouts & Commission Claims</h1>
-                <p class="text-slate-400 text-sm mt-1">Audit marketer payout claims and verify settlement payments.</p>
-            </div>
-
-            <!-- Payout request ledger -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <!-- Payout claims processing -->
-                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
-                    <h3 class="font-bold text-sm mb-4 text-white">Pending Payouts Claims</h3>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-xs text-left">
-                            <thead>
-                                <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
-                                    <th class="py-2.5">Marketer</th>
-                                    <th class="py-2.5">Value</th>
-                                    <th class="py-2.5">Bank Information Details</th>
-                                    <th class="py-2.5 text-right">Audit</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-800">
-                                <?php 
-                                $pendingWithdrawals = array_filter($withdrawals, function($w) { return $w['status'] === 'Pending'; });
-                                foreach ($pendingWithdrawals as $w): ?>
-                                    <tr class="hover:bg-slate-900/50 transition">
-                                        <td class="py-3">
-                                            <span class="font-bold text-slate-200 block"><?= htmlspecialchars($w['userName']) ?></span>
-                                            <span class="text-[10px] text-slate-500 block"><?= htmlspecialchars($w['userEmail']) ?></span>
-                                        </td>
-                                        <td class="py-3 font-mono font-bold text-emerald-400">Rs. <?= number_format($w['amount']) ?></td>
-                                        <td class="py-3">
-                                            <span class="font-bold text-slate-300 block"><?= htmlspecialchars($w['bankName']) ?></span>
-                                            <span class="text-[10px] text-slate-500 font-mono block">AcNo: <?= htmlspecialchars($w['accountNumber']) ?> &bull; Holder: <?= htmlspecialchars($w['accountHolder']) ?></span>
-                                        </td>
-                                        <td class="py-3 text-right">
-                                            <div class="flex gap-2 justify-end">
-                                                <button 
-                                                    onclick="handleRejectWithdrawal('<?= $w['id'] ?>')"
-                                                    class="px-2.5 py-1 bg-rose-500/10 text-rose-400 border border-rose-500/20 rounded hover:bg-rose-500 hover:text-white"
-                                                >
-                                                    Deny
-                                                </button>
-                                                <button 
-                                                    onclick="handleApproveWithdrawal('<?= $w['id'] ?>')"
-                                                    class="px-2.5 py-1 bg-emerald-600 text-slate-950 font-bold rounded hover:opacity-90"
-                                                >
-                                                    Settle
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                                <?php if (empty($pendingWithdrawals)): ?>
-                                    <tr><td colspan="4" class="py-4 text-center text-slate-500">All marketer cashout claims are settled.</td></tr>
-                                <?php endif; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Commissions listing -->
-                <div class="lg:col-span-1 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel">
-                    <h3 class="font-bold text-sm mb-4 text-white">Matured Commissions Ledger</h3>
-                    <div class="space-y-3 overflow-y-auto max-h-96">
-                        <?php foreach ($commissions as $c): ?>
-                            <div class="p-3 bg-slate-900 rounded border border-slate-800 text-xs flex justify-between items-center">
-                                <div>
-                                    <span class="font-bold text-slate-200 block"><?= htmlspecialchars($c['userName']) ?> (<?= htmlspecialchars($c['userRole']) ?>)</span>
-                                    <span class="text-[10px] text-slate-500 font-mono block">Accrued <?= substr($c['createdAt'], 0, 10) ?></span>
-                                </div>
-                                <div class="text-right">
-                                    <span class="block font-bold text-emerald-400 font-mono">Rs. <?= number_format($c['amount']) ?></span>
-                                    <span class="text-[9px] uppercase font-mono text-slate-500"><?= $c['status'] ?></span>
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-            </div>
-        </div>
-
     </div>
 </div>
 
@@ -367,7 +986,7 @@ if (empty($chartLabels)) {
     function switchTab(tabId) {
         tabPanes.forEach(p => p.classList.add('hidden'));
         tabBtns.forEach(b => {
-            b.classList.remove('bg-blue-600', 'text-white');
+            b.classList.remove('bg-emerald-600', 'text-slate-950', 'font-black');
             b.classList.add('text-slate-400');
         });
 
@@ -379,41 +998,46 @@ if (empty($chartLabels)) {
         const activeBtn = document.getElementById('tab-btn-' + tabId);
         if (activeBtn) {
             activeBtn.classList.remove('text-slate-400');
-            activeBtn.classList.add('bg-blue-600', 'text-white');
+            activeBtn.classList.add('bg-emerald-600', 'text-slate-950', 'font-black');
         }
     }
 
     // Default tab
-    const defaultTab = "<?= $allowedFeatures[0] ?>";
-    switchTab(defaultTab);
+    switchTab('dashboard');
 
-    // Chart.js Monthly Cash Flow Render
-    const labels = <?= json_encode($chartLabels) ?>;
-    const values = <?= json_encode($chartValues) ?>;
-    
-    const ctx = document.getElementById('revenueChart');
+    // Chart.js cash flows render
+    const chartLabels = <?= json_encode($chartLabels) ?>;
+    const chartIncome = <?= json_encode($chartIncome) ?>;
+    const chartExpense = <?= json_encode($chartExpense) ?>;
+
+    const ctx = document.getElementById('cashFlowChart');
     if (ctx) {
         new Chart(ctx, {
-            type: 'line',
+            type: 'bar',
             data: {
-                labels: labels,
-                datasets: [{
-                    label: 'Certified Monthly Cash Flow (LKR)',
-                    data: values,
-                    borderColor: 'rgb(59, 130, 246)',
-                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                    borderWidth: 2,
-                    fill: true,
-                    tension: 0.3
-                }]
+                labels: chartLabels,
+                datasets: [
+                    {
+                        label: 'Revenue / Inflows (LKR)',
+                        data: chartIncome,
+                        backgroundColor: 'rgba(16, 185, 129, 0.65)',
+                        borderColor: 'rgb(16, 185, 129)',
+                        borderWidth: 1.5
+                    },
+                    {
+                        label: 'Debited Payouts / Outflows (LKR)',
+                        data: chartExpense,
+                        backgroundColor: 'rgba(239, 68, 68, 0.65)',
+                        borderColor: 'rgb(239, 68, 68)',
+                        borderWidth: 1.5
+                    }
+                ]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: {
-                        labels: { color: '#94a3b8' }
-                    }
+                    legend: { labels: { color: '#94a3b8' } }
                 },
                 scales: {
                     x: {
@@ -429,15 +1053,309 @@ if (empty($chartLabels)) {
         });
     }
 
-    // Slips audits
+    // Transactions filter & search
+    const allTransactions = <?= json_encode(array_values($transactions)) ?>;
+    let currentFilter = 'All';
+    let currentSearch = '';
+
+    function renderTransactions() {
+        const tbody = document.getElementById('txn-table-body');
+        tbody.innerHTML = '';
+
+        const filtered = allTransactions.filter(t => {
+            const matchesFilter = (currentFilter === 'All' || t.type === currentFilter);
+            const matchesSearch = !currentSearch || 
+                t.description.toLowerCase().includes(currentSearch.toLowerCase()) || 
+                (t.referenceId && t.referenceId.toLowerCase().includes(currentSearch.toLowerCase())) ||
+                t.id.toLowerCase().includes(currentSearch.toLowerCase());
+            return matchesFilter && matchesSearch;
+        });
+
+        filtered.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+        filtered.forEach(t => {
+            let typeColor = 'text-slate-300';
+            if (t.type === 'Income') typeColor = 'text-emerald-400 font-bold';
+            else if (t.type === 'Expense') typeColor = 'text-rose-400';
+            else if (t.type === 'Salary') typeColor = 'text-amber-500';
+            else if (t.type === 'Transfer') typeColor = 'text-blue-400';
+
+            const walletName = getWalletNameById(t.walletId);
+            const dateStr = t.createdAt.substring(0, 10) + ' ' + t.createdAt.substring(11, 16);
+
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-900/50 transition';
+            tr.innerHTML = `
+                <td class="py-3 font-mono">${escapeHtml(dateStr)}</td>
+                <td class="py-3 font-mono text-[10px] text-slate-500">${escapeHtml(t.id)}</td>
+                <td class="py-3"><span class="${typeColor}">${escapeHtml(t.type)}</span></td>
+                <td class="py-3 text-slate-300">${escapeHtml(walletName)}</td>
+                <td class="py-3 text-slate-400">${escapeHtml(t.description)}</td>
+                <td class="py-3 font-mono text-slate-500">${escapeHtml(t.referenceId || '-')}</td>
+                <td class="py-3 text-right font-mono font-bold text-slate-200">Rs. ${Number(t.amount).toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-500">No transaction logs detected matching query filters.</td></tr>`;
+        }
+    }
+
+    const walletsList = <?= json_encode(array_values($wallets)) ?>;
+    function getWalletNameById(wid) {
+        const found = walletsList.find(w => w.id === wid);
+        return found ? found.name : wid;
+    }
+
+    function filterTxns(type) {
+        currentFilter = type;
+        document.querySelectorAll('.txn-filter-btn').forEach(btn => {
+            btn.classList.remove('bg-blue-600', 'text-white', 'font-bold');
+            btn.classList.add('bg-slate-900', 'border-slate-800', 'text-slate-400');
+        });
+        const active = document.getElementById('filter-btn-' + type);
+        if (active) {
+            active.classList.remove('bg-slate-900', 'border-slate-800', 'text-slate-400');
+            active.classList.add('bg-blue-600', 'text-white', 'font-bold');
+        }
+        renderTransactions();
+    }
+
+    function searchTransactions(val) {
+        currentSearch = val;
+        renderTransactions();
+    }
+
+    // Initialize ledger
+    renderTransactions();
+
+    // Wallets & Add Modal
+    function openAddWalletModal() {
+        document.getElementById('add-wallet-modal').classList.remove('hidden');
+    }
+    function closeAddWalletModal() {
+        document.getElementById('add-wallet-modal').classList.add('hidden');
+    }
+    function handleAddWallet(e) {
+        e.preventDefault();
+        const name = document.getElementById('new-wallet-name').value;
+        const balance = document.getElementById('new-wallet-balance').value;
+
+        fetch('api.php?action=wallets', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, balance })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                alert('Account wallet registered successfully.');
+                window.location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        });
+    }
+
+    function handleDeleteWallet(id, name) {
+        if (!confirm('Are you sure you want to permanently disable/delete account: ' + name + '?')) return;
+        fetch('api.php?action=wallets&id=' + id, {
+            method: 'DELETE'
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                window.location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        });
+    }
+
+    // Expense Modal
+    function openRecordExpenseModal() {
+        document.getElementById('expense-modal').classList.remove('hidden');
+    }
+    function closeRecordExpenseModal() {
+        document.getElementById('expense-modal').classList.add('hidden');
+    }
+    function handleRecordExpense(e) {
+        e.preventDefault();
+        const walletId = document.getElementById('expense-wallet-id').value;
+        const category = document.getElementById('expense-category').value;
+        const amount = document.getElementById('expense-amount').value;
+        const description = document.getElementById('expense-desc').value;
+
+        fetch('api.php?action=expenses', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ walletId, category, amount, description })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                alert('Expense logged and balance debited successfully.');
+                window.location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        });
+    }
+
+    // Transfer Modal
+    function openTransferModal() {
+        document.getElementById('transfer-modal').classList.remove('hidden');
+    }
+    function closeTransferModal() {
+        document.getElementById('transfer-modal').classList.add('hidden');
+    }
+    function handleTransfer(e) {
+        e.preventDefault();
+        const fromWalletId = document.getElementById('transfer-from-id').value;
+        const toWalletId = document.getElementById('transfer-to-id').value;
+        const amount = document.getElementById('transfer-amount').value;
+
+        fetch('api.php?action=transfers', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fromWalletId, toWalletId, amount })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                alert('Funds shifted and balances updated.');
+                window.location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        });
+    }
+
+    // Pay Lecturer Modal
+    const salariesList = <?= json_encode(array_values($salaries)) ?>;
+    function openPayLecturerModal(lecturerId, name, totalAmount) {
+        document.getElementById('pay-salary-modal').classList.remove('hidden');
+        document.getElementById('pay-lecturer-id').value = lecturerId;
+        document.getElementById('pay-lecturer-desc').innerText = `Settle total pending commission due for ${name}: Rs. ${Number(totalAmount).toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+    }
+
+    function closePayLecturerModal() {
+        document.getElementById('pay-salary-modal').classList.add('hidden');
+    }
+
+    function handlePayLecturer(e) {
+        e.preventDefault();
+        const lecturerId = document.getElementById('pay-lecturer-id').value;
+        const walletId = document.getElementById('pay-wallet-id').value;
+
+        // Collect all pending salary items for this lecturer
+        const pendingItems = salariesList.filter(s => s.lecturerId === lecturerId && s.status === 'Pending');
+
+        // Settle one-by-one sequentially
+        let settledCount = 0;
+        let hasError = false;
+
+        const payPromises = pendingItems.map(item => {
+            return fetch('api.php?action=salaries&id=' + item.id, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ walletId })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    settledCount++;
+                } else {
+                    hasError = true;
+                }
+            });
+        });
+
+        Promise.all(payPromises).then(() => {
+            if (hasError) {
+                alert(`Settled ${settledCount} commissions, but some encountered error limits.`);
+            } else {
+                alert('All pending lecturer commissions paid out.');
+            }
+            window.location.reload();
+        });
+    }
+
+    // Pay Marketer Payout Modal
+    const marketerPayoutsList = <?= json_encode(array_values($marketerPayouts)) ?>;
+    function openPayMarketerModal(marketerId, name, totalAmount) {
+        document.getElementById('pay-marketer-modal').classList.remove('hidden');
+        document.getElementById('pay-marketer-id').value = marketerId;
+        document.getElementById('pay-marketer-desc').innerText = `Settle total pending commission due for ${name}: Rs. ${Number(totalAmount).toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+    }
+
+    function closePayMarketerModal() {
+        document.getElementById('pay-marketer-modal').classList.add('hidden');
+    }
+
+    function handlePayMarketer(e) {
+        e.preventDefault();
+        const marketerId = document.getElementById('pay-marketer-id').value;
+        const walletId = document.getElementById('pay-marketer-wallet-id').value;
+
+        // Collect all pending marketer payouts for this marketer
+        const pendingItems = marketerPayoutsList.filter(p => p.marketerId === marketerId && p.status === 'Pending');
+
+        // Settle one-by-one sequentially
+        let settledCount = 0;
+        let hasError = false;
+
+        const payPromises = pendingItems.map(item => {
+            return fetch('api.php?action=marketer-payouts&id=' + item.id, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ walletId })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    settledCount++;
+                } else {
+                    hasError = true;
+                }
+            });
+        });
+
+        Promise.all(payPromises).then(() => {
+            if (hasError) {
+                alert(`Settled ${settledCount} marketer payouts, but some encountered error limits.`);
+            } else {
+                alert('All pending marketer commissions paid out.');
+            }
+            window.location.reload();
+        });
+    }
+
+    // Bank Slips verification
     function openSlipVerification(payment) {
         document.getElementById('verify-slip-modal').classList.remove('hidden');
         document.getElementById('audit-pay-id').value = payment.id;
         document.getElementById('audit-student-name').innerText = payment.studentName;
-        document.getElementById('audit-amount').innerText = "Rs. " + Number(payment.amount).toLocaleString();
+        document.getElementById('audit-amount').innerText = "Rs. " + Number(payment.amount).toLocaleString(undefined, {minimumFractionDigits: 2});
         document.getElementById('audit-course').innerText = payment.courseTitle;
-        document.getElementById('audit-slip-text').innerText = payment.slipUrl;
+        document.getElementById('audit-wallet-id').value = "";
         document.getElementById('audit-txn-id').value = "";
+
+        const previewImg = document.getElementById('audit-slip-preview');
+        const linkBtn = document.getElementById('audit-slip-link');
+        
+        if (payment.slipUrl) {
+            previewImg.src = payment.slipUrl;
+            previewImg.classList.remove('hidden');
+            linkBtn.href = payment.slipUrl;
+            linkBtn.classList.remove('hidden');
+        } else {
+            previewImg.src = "";
+            previewImg.classList.add('hidden');
+            linkBtn.href = "#";
+            linkBtn.classList.add('hidden');
+        }
     }
 
     function closeSlipVerification() {
@@ -448,15 +1366,16 @@ if (empty($chartLabels)) {
         e.preventDefault();
         const payId = document.getElementById('audit-pay-id').value;
         const transId = document.getElementById('audit-txn-id').value;
+        const walletId = document.getElementById('audit-wallet-id').value;
 
         fetch('api.php?action=payments&id=' + payId, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: 'Approved', transId })
+            body: JSON.stringify({ status: 'Approved', transId, walletId })
         })
         .then(res => res.json())
         .then(data => {
-            alert('Payment slip successfully audited and student enrollment activated.');
+            alert('Payment slip successfully audited, assets allocated, and student active.');
             window.location.reload();
         });
     }
@@ -477,34 +1396,13 @@ if (empty($chartLabels)) {
         });
     }
 
-    // Marketer claims payouts
-    function handleApproveWithdrawal(id) {
-        if (!confirm("Approve and settle this payout cash request?")) return;
-
-        fetch('api.php?action=withdrawals&id=' + id, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: 'Approved' })
-        })
-        .then(res => res.json())
-        .then(data => {
-            alert('Payout settled successfully!');
-            window.location.reload();
-        });
-    }
-
-    function handleRejectWithdrawal(id) {
-        if (!confirm("Deny this marketer payout claim?")) return;
-
-        fetch('api.php?action=withdrawals&id=' + id, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: 'Rejected' })
-        })
-        .then(res => res.json())
-        .then(data => {
-            alert('Payout claim rejected.');
-            window.location.reload();
-        });
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.toString()
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
     }
 </script>

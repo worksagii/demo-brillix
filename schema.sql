@@ -12,13 +12,14 @@ DROP TABLE IF EXISTS `users`;
 CREATE TABLE `users` (
   `id` VARCHAR(100) NOT NULL PRIMARY KEY,
   `email` VARCHAR(150) NOT NULL,
+  `username` VARCHAR(100) DEFAULT NULL,
   `fullName` VARCHAR(150) NOT NULL,
   `role` VARCHAR(50) NOT NULL,
   `status` VARCHAR(50) NOT NULL DEFAULT 'Active',
   `phone` VARCHAR(50) DEFAULT NULL,
   `country` VARCHAR(100) DEFAULT NULL,
-  `referralCode` VARCHAR(50) DEFAULT NULL,
-  `referredById` VARCHAR(100) DEFAULT NULL,
+  `registeredById` VARCHAR(100) DEFAULT NULL,
+  `registeredByName` VARCHAR(150) DEFAULT NULL,
   `createdAt` VARCHAR(50) NOT NULL,
   `avatarUrl` VARCHAR(255) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -102,50 +103,7 @@ CREATE TABLE `payments` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
--- Table: referrals
-DROP TABLE IF EXISTS `referrals`;
-CREATE TABLE `referrals` (
-  `id` VARCHAR(100) NOT NULL PRIMARY KEY,
-  `referrerId` VARCHAR(100) NOT NULL,
-  `referrerName` VARCHAR(150) NOT NULL,
-  `refereeId` VARCHAR(100) NOT NULL,
-  `refereeName` VARCHAR(150) NOT NULL,
-  `referredAt` VARCHAR(50) NOT NULL,
-  `status` VARCHAR(50) NOT NULL DEFAULT 'Pending',
-  `orderValue` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-  `commissionEarned` DECIMAL(10,2) NOT NULL DEFAULT 0.00
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-
--- Table: commissions
-DROP TABLE IF EXISTS `commissions`;
-CREATE TABLE `commissions` (
-  `id` VARCHAR(100) NOT NULL PRIMARY KEY,
-  `referralId` VARCHAR(100) NOT NULL,
-  `userId` VARCHAR(100) NOT NULL,
-  `userName` VARCHAR(150) NOT NULL,
-  `userRole` VARCHAR(50) NOT NULL,
-  `amount` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-  `status` VARCHAR(50) NOT NULL DEFAULT 'Pending',
-  `createdAt` VARCHAR(50) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-
--- Table: withdrawals
-DROP TABLE IF EXISTS `withdrawals`;
-CREATE TABLE `withdrawals` (
-  `id` VARCHAR(100) NOT NULL PRIMARY KEY,
-  `userId` VARCHAR(100) NOT NULL,
-  `userName` VARCHAR(150) NOT NULL,
-  `userEmail` VARCHAR(150) NOT NULL,
-  `amount` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-  `bankName` VARCHAR(100) NOT NULL,
-  `accountNumber` VARCHAR(100) NOT NULL,
-  `accountHolder` VARCHAR(150) NOT NULL,
-  `status` VARCHAR(50) NOT NULL DEFAULT 'Pending',
-  `requestedAt` VARCHAR(50) NOT NULL,
-  `processedAt` VARCHAR(50) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 -- Table: attendance
@@ -162,6 +120,56 @@ CREATE TABLE `attendance` (
   `joinTime` VARCHAR(50) DEFAULT NULL,
   `durationMins` INT DEFAULT NULL,
   `method` VARCHAR(50) NOT NULL DEFAULT 'Manual'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table: wallets
+DROP TABLE IF EXISTS `wallets`;
+CREATE TABLE `wallets` (
+  `id` VARCHAR(100) NOT NULL PRIMARY KEY,
+  `name` VARCHAR(150) NOT NULL,
+  `balance` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+  `createdAt` VARCHAR(50) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table: salaries
+DROP TABLE IF EXISTS `salaries`;
+CREATE TABLE `salaries` (
+  `id` VARCHAR(100) NOT NULL PRIMARY KEY,
+  `lecturerId` VARCHAR(100) NOT NULL,
+  `lecturerName` VARCHAR(150) NOT NULL,
+  `courseId` VARCHAR(100) DEFAULT NULL,
+  `courseTitle` VARCHAR(200) DEFAULT NULL,
+  `studentId` VARCHAR(100) DEFAULT NULL,
+  `studentName` VARCHAR(150) DEFAULT NULL,
+  `amount` DECIMAL(12,2) NOT NULL,
+  `status` VARCHAR(50) NOT NULL,
+  `createdAt` VARCHAR(50) NOT NULL,
+  `paidAt` VARCHAR(50) DEFAULT NULL,
+  `walletId` VARCHAR(100) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table: expenses
+DROP TABLE IF EXISTS `expenses`;
+CREATE TABLE `expenses` (
+  `id` VARCHAR(100) NOT NULL PRIMARY KEY,
+  `category` VARCHAR(100) NOT NULL,
+  `amount` DECIMAL(12,2) NOT NULL,
+  `description` VARCHAR(255) DEFAULT NULL,
+  `walletId` VARCHAR(100) NOT NULL,
+  `createdAt` VARCHAR(50) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table: transactions
+DROP TABLE IF EXISTS `transactions`;
+CREATE TABLE `transactions` (
+  `id` VARCHAR(100) NOT NULL PRIMARY KEY,
+  `type` VARCHAR(50) NOT NULL,
+  `amount` DECIMAL(15,2) NOT NULL,
+  `description` VARCHAR(255) DEFAULT NULL,
+  `status` VARCHAR(50) NOT NULL,
+  `walletId` VARCHAR(100) NOT NULL,
+  `createdAt` VARCHAR(50) NOT NULL,
+  `referenceId` VARCHAR(100) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

@@ -31,13 +31,14 @@ function generateMySQLDump($db) {
     $sql .= "CREATE TABLE `users` (\n";
     $sql .= "  `id` VARCHAR(100) NOT NULL PRIMARY KEY,\n";
     $sql .= "  `email` VARCHAR(150) NOT NULL,\n";
+    $sql .= "  `username` VARCHAR(100) DEFAULT NULL,\n";
     $sql .= "  `fullName` VARCHAR(150) NOT NULL,\n";
     $sql .= "  `role` VARCHAR(50) NOT NULL,\n";
     $sql .= "  `status` VARCHAR(50) NOT NULL DEFAULT 'Active',\n";
     $sql .= "  `phone` VARCHAR(50) DEFAULT NULL,\n";
     $sql .= "  `country` VARCHAR(100) DEFAULT NULL,\n";
-    $sql .= "  `referralCode` VARCHAR(50) DEFAULT NULL,\n";
-    $sql .= "  `referredById` VARCHAR(100) DEFAULT NULL,\n";
+    $sql .= "  `registeredById` VARCHAR(100) DEFAULT NULL,\n";
+    $sql .= "  `registeredByName` VARCHAR(150) DEFAULT NULL,\n";
     $sql .= "  `createdAt` VARCHAR(50) NOT NULL,\n";
     $sql .= "  `avatarUrl` VARCHAR(255) DEFAULT NULL\n";
     $sql .= ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n\n";
@@ -45,12 +46,12 @@ function generateMySQLDump($db) {
     if (isset($db['users']) && is_array($db['users'])) {
         foreach ($db['users'] as $u) {
             $sql .= sprintf(
-                "INSERT INTO `users` VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);\n",
-                escapeSqlVal($u['id']), escapeSqlVal($u['email']), escapeSqlVal($u['fullName']),
-                escapeSqlVal($u['role']), escapeSqlVal($u['status']), escapeSqlVal(isset($u['phone']) ? $u['phone'] : null),
-                escapeSqlVal(isset($u['country']) ? $u['country'] : null), escapeSqlVal(isset($u['referralCode']) ? $u['referralCode'] : null),
-                escapeSqlVal(isset($u['referredById']) ? $u['referredById'] : null), escapeSqlVal($u['createdAt']),
-                escapeSqlVal(isset($u['avatarUrl']) ? $u['avatarUrl'] : null)
+                "INSERT INTO `users` VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);\n",
+                escapeSqlVal($u['id']), escapeSqlVal($u['email']), escapeSqlVal(isset($u['username']) ? $u['username'] : null),
+                escapeSqlVal($u['fullName']), escapeSqlVal($u['role']), escapeSqlVal($u['status']),
+                escapeSqlVal(isset($u['phone']) ? $u['phone'] : null), escapeSqlVal(isset($u['country']) ? $u['country'] : null),
+                escapeSqlVal(isset($u['registeredById']) ? $u['registeredById'] : null), escapeSqlVal(isset($u['registeredByName']) ? $u['registeredByName'] : null),
+                escapeSqlVal($u['createdAt']), escapeSqlVal(isset($u['avatarUrl']) ? $u['avatarUrl'] : null)
             );
         }
         $sql .= "\n";
@@ -197,88 +198,7 @@ function generateMySQLDump($db) {
         $sql .= "\n";
     }
 
-    // 7. referrals
-    $sql .= "-- Table: referrals\n";
-    $sql .= "DROP TABLE IF EXISTS `referrals`;\n";
-    $sql .= "CREATE TABLE `referrals` (\n";
-    $sql .= "  `id` VARCHAR(100) NOT NULL PRIMARY KEY,\n";
-    $sql .= "  `referrerId` VARCHAR(100) NOT NULL,\n";
-    $sql .= "  `referrerName` VARCHAR(150) NOT NULL,\n";
-    $sql .= "  `refereeId` VARCHAR(100) NOT NULL,\n";
-    $sql .= "  `refereeName` VARCHAR(150) NOT NULL,\n";
-    $sql .= "  `referredAt` VARCHAR(50) NOT NULL,\n";
-    $sql .= "  `status` VARCHAR(50) NOT NULL DEFAULT 'Pending',\n";
-    $sql .= "  `orderValue` DECIMAL(10,2) NOT NULL DEFAULT 0.00,\n";
-    $sql .= "  `commissionEarned` DECIMAL(10,2) NOT NULL DEFAULT 0.00\n";
-    $sql .= ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n\n";
 
-    if (isset($db['referrals']) && is_array($db['referrals'])) {
-        foreach ($db['referrals'] as $r) {
-            $sql .= sprintf(
-                "INSERT INTO `referrals` VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s);\n",
-                escapeSqlVal($r['id']), escapeSqlVal($r['referrerId']), escapeSqlVal($r['referrerName']),
-                escapeSqlVal($r['refereeId']), escapeSqlVal($r['refereeName']), escapeSqlVal($r['referredAt']),
-                escapeSqlVal($r['status']), escapeSqlVal($r['orderValue']), escapeSqlVal($r['commissionEarned'])
-            );
-        }
-        $sql .= "\n";
-    }
-
-    // 8. commissions
-    $sql .= "-- Table: commissions\n";
-    $sql .= "DROP TABLE IF EXISTS `commissions`;\n";
-    $sql .= "CREATE TABLE `commissions` (\n";
-    $sql .= "  `id` VARCHAR(100) NOT NULL PRIMARY KEY,\n";
-    $sql .= "  `referralId` VARCHAR(100) NOT NULL,\n";
-    $sql .= "  `userId` VARCHAR(100) NOT NULL,\n";
-    $sql .= "  `userName` VARCHAR(150) NOT NULL,\n";
-    $sql .= "  `userRole` VARCHAR(50) NOT NULL,\n";
-    $sql .= "  `amount` DECIMAL(10,2) NOT NULL DEFAULT 0.00,\n";
-    $sql .= "  `status` VARCHAR(50) NOT NULL DEFAULT 'Pending',\n";
-    $sql .= "  `createdAt` VARCHAR(50) NOT NULL\n";
-    $sql .= ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n\n";
-
-    if (isset($db['commissions']) && is_array($db['commissions'])) {
-        foreach ($db['commissions'] as $com) {
-            $sql .= sprintf(
-                "INSERT INTO `commissions` VALUES (%s, %s, %s, %s, %s, %s, %s, %s);\n",
-                escapeSqlVal($com['id']), escapeSqlVal($com['referralId']), escapeSqlVal($com['userId']),
-                escapeSqlVal($com['userName']), escapeSqlVal($com['userRole']), escapeSqlVal($com['amount']),
-                escapeSqlVal($com['status']), escapeSqlVal($com['createdAt'])
-            );
-        }
-        $sql .= "\n";
-    }
-
-    // 9. withdrawals
-    $sql .= "-- Table: withdrawals\n";
-    $sql .= "DROP TABLE IF EXISTS `withdrawals`;\n";
-    $sql .= "CREATE TABLE `withdrawals` (\n";
-    $sql .= "  `id` VARCHAR(100) NOT NULL PRIMARY KEY,\n";
-    $sql .= "  `userId` VARCHAR(100) NOT NULL,\n";
-    $sql .= "  `userName` VARCHAR(150) NOT NULL,\n";
-    $sql .= "  `userEmail` VARCHAR(150) NOT NULL,\n";
-    $sql .= "  `amount` DECIMAL(10,2) NOT NULL DEFAULT 0.00,\n";
-    $sql .= "  `bankName` VARCHAR(100) NOT NULL,\n";
-    $sql .= "  `accountNumber` VARCHAR(100) NOT NULL,\n";
-    $sql .= "  `accountHolder` VARCHAR(150) NOT NULL,\n";
-    $sql .= "  `status` VARCHAR(50) NOT NULL DEFAULT 'Pending',\n";
-    $sql .= "  `requestedAt` VARCHAR(50) NOT NULL,\n";
-    $sql .= "  `processedAt` VARCHAR(50) DEFAULT NULL\n";
-    $sql .= ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n\n";
-
-    if (isset($db['withdrawals']) && is_array($db['withdrawals'])) {
-        foreach ($db['withdrawals'] as $w) {
-            $sql .= sprintf(
-                "INSERT INTO `withdrawals` VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);\n",
-                escapeSqlVal($w['id']), escapeSqlVal($w['userId']), escapeSqlVal($w['userName']),
-                escapeSqlVal($w['userEmail']), escapeSqlVal($w['amount']), escapeSqlVal($w['bankName']),
-                escapeSqlVal($w['accountNumber']), escapeSqlVal($w['accountHolder']), escapeSqlVal($w['status']),
-                escapeSqlVal($w['requestedAt']), escapeSqlVal(isset($w['processedAt']) ? $w['processedAt'] : null)
-            );
-        }
-        $sql .= "\n";
-    }
 
     // 10. attendance
     $sql .= "-- Table: attendance\n";
@@ -305,6 +225,107 @@ function generateMySQLDump($db) {
                 escapeSqlVal($att['studentId']), escapeSqlVal($att['studentName']), escapeSqlVal($att['sessionTitle']),
                 escapeSqlVal($att['date']), escapeSqlVal($att['present']), escapeSqlVal(isset($att['joinTime']) ? $att['joinTime'] : null),
                 escapeSqlVal(isset($att['durationMins']) ? $att['durationMins'] : null), escapeSqlVal($att['method'])
+            );
+        }
+        $sql .= "\n";
+    }
+
+    // 11. wallets
+    $sql .= "-- Table: wallets\n";
+    $sql .= "DROP TABLE IF EXISTS `wallets`;\n";
+    $sql .= "CREATE TABLE `wallets` (\n";
+    $sql .= "  `id` VARCHAR(100) NOT NULL PRIMARY KEY,\n";
+    $sql .= "  `name` VARCHAR(150) NOT NULL,\n";
+    $sql .= "  `balance` DECIMAL(15,2) NOT NULL DEFAULT 0.00,\n";
+    $sql .= "  `createdAt` VARCHAR(50) NOT NULL\n";
+    $sql .= ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n\n";
+
+    if (isset($db['wallets']) && is_array($db['wallets'])) {
+        foreach ($db['wallets'] as $w) {
+            $sql .= sprintf(
+                "INSERT INTO `wallets` VALUES (%s, %s, %s, %s);\n",
+                escapeSqlVal($w['id']), escapeSqlVal($w['name']), escapeSqlVal($w['balance']), escapeSqlVal($w['createdAt'])
+            );
+        }
+        $sql .= "\n";
+    }
+
+    // 12. salaries
+    $sql .= "-- Table: salaries\n";
+    $sql .= "DROP TABLE IF EXISTS `salaries`;\n";
+    $sql .= "CREATE TABLE `salaries` (\n";
+    $sql .= "  `id` VARCHAR(100) NOT NULL PRIMARY KEY,\n";
+    $sql .= "  `lecturerId` VARCHAR(100) NOT NULL,\n";
+    $sql .= "  `lecturerName` VARCHAR(150) NOT NULL,\n";
+    $sql .= "  `courseId` VARCHAR(100) DEFAULT NULL,\n";
+    $sql .= "  `courseTitle` VARCHAR(200) DEFAULT NULL,\n";
+    $sql .= "  `studentId` VARCHAR(100) DEFAULT NULL,\n";
+    $sql .= "  `studentName` VARCHAR(150) DEFAULT NULL,\n";
+    $sql .= "  `amount` DECIMAL(12,2) NOT NULL,\n";
+    $sql .= "  `status` VARCHAR(50) NOT NULL,\n";
+    $sql .= "  `createdAt` VARCHAR(50) NOT NULL,\n";
+    $sql .= "  `paidAt` VARCHAR(50) DEFAULT NULL,\n";
+    $sql .= "  `walletId` VARCHAR(100) DEFAULT NULL\n";
+    $sql .= ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n\n";
+
+    if (isset($db['salaries']) && is_array($db['salaries'])) {
+        foreach ($db['salaries'] as $sal) {
+            $sql .= sprintf(
+                "INSERT INTO `salaries` VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);\n",
+                escapeSqlVal($sal['id']), escapeSqlVal($sal['lecturerId']), escapeSqlVal($sal['lecturerName']),
+                escapeSqlVal(isset($sal['courseId']) ? $sal['courseId'] : null), escapeSqlVal(isset($sal['courseTitle']) ? $sal['courseTitle'] : null),
+                escapeSqlVal(isset($sal['studentId']) ? $sal['studentId'] : null), escapeSqlVal(isset($sal['studentName']) ? $sal['studentName'] : null),
+                escapeSqlVal($sal['amount']), escapeSqlVal($sal['status']), escapeSqlVal($sal['createdAt']),
+                escapeSqlVal(isset($sal['paidAt']) ? $sal['paidAt'] : null), escapeSqlVal(isset($sal['walletId']) ? $sal['walletId'] : null)
+            );
+        }
+        $sql .= "\n";
+    }
+
+    // 13. expenses
+    $sql .= "-- Table: expenses\n";
+    $sql .= "DROP TABLE IF EXISTS `expenses`;\n";
+    $sql .= "CREATE TABLE `expenses` (\n";
+    $sql .= "  `id` VARCHAR(100) NOT NULL PRIMARY KEY,\n";
+    $sql .= "  `category` VARCHAR(100) NOT NULL,\n";
+    $sql .= "  `amount` DECIMAL(12,2) NOT NULL,\n";
+    $sql .= "  `description` VARCHAR(255) DEFAULT NULL,\n";
+    $sql .= "  `walletId` VARCHAR(100) NOT NULL,\n";
+    $sql .= "  `createdAt` VARCHAR(50) NOT NULL\n";
+    $sql .= ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n\n";
+
+    if (isset($db['expenses']) && is_array($db['expenses'])) {
+        foreach ($db['expenses'] as $exp) {
+            $sql .= sprintf(
+                "INSERT INTO `expenses` VALUES (%s, %s, %s, %s, %s, %s);\n",
+                escapeSqlVal($exp['id']), escapeSqlVal($exp['category']), escapeSqlVal($exp['amount']),
+                escapeSqlVal(isset($exp['description']) ? $exp['description'] : null), escapeSqlVal($exp['walletId']), escapeSqlVal($exp['createdAt'])
+            );
+        }
+        $sql .= "\n";
+    }
+
+    // 14. transactions
+    $sql .= "-- Table: transactions\n";
+    $sql .= "DROP TABLE IF EXISTS `transactions`;\n";
+    $sql .= "CREATE TABLE `transactions` (\n";
+    $sql .= "  `id` VARCHAR(100) NOT NULL PRIMARY KEY,\n";
+    $sql .= "  `type` VARCHAR(50) NOT NULL,\n";
+    $sql .= "  `amount` DECIMAL(15,2) NOT NULL,\n";
+    $sql .= "  `description` VARCHAR(255) DEFAULT NULL,\n";
+    $sql .= "  `status` VARCHAR(50) NOT NULL,\n";
+    $sql .= "  `walletId` VARCHAR(100) NOT NULL,\n";
+    $sql .= "  `createdAt` VARCHAR(50) NOT NULL,\n";
+    $sql .= "  `referenceId` VARCHAR(100) DEFAULT NULL\n";
+    $sql .= ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n\n";
+
+    if (isset($db['transactions']) && is_array($db['transactions'])) {
+        foreach ($db['transactions'] as $txn) {
+            $sql .= sprintf(
+                "INSERT INTO `transactions` VALUES (%s, %s, %s, %s, %s, %s, %s, %s);\n",
+                escapeSqlVal($txn['id']), escapeSqlVal($txn['type']), escapeSqlVal($txn['amount']),
+                escapeSqlVal(isset($txn['description']) ? $txn['description'] : null), escapeSqlVal($txn['status']),
+                escapeSqlVal($txn['walletId']), escapeSqlVal($txn['createdAt']), escapeSqlVal(isset($txn['referenceId']) ? $txn['referenceId'] : null)
             );
         }
         $sql .= "\n";

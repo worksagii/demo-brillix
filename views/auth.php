@@ -107,7 +107,7 @@ if (!defined('DB_FILE')) {
                 </div>
 
                 <!-- LOGIN FORM -->
-                <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-4 text-xs">
+                <form id="login-form" onsubmit="handleLoginSubmit(event)" autocomplete="off" class="space-y-4 text-xs">
                     <div>
                         <label class="text-slate-400 block mb-1.5 font-mono font-bold tracking-wide">STUDENT / STAFF EMAIL OR USERNAME</label>
                         <div class="relative flex items-center">
@@ -116,6 +116,7 @@ if (!defined('DB_FILE')) {
                                 type="text" 
                                 id="login-email"
                                 placeholder="Enter registered email or username"
+                                autocomplete="off"
                                 class="w-full bg-slate-950 border border-slate-850 rounded-xl py-3 pl-10 pr-3 text-white placeholder-slate-500 focus:outline-none focus:border-[var(--primary-brand)] transition"
                                 required
                             />
@@ -130,6 +131,7 @@ if (!defined('DB_FILE')) {
                                 type="password" 
                                 id="login-password"
                                 placeholder="Enter your personal passkey" 
+                                autocomplete="new-password"
                                 class="w-full bg-slate-950 border border-slate-850 rounded-xl py-3 pl-10 pr-12 text-white placeholder-slate-500 focus:outline-none focus:border-[var(--primary-brand)] transition"
                                 required
                             />
@@ -157,6 +159,20 @@ if (!defined('DB_FILE')) {
     </div>
 
     <script>
+        // Clear default credentials if autofilled
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                const emailInput = document.getElementById('login-email');
+                const passwordInput = document.getElementById('login-password');
+                if (emailInput && emailInput.value === 'student@brillix.com') {
+                    emailInput.value = '';
+                }
+                if (passwordInput && passwordInput.value === 'student123') {
+                    passwordInput.value = '';
+                }
+            }, 50);
+        });
+
         lucide.createIcons();
 
         function togglePasswordVisibility(inputId, btn) {

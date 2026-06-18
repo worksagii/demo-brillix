@@ -14,8 +14,8 @@ $expenses = isset($db['expenses']) ? $db['expenses'] : [];
 $transactions = isset($db['transactions']) ? $db['transactions'] : [];
 $isSuperAdmin = ($activeRole === 'Super Admin');
 $allowedFeatures = $isSuperAdmin 
-    ? ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips"]
-    : (isset($settings['roleFeatures']['Owner']) ? $settings['roleFeatures']['Owner'] : ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips"]);
+    ? ["users", "courses", "scheduler", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips"]
+    : (isset($settings['roleFeatures']['Owner']) ? $settings['roleFeatures']['Owner'] : ["users", "courses", "scheduler", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips"]);
 
 $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lecturer'; });
 
@@ -85,7 +85,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
     <!-- Sidebar navigation -->
     <div class="w-full md:w-64 bg-slate-950 p-4 md:p-6 flex flex-col border-b md:border-b-0 md:border-r border-slate-800 md:shrink-0">
         <div class="flex flex-col sm:flex-row md:flex-col justify-between items-start sm:items-center md:items-start gap-4 mb-4 md:mb-6">
-            <div class="min-w-0">
+            <div class="min-w-0 w-full sm:w-auto md:w-full">
                 <span class="text-xs tracking-widest text-blue-500 font-mono block mb-1"><?= htmlspecialchars($activeRole === 'Super Admin' ? 'SUPER ADMIN PANEL' : 'OWNER PANEL') ?></span>
                 <h2 class="text-base md:text-lg font-bold truncate text-slate-100"><?= htmlspecialchars($currentUser['fullName']) ?></h2>
                 <p class="text-xs text-slate-400 font-mono truncate"><?= htmlspecialchars($currentUser['email']) ?></p>
@@ -114,6 +114,15 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         </div>
 
         <nav class="flex flex-row md:flex-col gap-2 overflow-x-auto md:overflow-x-visible pb-2 md:pb-0 scrollbar-none font-sans text-sm font-medium shrink-0">
+            <button 
+                onclick="switchTab('directory')"
+                id="tab-btn-directory"
+                class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+            >
+                <i data-lucide="search" class="w-4.5 h-4.5"></i>
+                <span>Search Directory</span>
+            </button>
+
             <?php if (in_array("users", $allowedFeatures)): ?>
                 <button 
                     onclick="switchTab('users')"
@@ -229,11 +238,45 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
     <!-- Main Content Panel -->
     <div class="flex-1 min-w-0 overflow-y-auto bg-slate-900">
         
+        <!-- Tab: Search Directory -->
+        <div id="tab-content-directory" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <?php require_once __DIR__ . '/shared_directory.php'; ?>
+        </div>
+
         <!-- Tab: Users -->
         <div id="tab-content-users" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
-            <div class="mb-6">
-                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Institutional Accounts Console</h1>
-                <p class="text-slate-400 text-sm mt-1">Manage accounts metadata, status controls, and role authorizations.</p>
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6 mb-6">
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Institutional Accounts Console</h1>
+                    <p class="text-slate-400 text-sm mt-1">Manage accounts metadata, status controls, and role authorizations.</p>
+                </div>
+                <!-- Admin Earnings Metrics -->
+                <div class="flex gap-4">
+                    <!-- Total Income Card -->
+                    <div onclick="openWithdrawalRequestModal()" class="p-4 w-44 md:w-52 bg-gradient-to-br from-blue-950/50 to-slate-950/60 border border-slate-800 hover:border-blue-500/50 rounded-xl glass-panel cursor-pointer transform hover:scale-[1.02] transition-all duration-200 group relative">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] text-slate-400 font-mono block uppercase tracking-wider">Total Income</span>
+                            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                        </div>
+                        <span class="text-lg md:text-xl font-black text-white font-mono">Rs. <?= number_format($userTotalIncome, 2) ?></span>
+                        <div class="text-[9px] text-blue-400 font-sans mt-1.5 flex items-center gap-1 group-hover:text-blue-300 transition-colors">
+                            <i data-lucide="wallet" class="w-3 h-3"></i>
+                            <span>Request Withdrawal</span>
+                        </div>
+                    </div>
+                    <!-- Total Withdrawal Card -->
+                    <div onclick="openWithdrawalHistoryModal()" class="p-4 w-44 md:w-52 bg-gradient-to-br from-emerald-950/50 to-slate-950/60 border border-slate-800 hover:border-emerald-500/50 rounded-xl glass-panel cursor-pointer transform hover:scale-[1.02] transition-all duration-200 group relative">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] text-slate-400 font-mono block uppercase tracking-wider">Total Withdrawal</span>
+                            <i data-lucide="history" class="w-3.5 h-3.5 text-emerald-400 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                        </div>
+                        <span class="text-lg md:text-xl font-black text-white font-mono">Rs. <?= number_format($userTotalWithdrawal, 2) ?></span>
+                        <div class="text-[9px] text-emerald-400 font-sans mt-1.5 flex items-center gap-1 group-hover:text-emerald-300 transition-colors">
+                            <i data-lucide="list" class="w-3 h-3"></i>
+                            <span>View History</span>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -253,9 +296,18 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                             <tbody class="divide-y divide-slate-800">
                                 <?php foreach ($users as $u): ?>
                                     <tr class="hover:bg-slate-900/50 transition">
-                                        <td class="py-3">
-                                            <span class="font-bold text-slate-200 block"><?= htmlspecialchars($u['fullName']) ?></span>
-                                            <span class="text-[10px] text-slate-500 font-mono block"><?= htmlspecialchars($u['email']) ?></span>
+                                        <td class="py-3 flex items-center gap-3">
+                                            <?php if (!empty($u['profileImage']) && (strpos($u['profileImage'], 'http') === 0 || strpos($u['profileImage'], '/') === 0 || strpos($u['profileImage'], 'data:') === 0 || strpos($u['profileImage'], 'uploads/') === 0)): ?>
+                                                <img src="<?= htmlspecialchars($u['profileImage']) ?>" class="w-8 h-8 rounded-full object-cover border border-slate-800" />
+                                            <?php else: ?>
+                                                <div class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-slate-450 text-[10px] uppercase">
+                                                    <?= strtoupper(substr($u['fullName'], 0, 1)) ?>
+                                                </div>
+                                            <?php endif; ?>
+                                            <div>
+                                                <span class="font-bold text-slate-200 block"><?= htmlspecialchars($u['fullName']) ?></span>
+                                                <span class="text-[10px] text-slate-500 font-mono block"><?= htmlspecialchars($u['email']) ?></span>
+                                            </div>
                                         </td>
                                         <td class="py-3 font-mono"><?= htmlspecialchars($u['role']) ?></td>
                                         <td class="py-3">
@@ -290,6 +342,10 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                             <input type="email" id="user-email" placeholder="student@brillix.com" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
                         </div>
                         <div>
+                            <label class="text-slate-400 block mb-1">NIC (National Identity Card)</label>
+                            <input type="text" id="user-nic" placeholder="e.g. 199912345678 or 991234567V" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
                             <label id="user-username-label" class="text-slate-400 block mb-1">Username (Optional)</label>
                             <input type="text" id="user-username" placeholder="e.g. sahan123" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
                         </div>
@@ -300,6 +356,23 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                                 <button type="button" onclick="togglePasswordVisibility('user-password', this)" class="absolute right-3 text-slate-500 hover:text-white transition focus:outline-none">
                                     <i data-lucide="eye" class="w-4 h-4"></i>
                                 </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Profile Image</label>
+                            <div class="flex items-center gap-3 bg-slate-900 p-2.5 border border-slate-800 rounded">
+                                <div class="relative w-10 h-10 shrink-0 rounded-full overflow-hidden border border-slate-800 bg-slate-950 flex items-center justify-center">
+                                    <img id="user-form-profile-img" src="" class="w-full h-full object-cover hidden" />
+                                    <div id="user-form-profile-placeholder" class="text-slate-500 font-bold text-sm">?</div>
+                                </div>
+                                <div class="flex-1">
+                                    <input type="file" id="user-form-profile-file" accept="image/*" class="hidden" onchange="uploadUserFormProfileImage(this)" />
+                                    <button type="button" onclick="document.getElementById('user-form-profile-file').click()" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-750 border border-slate-700 text-[10px] rounded text-slate-200 font-bold transition flex items-center gap-1">
+                                        <i data-lucide="upload" class="w-3 h-3 text-blue-400"></i>
+                                        <span>Choose Image</span>
+                                    </button>
+                                    <input type="hidden" id="user-profileimage-url" />
+                                </div>
                             </div>
                         </div>
                         <div id="admin-student-details-section" class="hidden space-y-4 pt-2 border-t border-slate-800/40">
@@ -347,7 +420,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                             <div>
                                 <label class="text-slate-400 block mb-1">Role Type</label>
                                 <select id="user-role" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white">
-                                    <?php if ($isSuperAdmin): ?>
+                                    <?php if ($isSuperAdmin || $currentUser['role'] === 'Owner'): ?>
                                         <option value="Student">Student</option>
                                     <?php endif; ?>
                                     <option value="Lecturer">Lecturer</option>
@@ -367,6 +440,27 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                                     <option value="Active">Active</option>
                                     <option value="Suspended">Suspended</option>
                                 </select>
+                            </div>
+                        </div>
+
+                        <!-- Marketer Bank Details Section -->
+                        <div id="admin-marketer-bank-section" class="hidden space-y-4 pt-2 border-t border-slate-800/40">
+                            <h4 class="font-bold text-slate-300 text-xs">Marketer Bank Details</h4>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Bank Name</label>
+                                <input type="text" id="user-bankname" placeholder="e.g. Commercial Bank" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Bank Branch</label>
+                                <input type="text" id="user-bankbranch" placeholder="e.g. Colombo Fort" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Bank Account Number</label>
+                                <input type="text" id="user-bankaccountnumber" placeholder="e.g. 1020038827" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Bank Account Holder Name</label>
+                                <input type="text" id="user-bankaccountholder" placeholder="e.g. Kanishka Bandara" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
                             </div>
                         </div>
 
@@ -475,6 +569,98 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                             <button type="submit" id="course-submit-btn" class="flex-1 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded font-semibold">Publish Course</button>
                         </div>
                     </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Class Scheduler -->
+        <div id="tab-content-scheduler" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Lecturer Class Scheduler</h1>
+                <p class="text-slate-400 text-sm mt-1">Schedule, manage, and audit classroom sessions for your academic lecturers.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Schedule Form -->
+                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 glass-panel h-fit">
+                    <h3 class="font-bold text-sm mb-4 border-b border-slate-800 pb-3 flex items-center gap-1.5">
+                        <i data-lucide="plus-circle" class="w-4 h-4 text-blue-400"></i>
+                        Schedule Class Day
+                    </h3>
+                    <form onsubmit="handleScheduleClassSubmit(event)" class="space-y-4 text-xs">
+                        <div>
+                            <label class="text-slate-400 block mb-1">Select Lecturer</label>
+                            <select id="sched-lecturer-id" onchange="loadLecturerCourses()" class="w-full bg-slate-900 border border-slate-850 rounded p-2.5 text-white" required>
+                                <option value="">&mdash; Choose Lecturer &mdash;</option>
+                                <?php 
+                                $allLecturers = array_filter($users, function($u) { return $u['role'] === 'Lecturer'; });
+                                foreach ($allLecturers as $lec): 
+                                ?>
+                                    <option value="<?= htmlspecialchars($lec['id']) ?>"><?= htmlspecialchars($lec['fullName']) ?> (<?= htmlspecialchars($lec['email']) ?>)</option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Select Course Syllabus</label>
+                            <select id="sched-course-id" onchange="prefillZoomLink()" class="w-full bg-slate-900 border border-slate-850 rounded p-2.5 text-white" required disabled>
+                                <option value="">&mdash; Choose Lecturer First &mdash;</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Class Date</label>
+                            <input type="date" id="sched-date" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" value="<?= date('Y-m-d') ?>" required />
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-slate-400 block mb-1">Start Time</label>
+                                <input type="time" id="sched-start-time" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required />
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">End Time</label>
+                                <input type="time" id="sched-end-time" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Lesson Topic / Topic Code</label>
+                            <input type="text" id="sched-topic" placeholder="e.g. Intro to Node.js Routing" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Zoom Meeting Link (Auto-prefilled)</label>
+                            <input type="text" id="sched-zoom" placeholder="e.g. https://zoom.us/j/12345" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Class Notes (Optional)</label>
+                            <textarea id="sched-notes" rows="3" placeholder="Additional prep instructions or class details..." class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white"></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded uppercase tracking-wider transition">
+                            Schedule Class
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Active Schedule List -->
+                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
+                    <h3 class="font-bold text-sm mb-4 text-white font-sans flex items-center justify-between">
+                        <span>Active Scheduled Classes</span>
+                        <span class="text-xs font-normal text-slate-500 font-mono" id="scheduled-classes-count">0 scheduled</span>
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left font-sans">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                    <th class="py-2.5">Date</th>
+                                    <th class="py-2.5">Lecturer</th>
+                                    <th class="py-2.5">Course Offering</th>
+                                    <th class="py-2.5">Topic & Time</th>
+                                    <th class="py-2.5 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="scheduler-table-body" class="divide-y divide-slate-800">
+                                <!-- Loaded dynamically via JS -->
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1078,6 +1264,44 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                             </div>
                         </div>
 
+                        <!-- Student Profile Details Panel -->
+                        <div class="bg-slate-900 border border-slate-800 p-3 rounded space-y-2">
+                            <span class="text-blue-400 block font-bold text-[10px] uppercase tracking-wider border-b border-slate-800 pb-1 flex items-center gap-1.5">
+                                <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                                Student Profile Details
+                            </span>
+                            <div class="grid grid-cols-2 gap-2 text-[11px]">
+                                <div>
+                                    <span class="text-slate-500 block font-mono text-[9px]">SYSTEM USERNAME</span>
+                                    <span id="audit-student-username" class="text-slate-200 font-semibold font-mono">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 block font-mono text-[9px]">EMAIL ADDRESS</span>
+                                    <span id="audit-student-email" class="text-slate-200 font-semibold font-mono break-all">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 block font-mono text-[9px]">PHONE NUMBER</span>
+                                    <span id="audit-student-phone" class="text-slate-200 font-semibold">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 block font-mono text-[9px]">NIC NUMBER</span>
+                                    <span id="audit-student-nic" class="text-slate-200 font-semibold font-mono">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 block font-mono text-[9px]">REGISTERED BY</span>
+                                    <span id="audit-student-registeredby" class="text-slate-200 font-semibold">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 block font-mono text-[9px]">COUNTRY / STATUS</span>
+                                    <span id="audit-student-country-status" class="text-slate-200 font-semibold">-</span>
+                                </div>
+                                <div class="col-span-2">
+                                    <span class="text-slate-500 block font-mono text-[9px]">REGISTRATION DATE</span>
+                                    <span id="audit-student-joined" class="text-slate-200 font-semibold font-mono">-</span>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Image display -->
                         <div>
                             <span class="text-slate-500 block font-mono text-[9px] mb-1">RECEIPT FILE SLIP</span>
@@ -1142,6 +1366,9 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
 </div>
 
 <script>
+    // Lookup map of all system users
+    const systemUsersMap = <?= json_encode(empty($users) ? (object)[] : array_combine(array_column($users, 'id'), $users)) ?>;
+
     // Academy Official Bank Accounts Settings Management
     let currentAcademyBankAccounts = <?= json_encode(isset($settings['bankAccounts']) ? $settings['bankAccounts'] : []) ?>;
 
@@ -1175,7 +1402,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         const accountHolder = document.getElementById('new-bank-holder').value.trim();
 
         if (!bankName || !accountNumber) {
-            alert('Bank Name and Account Number are required.');
+            showStatusAlert('Bank Name and Account Number are required.', 'error');
             return;
         }
 
@@ -1232,6 +1459,146 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             activeBtn.classList.remove('text-slate-400');
             activeBtn.classList.add('bg-blue-600', 'text-white');
         }
+
+        if (tabId === 'scheduler') {
+            loadScheduledClasses();
+        }
+    }
+
+    const allCourses = <?= json_encode($courses) ?>;
+
+    function loadLecturerCourses() {
+        const lecId = document.getElementById('sched-lecturer-id').value;
+        const courseSelect = document.getElementById('sched-course-id');
+        if (!courseSelect) return;
+
+        courseSelect.innerHTML = '<option value="">&mdash; Choose Course &mdash;</option>';
+        if (!lecId) {
+            courseSelect.disabled = true;
+            return;
+        }
+
+        const filtered = allCourses.filter(c => c.lecturerId === lecId);
+        filtered.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c.id;
+            opt.innerText = c.title;
+            courseSelect.appendChild(opt);
+        });
+
+        courseSelect.disabled = false;
+    }
+
+    function prefillZoomLink() {
+        const courseId = document.getElementById('sched-course-id').value;
+        const zoomInput = document.getElementById('sched-zoom');
+        if (!zoomInput) return;
+
+        if (!courseId) {
+            zoomInput.value = '';
+            return;
+        }
+
+        const course = allCourses.find(c => c.id === courseId);
+        if (course) {
+            zoomInput.value = course.zoomLink || '';
+        } else {
+            zoomInput.value = '';
+        }
+    }
+
+    function loadScheduledClasses() {
+        fetch('api.php?action=calendar-events')
+            .then(res => res.json())
+            .then(events => {
+                const tbody = document.getElementById('scheduler-table-body');
+                const countSpan = document.getElementById('scheduled-classes-count');
+                if (!tbody) return;
+                tbody.innerHTML = '';
+                
+                if (countSpan) {
+                    countSpan.innerText = `${events.length} scheduled`;
+                }
+
+                if (events.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-500">No classes scheduled. Use the form on the left to schedule.</td></tr>';
+                    return;
+                }
+
+                // Sort by date ascending
+                events.sort((a, b) => a.date.localeCompare(b.date));
+
+                events.forEach(ev => {
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-900/50 transition";
+                    tr.innerHTML = `
+                        <td class="py-3 font-mono text-slate-400">${ev.date}</td>
+                        <td class="py-3 font-medium text-slate-200">${escapeHtml(ev.lecturerName || 'Unknown')}</td>
+                        <td class="py-3 font-semibold text-slate-200">${escapeHtml(ev.courseTitle)}</td>
+                        <td class="py-3 text-slate-405">
+                            <div class="font-bold text-slate-350">${escapeHtml(ev.topic || 'No topic')}</div>
+                            <div class="text-[10px] font-mono text-slate-500">${ev.startTime} - ${ev.endTime}</div>
+                        </td>
+                        <td class="py-3 text-right">
+                            <button onclick="deleteScheduledClass('${ev.id}')" class="p-1.5 bg-red-950/40 border border-red-900/40 rounded text-red-400 hover:bg-red-900 hover:text-white transition" title="Delete Schedule">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                if (window.lucide) {
+                    lucide.createIcons();
+                }
+            });
+    }
+
+    function handleScheduleClassSubmit(e) {
+        e.preventDefault();
+        const lecturerId = document.getElementById('sched-lecturer-id').value;
+        const courseId = document.getElementById('sched-course-id').value;
+        const date = document.getElementById('sched-date').value;
+        const startTime = document.getElementById('sched-start-time').value;
+        const endTime = document.getElementById('sched-end-time').value;
+        const topic = document.getElementById('sched-topic').value;
+        const zoomLink = document.getElementById('sched-zoom').value;
+        const notes = document.getElementById('sched-notes').value;
+
+        fetch('api.php?action=calendar-events', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ lecturerId, courseId, date, startTime, endTime, topic, zoomLink, notes })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showStatusAlert('Class scheduled successfully!', 'success', () => {
+                    // Reset form fields
+                    document.getElementById('sched-topic').value = '';
+                    document.getElementById('sched-notes').value = '';
+                    loadScheduledClasses();
+                });
+            } else {
+                showStatusAlert('Error: ' + data.error, 'error');
+            }
+        });
+    }
+
+    function deleteScheduledClass(id) {
+        if (!confirm('Are you sure you want to cancel and delete this scheduled class?')) return;
+
+        fetch(`api.php?action=calendar-events&id=${id}`, {
+            method: 'DELETE'
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                loadScheduledClasses();
+            } else {
+                showStatusAlert('Error deleting class schedule: ' + data.error, 'error');
+            }
+        });
     }
 
     // Default tab
@@ -1243,15 +1610,28 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         const usernameLabel = document.getElementById('user-username-label');
         const usernameInput = document.getElementById('user-username');
         const isSuperAdmin = <?= json_encode($isSuperAdmin) ?>;
+        const editId = document.getElementById('user-edit-id').value;
 
         if (roleVal === 'Super Admin') {
             if (usernameLabel) usernameLabel.innerText = "Username (Optional)";
             usernameInput.required = false;
+            usernameInput.readOnly = false;
+            usernameInput.classList.remove('text-slate-400', 'cursor-not-allowed');
         } else {
             if (roleVal === 'Student') {
-                if (usernameLabel) usernameLabel.innerText = "Student Username (Create for Student)";
+                if (usernameLabel) usernameLabel.innerText = "Student Username (Auto-Generated)";
+                usernameInput.readOnly = true;
+                usernameInput.classList.add('text-slate-400', 'cursor-not-allowed');
+                if (!editId || editId === '') {
+                    usernameInput.value = window.nextStudentUsername || '';
+                }
             } else {
                 if (usernameLabel) usernameLabel.innerText = "Username (Required)";
+                usernameInput.readOnly = false;
+                usernameInput.classList.remove('text-slate-400', 'cursor-not-allowed');
+                if (usernameInput.value === window.nextStudentUsername) {
+                    usernameInput.value = '';
+                }
             }
             usernameInput.required = true;
         }
@@ -1265,6 +1645,13 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             } else {
                 usernameInput.disabled = true;
             }
+        }
+
+        const marketerBankSect = document.getElementById('admin-marketer-bank-section');
+        if (roleVal === 'Marketing Team' || roleVal === 'Marketing Manager' || roleVal === 'Lecturer') {
+            if (marketerBankSect) marketerBankSect.classList.remove('hidden');
+        } else {
+            if (marketerBankSect) marketerBankSect.classList.add('hidden');
         }
     }
 
@@ -1333,17 +1720,23 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         const fullName = document.getElementById('user-fullname').value;
         const email = document.getElementById('user-email').value;
         const username = document.getElementById('user-username').value;
+        const nic = document.getElementById('user-nic').value;
         const password = document.getElementById('user-password').value;
         const role = document.getElementById('user-role').value;
         const status = document.getElementById('user-status').value;
         const addedBy = document.getElementById('user-addedby').value;
         const courseId = document.getElementById('user-course').value;
-        const bankName = document.getElementById('user-bank') ? document.getElementById('user-bank').value : '';
         const slipUrl = document.getElementById('user-slip-url') ? document.getElementById('user-slip-url').value : '';
+        const profileImage = document.getElementById('user-profileimage-url') ? document.getElementById('user-profileimage-url').value : '';
+        
+        const bankName = document.getElementById('user-bankname').value;
+        const bankBranch = document.getElementById('user-bankbranch').value;
+        const bankAccountNumber = document.getElementById('user-bankaccountnumber').value;
+        const bankAccountHolder = document.getElementById('user-bankaccountholder').value;
 
         if (id && id !== '') {
             // Edit PUT
-            const updatedFields = { fullName, email, username, role, status, addedBy };
+            const updatedFields = { fullName, email, username, nic, role, status, addedBy, bankName, bankBranch, bankAccountNumber, bankAccountHolder, profileImage };
             if (password && password !== '') {
                 updatedFields.password = password;
             }
@@ -1355,10 +1748,11 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             .then(res => res.json())
             .then(data => {
                 if (data.error) {
-                    alert(data.error);
+                    showStatusAlert(data.error, 'error');
                 } else {
-                    alert('User account updated successfully.');
-                    window.location.reload();
+                    showStatusAlert('User account updated successfully.', 'success', () => {
+                        window.location.reload();
+                    });
                 }
             });
         } else {
@@ -1366,15 +1760,16 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             fetch('api.php?action=users', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ fullName, email, username, password, role, status, addedBy, courseId, slipUrl, bankName })
+                body: JSON.stringify({ fullName, email, username, password, nic, role, status, addedBy, courseId, slipUrl, bankName, bankBranch, bankAccountNumber, bankAccountHolder, profileImage })
             })
             .then(res => res.json())
             .then(data => {
                 if (data.error) {
-                    alert(data.error);
+                    showStatusAlert(data.error, 'error');
                 } else {
-                    alert('New user created successfully.');
-                    window.location.reload();
+                    showStatusAlert('New user created successfully.', 'success', () => {
+                        window.location.reload();
+                    });
                 }
             });
         }
@@ -1385,11 +1780,51 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         document.getElementById('user-edit-id').value = u.id;
         document.getElementById('user-fullname').value = u.fullName;
         document.getElementById('user-email').value = u.email;
+        document.getElementById('user-nic').value = u.nic || "";
         document.getElementById('user-username').value = u.username || "";
         document.getElementById('user-role').value = u.role;
         document.getElementById('user-status').value = u.status;
         document.getElementById('user-password').value = ""; // keep empty
         document.getElementById('user-password').readOnly = false;
+
+        const profileImageUrl = u.profileImage || "";
+        document.getElementById('user-profileimage-url').value = profileImageUrl;
+        const formImgEl = document.getElementById('user-form-profile-img');
+        const formPlaceholderEl = document.getElementById('user-form-profile-placeholder');
+        if (profileImageUrl) {
+            if (formImgEl) {
+                formImgEl.src = profileImageUrl;
+                formImgEl.classList.remove('hidden');
+            }
+            if (formPlaceholderEl) {
+                formPlaceholderEl.classList.add('hidden');
+            }
+        } else {
+            if (formImgEl) {
+                formImgEl.src = "";
+                formImgEl.classList.add('hidden');
+            }
+            if (formPlaceholderEl) {
+                formPlaceholderEl.classList.remove('hidden');
+                formPlaceholderEl.innerText = u.fullName ? u.fullName.charAt(0).toUpperCase() : "?";
+            }
+        }
+
+        const marketerBankSect = document.getElementById('admin-marketer-bank-section');
+        const isMarketer = (u.role === 'Marketing Team' || u.role === 'Marketing Manager' || u.role === 'Lecturer');
+        if (isMarketer) {
+            if (marketerBankSect) marketerBankSect.classList.remove('hidden');
+            document.getElementById('user-bankname').value = u.bankName || "";
+            document.getElementById('user-bankbranch').value = u.bankBranch || "";
+            document.getElementById('user-bankaccountnumber').value = u.bankAccountNumber || "";
+            document.getElementById('user-bankaccountholder').value = u.bankAccountHolder || "";
+        } else {
+            if (marketerBankSect) marketerBankSect.classList.add('hidden');
+            document.getElementById('user-bankname').value = "";
+            document.getElementById('user-bankbranch').value = "";
+            document.getElementById('user-bankaccountnumber').value = "";
+            document.getElementById('user-bankaccountholder').value = "";
+        }
 
         const sect = document.getElementById('admin-student-details-section');
         if (u.role === 'Student') {
@@ -1415,12 +1850,33 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         document.getElementById('user-edit-id').value = "";
         document.getElementById('user-fullname').value = "";
         document.getElementById('user-email').value = "";
+        document.getElementById('user-nic').value = "";
         document.getElementById('user-username').value = "";
         document.getElementById('user-password').value = "";
         document.getElementById('user-password').readOnly = false;
         document.getElementById('user-addedby').value = "";
         document.getElementById('user-course').value = "";
         document.getElementById('admin-student-details-section').classList.add('hidden');
+
+        document.getElementById('user-profileimage-url').value = "";
+        const formImgEl = document.getElementById('user-form-profile-img');
+        const formPlaceholderEl = document.getElementById('user-form-profile-placeholder');
+        if (formImgEl) {
+            formImgEl.src = "";
+            formImgEl.classList.add('hidden');
+        }
+        if (formPlaceholderEl) {
+            formPlaceholderEl.classList.remove('hidden');
+            formPlaceholderEl.innerText = "?";
+        }
+        
+        const marketerBankSect = document.getElementById('admin-marketer-bank-section');
+        if (marketerBankSect) marketerBankSect.classList.add('hidden');
+        document.getElementById('user-bankname').value = "";
+        document.getElementById('user-bankbranch').value = "";
+        document.getElementById('user-bankaccountnumber').value = "";
+        document.getElementById('user-bankaccountholder').value = "";
+
         if (document.getElementById('user-slip-url')) {
             document.getElementById('user-slip-url').value = "";
             document.getElementById('user-slip-filename').innerText = "No file selected";
@@ -1459,16 +1915,66 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                 if (data.success) {
                     document.getElementById('user-slip-url').value = data.url;
                     label.innerText = file.name;
-                    alert('Payment slip uploaded successfully!');
+                    showStatusAlert('Payment slip uploaded successfully!', 'success');
                 } else {
-                    alert('Upload failed: ' + (data.error || 'Unknown error'));
+                    showStatusAlert('Upload failed: ' + (data.error || 'Unknown error'), 'error');
                 }
             })
             .catch(err => {
                 btn.innerHTML = originalText;
                 if (window.lucide) lucide.createIcons();
                 btn.disabled = false;
-                alert('Connection error. Could not upload payment slip.');
+                showStatusAlert('Connection error. Could not upload payment slip.', 'error');
+            });
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function uploadUserFormProfileImage(input) {
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+        
+        const btn = input.nextElementSibling;
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = `<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> <span>Uploading...</span>`;
+        if (window.lucide) lucide.createIcons();
+        btn.disabled = true;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const base64 = e.target.result;
+            fetch('api.php?action=upload', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: file.name, base64: base64 })
+            })
+            .then(res => res.json())
+            .then(data => {
+                btn.innerHTML = originalHtml;
+                if (window.lucide) lucide.createIcons();
+                btn.disabled = false;
+                
+                if (data.success) {
+                    document.getElementById('user-profileimage-url').value = data.url;
+                    
+                    const imgEl = document.getElementById('user-form-profile-img');
+                    const placeholderEl = document.getElementById('user-form-profile-placeholder');
+                    if (imgEl) {
+                        imgEl.src = data.url;
+                        imgEl.classList.remove('hidden');
+                    }
+                    if (placeholderEl) {
+                        placeholderEl.classList.add('hidden');
+                    }
+                } else {
+                    showStatusAlert('Upload failed: ' + (data.error || 'Unknown error'), 'error');
+                }
+            })
+            .catch(err => {
+                btn.innerHTML = originalHtml;
+                if (window.lucide) lucide.createIcons();
+                btn.disabled = false;
+                showStatusAlert('Connection error. Could not upload image.', 'error');
             });
         };
         reader.readAsDataURL(file);
@@ -1485,8 +1991,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         })
         .then(res => res.json())
         .then(data => {
-            alert('User profile deleted.');
-            window.location.reload();
+            showStatusAlert('User profile deleted.', 'success', () => { window.location.reload(); });
         });
     }
 
@@ -1534,8 +2039,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         })
         .then(res => res.json())
         .then(data => {
-            alert('White Label System settings saved successfully.');
-            window.location.reload();
+            showStatusAlert('System configuration saved successfully!', 'success', () => { window.location.reload(); });
         });
     }
 
@@ -1549,7 +2053,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         document.getElementById('palette-sidebar-text').value = sidebar;
         document.getElementById('palette-mode').value = mode;
         
-        alert(`Preset selected! Click "Apply Custom Palette" to save to system settings.`);
+        showStatusAlert('Preset selected! Click "Apply Custom Palette" to save to system settings.', 'success');
     }
 
     // Bind color inputs to text inputs
@@ -1577,8 +2081,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         })
         .then(res => res.json())
         .then(data => {
-            alert('Custom styling palette applied successfully.');
-            window.location.reload();
+            showStatusAlert('Custom styling palette applied successfully!', 'success', () => { window.location.reload(); });
         });
     }
 
@@ -1589,7 +2092,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         }
         const verification = prompt("This action CANNOT be undone. Please type 'WIPE' to confirm database clearing:");
         if (verification !== "WIPE") {
-            alert("Database clear cancelled. Verification code was incorrect.");
+            showStatusAlert('Database clear cancelled. Verification code was incorrect.', 'error');
             return;
         }
         
@@ -1597,14 +2100,13 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         .then(res => res.json())
         .then(data => {
             if (data.error) {
-                alert("Error: " + data.error);
+                showStatusAlert('Error: ' + data.error, 'error');
             } else {
-                alert('Database cleared successfully.');
-                window.location.reload();
+                showStatusAlert('Database cleared successfully.', 'success', () => { window.location.reload(); });
             }
         })
         .catch(err => {
-            alert('Connection error. Could not clear database.');
+            showStatusAlert('Connection error. Could not clear database.', 'error');
         });
     }
 
@@ -1613,7 +2115,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         fetch('api.php?action=logs-clear', { method: 'POST' })
         .then(res => res.json())
         .then(data => {
-            alert('Audit logs purges finished.');
+            showStatusAlert('Audit logs purged successfully.', 'success', () => { window.location.reload(); });
             window.location.reload();
         });
     }
@@ -1623,7 +2125,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         fetch('api.php?action=system-reset', { method: 'POST' })
         .then(res => res.json())
         .then(data => {
-            alert('Database reset successful.');
+            showStatusAlert('Database reset successful.', 'success', () => { window.location.reload(); });
             window.location.reload();
         });
     }
@@ -1682,8 +2184,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             })
             .then(res => res.json())
             .then(data => {
-                alert('Course syllabus updated successfully.');
-                window.location.reload();
+                showStatusAlert('Course syllabus updated successfully.', 'success', () => { window.location.reload(); });
             });
         } else {
             // Create POST
@@ -1694,8 +2195,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             })
             .then(res => res.json())
             .then(data => {
-                alert('Syllabus Course created successfully.');
-                window.location.reload();
+                showStatusAlert('Syllabus Course created successfully.', 'success', () => { window.location.reload(); });
             });
         }
     }
@@ -1711,8 +2211,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         })
         .then(res => res.json())
         .then(data => {
-            alert('Syllabus channel archived successfully.');
-            window.location.reload();
+            showStatusAlert('Syllabus channel archived successfully.', 'success', () => { window.location.reload(); });
         });
     }
 
@@ -1742,16 +2241,16 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                 
                 if (data.success) {
                     document.getElementById('sett-logo').value = data.url;
-                    alert('Logo uploaded successfully! Please click "Save System Configuration Settings" below to apply the change.');
+                    showStatusAlert('Logo uploaded successfully! Please click "Save System Configuration Settings" below to apply the change.', 'success');
                 } else {
-                    alert('Upload failed: ' + (data.error || 'Unknown error'));
+                    showStatusAlert('Upload failed: ' + (data.error || 'Unknown error'), 'error');
                 }
             })
             .catch(err => {
                 btn.innerHTML = originalHtml;
                 lucide.createIcons();
                 btn.disabled = false;
-                alert('Connection error. Could not upload image.');
+                showStatusAlert('Connection error. Could not upload image.', 'error');
             });
         };
         reader.readAsDataURL(file);
@@ -1783,16 +2282,16 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                 
                 if (data.success) {
                     document.getElementById('course-thumbnail-f').value = data.url;
-                    alert('Course thumbnail uploaded successfully! Make sure to save/publish the course.');
+                    showStatusAlert('Course thumbnail uploaded successfully! Make sure to save/publish the course.', 'success');
                 } else {
-                    alert('Upload failed: ' + (data.error || 'Unknown error'));
+                    showStatusAlert('Upload failed: ' + (data.error || 'Unknown error'), 'error');
                 }
             })
             .catch(err => {
                 btn.innerHTML = originalHtml;
                 lucide.createIcons();
                 btn.disabled = false;
-                alert('Connection error. Could not upload image.');
+                showStatusAlert('Connection error. Could not upload image.', 'error');
             });
         };
         reader.readAsDataURL(file);
@@ -1850,6 +2349,44 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         document.getElementById('audit-student-name').innerText = payment.studentName;
         document.getElementById('audit-amount').innerText = "Rs. " + Number(payment.amount).toLocaleString();
         document.getElementById('audit-course').innerText = payment.courseTitle;
+
+        // Fetch and display student profile information
+        const student = (typeof systemUsersMap !== 'undefined' && systemUsersMap[payment.studentId]) ? systemUsersMap[payment.studentId] : null;
+
+        document.getElementById('audit-student-username').innerText = student ? (student.username || '-') : '-';
+        document.getElementById('audit-student-email').innerText = student ? (student.email || '-') : payment.studentEmail || '-';
+        document.getElementById('audit-student-phone').innerText = student ? (student.phone || '-') : '-';
+        document.getElementById('audit-student-nic').innerText = student ? (student.nic || '-') : '-';
+
+        let addedByText = '-';
+        if (student) {
+            if (student.registeredById) {
+                const referrer = systemUsersMap[student.registeredById];
+                if (referrer) {
+                    addedByText = referrer.fullName + ' (' + (referrer.username || referrer.role) + ')';
+                } else if (student.registeredByName) {
+                    addedByText = student.registeredByName;
+                }
+            } else if (student.registeredByName) {
+                addedByText = student.registeredByName;
+            } else {
+                addedByText = 'Self Registered / Admin';
+            }
+        }
+        document.getElementById('audit-student-registeredby').innerText = addedByText;
+
+        let countryStatusText = '-';
+        if (student) {
+            const country = student.country || 'Sri Lanka';
+            const status = student.status || 'Active';
+            countryStatusText = country + ' • [' + status + ']';
+        }
+        document.getElementById('audit-student-country-status').innerText = countryStatusText;
+        document.getElementById('audit-student-joined').innerText = student ? (student.createdAt ? student.createdAt.substring(0, 19).replace('T', ' ') : '-') : '-';
+
+        if (window.lucide) {
+            lucide.createIcons();
+        }
         
         const previewImg = document.getElementById('audit-slip-preview');
         const linkBtn = document.getElementById('audit-slip-link');
@@ -1866,7 +2403,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             previewImg.classList.add('hidden');
             linkBtn.href = "#";
             linkBtn.classList.add('hidden');
-            if (placeholder) placeholder.classList.remove('hidden');
+            if (placeholder) placeholder.classList.add('hidden');
         }
         
         document.getElementById('audit-wallet-id').value = "";
@@ -1890,8 +2427,17 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         })
         .then(res => res.json())
         .then(data => {
-            alert('Payment slip successfully audited and student enrollment activated.');
-            window.location.reload();
+            if (data.error) {
+                showStatusAlert('Error: ' + data.error, 'error');
+            } else {
+                showStatusAlert('Payment slip successfully audited and student enrollment activated.', 'success', () => {
+                    window.location.reload();
+                });
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showStatusAlert('Connection error. Could not approve payment.', 'error');
         });
     }
 
@@ -1906,8 +2452,17 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         })
         .then(res => res.json())
         .then(data => {
-            alert('Receipt slip rejected.');
-            window.location.reload();
+            if (data.error) {
+                showStatusAlert('Error: ' + data.error, 'error');
+            } else {
+                showStatusAlert('Receipt slip rejected.', 'success', () => {
+                    window.location.reload();
+                });
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showStatusAlert('Connection error. Could not reject payment.', 'error');
         });
     }    // Wallets & Add Modal
     function openAddWalletModal() {
@@ -1929,10 +2484,11 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                alert('Account wallet registered successfully.');
-                window.location.reload();
+                showStatusAlert('Account wallet registered successfully.', 'success', () => {
+                    window.location.reload();
+                });
             } else {
-                alert('Error: ' + data.error);
+                showStatusAlert('Error: ' + data.error, 'error');
             }
         });
     }
@@ -1947,7 +2503,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             if (data.success) {
                 window.location.reload();
             } else {
-                alert('Error: ' + data.error);
+                showStatusAlert('Error: ' + data.error, 'error');
             }
         });
     }

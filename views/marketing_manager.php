@@ -43,7 +43,7 @@ if (count($campaignPerformances) > 0) {
 <div class="w-full flex-1 flex flex-col md:flex-row min-h-0 bg-slate-900 text-slate-100 font-sans">
     <!-- Sidebar navigation -->
     <div class="w-full md:w-64 bg-slate-950 p-4 md:p-6 flex flex-col border-b md:border-b-0 md:border-r border-slate-800 md:shrink-0">
-        <div class="mb-4 md:mb-8">
+        <div class="mb-4 md:mb-8 min-w-0">
             <span class="text-xs tracking-widest text-[#3b82f6] font-mono block mb-1">MARKETING MANAGER</span>
             <h2 class="text-base md:text-lg font-bold truncate text-slate-100"><?= htmlspecialchars($currentUser['fullName']) ?></h2>
             <p class="text-xs text-slate-400 font-mono truncate"><?= htmlspecialchars($currentUser['email']) ?></p>
@@ -112,6 +112,15 @@ if (count($campaignPerformances) > 0) {
                 <i data-lucide="network" class="w-4.5 h-4.5"></i>
                 <span>Marketers Network</span>
             </button>
+
+            <button 
+                onclick="switchTab('directory')"
+                id="tab-btn-directory"
+                class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+            >
+                <i data-lucide="search" class="w-4.5 h-4.5"></i>
+                <span>Search Directory</span>
+            </button>
         </nav>
     </div>
 
@@ -120,36 +129,70 @@ if (count($campaignPerformances) > 0) {
         
         <!-- Stats overview header -->
         <div class="bg-slate-950/40 border-b border-slate-800/60 p-4 md:px-8 py-6">
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-7xl mx-auto">
-                <div class="p-3.5 bg-slate-950/60 rounded-xl border border-slate-800/60 flex items-center gap-3">
-                    <div class="p-2 bg-blue-500/10 rounded-lg text-blue-400"><i data-lucide="compass" class="w-5 h-5"></i></div>
-                    <div>
-                        <span class="text-[10px] text-slate-500 block font-mono">ACTIVE STRATEGIES</span>
-                        <span class="text-lg font-bold text-white font-mono"><?= $totalStrategies ?></span>
+            <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-6 max-w-7xl mx-auto">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 flex-1">
+                    <div class="p-3.5 bg-slate-950/60 rounded-xl border border-slate-800/60 flex items-center gap-3">
+                        <div class="p-2 bg-blue-500/10 rounded-lg text-blue-400"><i data-lucide="compass" class="w-5 h-5"></i></div>
+                        <div>
+                            <span class="text-[10px] text-slate-500 block font-mono">ACTIVE STRATEGIES</span>
+                            <span class="text-lg font-bold text-white font-mono"><?= $totalStrategies ?></span>
+                        </div>
+                    </div>
+                    <div class="p-3.5 bg-slate-950/60 rounded-xl border border-slate-800/60 flex items-center gap-3">
+                        <div class="p-2 bg-amber-500/10 rounded-lg text-amber-400"><i data-lucide="clock" class="w-5 h-5"></i></div>
+                        <div>
+                            <span class="text-[10px] text-slate-500 block font-mono">PENDING TASKS</span>
+                            <span class="text-lg font-bold text-white font-mono"><?= $pendingTasks ?></span>
+                        </div>
+                    </div>
+                    <div class="p-3.5 bg-slate-950/60 rounded-xl border border-slate-800/60 flex items-center gap-3">
+                        <div class="p-2 bg-emerald-500/10 rounded-lg text-emerald-400"><i data-lucide="line-chart" class="w-5 h-5"></i></div>
+                        <div>
+                            <span class="text-[10px] text-slate-500 block font-mono">CAMPAIGNS AVG CTR</span>
+                            <span class="text-lg font-bold text-white font-mono"><?= $averageCtr ?>%</span>
+                        </div>
+                    </div>
+                    <div class="p-3.5 bg-slate-950/60 rounded-xl border border-slate-800/60 flex items-center gap-3">
+                        <div class="p-2 bg-[#10b981]/10 rounded-lg text-[#10b981]"><i data-lucide="users" class="w-5 h-5"></i></div>
+                        <div>
+                            <span class="text-[10px] text-slate-500 block font-mono">TOTAL MARKETERS</span>
+                            <span class="text-lg font-bold text-white font-mono"><?= count($marketers) ?></span>
+                        </div>
                     </div>
                 </div>
-                <div class="p-3.5 bg-slate-950/60 rounded-xl border border-slate-800/60 flex items-center gap-3">
-                    <div class="p-2 bg-amber-500/10 rounded-lg text-amber-400"><i data-lucide="clock" class="w-5 h-5"></i></div>
-                    <div>
-                        <span class="text-[10px] text-slate-500 block font-mono">PENDING TASKS</span>
-                        <span class="text-lg font-bold text-white font-mono"><?= $pendingTasks ?></span>
+                <!-- Interactive Financial Cards -->
+                <div class="flex flex-row gap-4 shrink-0 justify-between md:justify-start">
+                    <!-- Total Income Card -->
+                    <div onclick="openWithdrawalRequestModal()" class="p-4 w-44 md:w-52 bg-gradient-to-br from-blue-950/50 to-slate-950/60 border border-slate-800 hover:border-blue-500/50 rounded-xl glass-panel cursor-pointer transform hover:scale-[1.02] transition-all duration-200 group relative">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] text-slate-400 font-mono block uppercase tracking-wider">Total Income</span>
+                            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                        </div>
+                        <span class="text-lg md:text-xl font-black text-white font-mono">Rs. <?= number_format($userTotalIncome, 2) ?></span>
+                        <div class="text-[9px] text-blue-400 font-sans mt-1.5 flex items-center gap-1 group-hover:text-blue-300 transition-colors">
+                            <i data-lucide="wallet" class="w-3 h-3"></i>
+                            <span>Request Withdrawal</span>
+                        </div>
                     </div>
-                </div>
-                <div class="p-3.5 bg-slate-950/60 rounded-xl border border-slate-800/60 flex items-center gap-3">
-                    <div class="p-2 bg-emerald-500/10 rounded-lg text-emerald-400"><i data-lucide="line-chart" class="w-5 h-5"></i></div>
-                    <div>
-                        <span class="text-[10px] text-slate-500 block font-mono">CAMPAIGNS AVG CTR</span>
-                        <span class="text-lg font-bold text-white font-mono"><?= $averageCtr ?>%</span>
-                    </div>
-                </div>
-                <div class="p-3.5 bg-slate-950/60 rounded-xl border border-slate-800/60 flex items-center gap-3">
-                    <div class="p-2 bg-[#10b981]/10 rounded-lg text-[#10b981]"><i data-lucide="users" class="w-5 h-5"></i></div>
-                    <div>
-                        <span class="text-[10px] text-slate-500 block font-mono">TOTAL MARKETERS</span>
-                        <span class="text-lg font-bold text-white font-mono"><?= count($marketers) ?></span>
+                    <!-- Total Withdrawal Card -->
+                    <div onclick="openWithdrawalHistoryModal()" class="p-4 w-44 md:w-52 bg-gradient-to-br from-emerald-950/50 to-slate-950/60 border border-slate-800 hover:border-emerald-500/50 rounded-xl glass-panel cursor-pointer transform hover:scale-[1.02] transition-all duration-200 group relative">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] text-slate-400 font-mono block uppercase tracking-wider">Total Withdrawal</span>
+                            <i data-lucide="history" class="w-3.5 h-3.5 text-emerald-400 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                        </div>
+                        <span class="text-lg md:text-xl font-black text-white font-mono">Rs. <?= number_format($userTotalWithdrawal, 2) ?></span>
+                        <div class="text-[9px] text-emerald-400 font-sans mt-1.5 flex items-center gap-1 group-hover:text-emerald-300 transition-colors">
+                            <i data-lucide="list" class="w-3 h-3"></i>
+                            <span>View History</span>
+                        </div>
                     </div>
                 </div>
             </div>
+        </div>
+
+        <!-- Tab: Search Directory -->
+        <div id="tab-content-directory" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <?php require_once __DIR__ . '/shared_directory.php'; ?>
         </div>
 
         <!-- Tab: Strategies -->
@@ -564,12 +607,16 @@ if (count($campaignPerformances) > 0) {
                         <input type="text" id="mkt-reg-name" placeholder="e.g. Sahan Gunathilake" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
                     </div>
                     <div>
-                        <label class="text-slate-400 block mb-1">Student Username (Create for Student)</label>
-                        <input type="text" id="mkt-reg-username" placeholder="e.g. sahan123" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        <label class="text-slate-400 block mb-1">Student Username (Auto-Generated)</label>
+                        <input type="text" id="mkt-reg-username" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-slate-400 cursor-not-allowed" readonly required />
                     </div>
                     <div>
                         <label class="text-slate-400 block mb-1">Mobile Telephone Channel</label>
                         <input type="text" id="mkt-reg-phone" placeholder="e.g. +94 77 123 4567" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                    </div>
+                    <div>
+                        <label class="text-slate-400 block mb-1">NIC (National Identity Card)</label>
+                        <input type="text" id="mkt-reg-nic" placeholder="e.g. 199912345678 or 991234567V" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
                     </div>
                     <div>
                         <label class="text-slate-400 block mb-1">Correspondence Email Address</label>
@@ -795,6 +842,13 @@ if (count($campaignPerformances) > 0) {
         }
     }
 
+    function populateStudentUsername() {
+        const usernameInput = document.getElementById('mkt-reg-username');
+        if (usernameInput && window.nextStudentUsername) {
+            usernameInput.value = window.nextStudentUsername;
+        }
+    }
+
     function switchTab(tabId) {
         tabPanes.forEach(p => p.classList.add('hidden'));
         tabBtns.forEach(b => {
@@ -815,6 +869,7 @@ if (count($campaignPerformances) > 0) {
 
         if (tabId === 'register-student') {
             generateStudentKey();
+            populateStudentUsername();
         }
     }
 
@@ -823,6 +878,7 @@ if (count($campaignPerformances) > 0) {
 
     document.addEventListener('DOMContentLoaded', () => {
         generateStudentKey();
+        populateStudentUsername();
     });
 
     // Strategy submits
@@ -842,10 +898,11 @@ if (count($campaignPerformances) > 0) {
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                alert('Strategy plan added successfully.');
-                window.location.reload();
+                showStatusAlert('Strategy plan added successfully.', 'success', () => {
+                    window.location.reload();
+                });
             } else {
-                alert('Error: ' + data.error);
+                showStatusAlert('Error: ' + data.error, 'error');
             }
         });
     }
@@ -880,10 +937,11 @@ if (count($campaignPerformances) > 0) {
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                alert('Task delegated successfully.');
-                window.location.reload();
+                showStatusAlert('Task delegated successfully.', 'success', () => {
+                    window.location.reload();
+                });
             } else {
-                alert('Error: ' + data.error);
+                showStatusAlert('Error: ' + data.error, 'error');
             }
         });
     }
@@ -932,8 +990,9 @@ if (count($campaignPerformances) > 0) {
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                alert('Task review feedback committed.');
-                window.location.reload();
+                showStatusAlert('Task review feedback committed.', 'success', () => {
+                    window.location.reload();
+                });
             }
         });
     }
@@ -954,8 +1013,9 @@ if (count($campaignPerformances) > 0) {
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                alert('Brand direction guideline published successfully.');
-                window.location.reload();
+                showStatusAlert('Brand direction guideline published successfully.', 'success', () => {
+                    window.location.reload();
+                });
             }
         });
     }
@@ -992,8 +1052,9 @@ if (count($campaignPerformances) > 0) {
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                alert('Campaign performance metrics logged.');
-                window.location.reload();
+                showStatusAlert('Campaign performance metrics logged.', 'success', () => {
+                    window.location.reload();
+                });
             }
         });
     }
@@ -1040,16 +1101,16 @@ if (count($campaignPerformances) > 0) {
                 if (data.success) {
                     document.getElementById('mkt-reg-slip-url').value = data.url;
                     label.innerText = file.name;
-                    alert('Payment slip uploaded successfully!');
+                    showStatusAlert('Payment slip uploaded successfully!', 'success');
                 } else {
-                    alert('Upload failed: ' + (data.error || 'Unknown error'));
+                    showStatusAlert('Upload failed: ' + (data.error || 'Unknown error'), 'error');
                 }
             })
             .catch(err => {
                 btn.innerHTML = originalText;
                 if (window.lucide) lucide.createIcons();
                 btn.disabled = false;
-                alert('Connection error. Could not upload payment slip.');
+                showStatusAlert('Connection error. Could not upload payment slip.', 'error');
             });
         };
         reader.readAsDataURL(file);
@@ -1060,6 +1121,7 @@ if (count($campaignPerformances) > 0) {
         const fullName = document.getElementById('mkt-reg-name').value;
         const username = document.getElementById('mkt-reg-username').value;
         const phone = document.getElementById('mkt-reg-phone').value;
+        const nic = document.getElementById('mkt-reg-nic').value;
         const email = document.getElementById('mkt-reg-email').value;
         const password = document.getElementById('mkt-reg-password').value;
         const country = document.getElementById('mkt-reg-country').value;
@@ -1077,33 +1139,24 @@ if (count($campaignPerformances) > 0) {
         fetch('api.php?action=users', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ fullName, username, phone, email, password, country, courseId, addedBy, slipUrl, role, status })
+            body: JSON.stringify({ fullName, username, phone, nic, email, password, country, courseId, addedBy, slipUrl, role, status })
         })
         .then(res => res.json())
         .then(data => {
             if (data.error) {
                 errAlert.innerText = data.error;
                 errAlert.classList.remove('hidden');
+                showStatusAlert(data.error, 'error');
             } else {
-                succAlert.innerText = "Student account successfully deployed with pending course enrollment.";
-                succAlert.classList.remove('hidden');
-                document.getElementById('mkt-reg-name').value = "";
-                document.getElementById('mkt-reg-username').value = "";
-                document.getElementById('mkt-reg-phone').value = "";
-                document.getElementById('mkt-reg-email').value = "";
-                document.getElementById('mkt-reg-password').value = "";
-                document.getElementById('mkt-reg-course').value = "";
-                document.getElementById('mkt-reg-slip-url').value = "";
-                document.getElementById('mkt-reg-slip-filename').innerText = "No file selected";
-                
-                setTimeout(() => {
+                showStatusAlert("Student account successfully deployed with pending course enrollment.", "success", () => {
                     window.location.reload();
-                }, 1500);
+                });
             }
         })
         .catch(err => {
             errAlert.innerText = "Failed to communicate with API server.";
             errAlert.classList.remove('hidden');
+            showStatusAlert("Failed to communicate with API server.", 'error');
         });
     }
 

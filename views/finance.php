@@ -153,7 +153,7 @@ if (empty($chartLabels)) {
 <div class="w-full flex-1 flex flex-col md:flex-row min-h-0 bg-slate-900 text-slate-100 font-sans">
     <!-- Sidebar navigation -->
     <div class="w-full md:w-64 bg-slate-950 p-4 md:p-6 flex flex-col border-b md:border-b-0 md:border-r border-slate-800 md:shrink-0">
-        <div class="mb-4 md:mb-8">
+        <div class="mb-4 md:mb-8 min-w-0">
             <span class="text-xs tracking-widest text-[#10b981] font-mono block mb-1">ACCOUNTANT CONSOLE</span>
             <h2 class="text-base md:text-lg font-bold truncate text-slate-100"><?= htmlspecialchars($currentUser['fullName']) ?></h2>
             <p class="text-xs text-slate-400 font-mono truncate"><?= htmlspecialchars($currentUser['email']) ?></p>
@@ -228,10 +228,37 @@ if (empty($chartLabels)) {
         
         <!-- Tab: Dashboard -->
         <div id="tab-content-dashboard" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
-            <div class="mb-6 flex justify-between items-center">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6 mb-6">
                 <div>
-                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Financial Dashboard</h1>
+                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Financial Dashboard</h1>
                     <p class="text-slate-400 text-sm mt-1">Real-time summaries of certified cash flow, expenses, net profits, and bank receipts verification alerts.</p>
+                </div>
+                <!-- Accountant Earnings Metrics -->
+                <div class="flex gap-4">
+                    <!-- Total Income Card -->
+                    <div onclick="openWithdrawalRequestModal()" class="p-4 w-44 md:w-52 bg-gradient-to-br from-blue-950/50 to-slate-950/60 border border-slate-800 hover:border-blue-500/50 rounded-xl glass-panel cursor-pointer transform hover:scale-[1.02] transition-all duration-200 group relative">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] text-slate-400 font-mono block uppercase tracking-wider">Total Income</span>
+                            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                        </div>
+                        <span class="text-lg md:text-xl font-black text-white font-mono">Rs. <?= number_format($userTotalIncome, 2) ?></span>
+                        <div class="text-[9px] text-blue-400 font-sans mt-1.5 flex items-center gap-1 group-hover:text-blue-300 transition-colors">
+                            <i data-lucide="wallet" class="w-3 h-3"></i>
+                            <span>Request Withdrawal</span>
+                        </div>
+                    </div>
+                    <!-- Total Withdrawal Card -->
+                    <div onclick="openWithdrawalHistoryModal()" class="p-4 w-44 md:w-52 bg-gradient-to-br from-emerald-950/50 to-slate-950/60 border border-slate-800 hover:border-emerald-500/50 rounded-xl glass-panel cursor-pointer transform hover:scale-[1.02] transition-all duration-200 group relative">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] text-slate-400 font-mono block uppercase tracking-wider">Total Withdrawal</span>
+                            <i data-lucide="history" class="w-3.5 h-3.5 text-emerald-400 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                        </div>
+                        <span class="text-lg md:text-xl font-black text-white font-mono">Rs. <?= number_format($userTotalWithdrawal, 2) ?></span>
+                        <div class="text-[9px] text-emerald-450 font-sans mt-1.5 flex items-center gap-1 group-hover:text-emerald-300 transition-colors">
+                            <i data-lucide="list" class="w-3 h-3"></i>
+                            <span>View History</span>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -395,6 +422,74 @@ if (empty($chartLabels)) {
             <div>
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Salaries & Commissions Desk</h1>
                 <p class="text-slate-400 text-sm mt-1">Audit auto-calculated lecturer earnings (60% course fee share) and marketer commission payouts (based on settings). Settle balances and disburse payouts in real-time.</p>
+            </div>
+
+            <!-- Pending Withdrawal Requests Section -->
+            <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
+                <h3 class="font-bold text-sm mb-4 text-white flex items-center gap-2 font-sans">
+                    <i data-lucide="clock" class="text-amber-500 w-4 h-4 animate-pulse"></i>
+                    <span>Pending Withdrawal Requests</span>
+                </h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left font-sans">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                <th class="py-2.5">Requested At</th>
+                                <th class="py-2.5">User Details</th>
+                                <th class="py-2.5">Bank Account Details</th>
+                                <th class="py-2.5">Amount</th>
+                                <th class="py-2.5 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800">
+                            <?php 
+                            $withdrawalRequests = isset($db['withdrawal_requests']) ? $db['withdrawal_requests'] : [];
+                            $pendingWithdrawals = array_filter($withdrawalRequests, function($w) {
+                                return $w['status'] === 'Pending';
+                            });
+                            usort($pendingWithdrawals, function($a, $b) {
+                                return strcmp($b['createdAt'] ?? '', $a['createdAt'] ?? '');
+                            });
+                            foreach ($pendingWithdrawals as $wreq):
+                            ?>
+                                <tr class="hover:bg-slate-900/50 transition border-b border-slate-850">
+                                    <td class="py-3 font-mono text-slate-400">
+                                        <?= date('Y-m-d H:i', strtotime($wreq['createdAt'])) ?>
+                                    </td>
+                                    <td class="py-3">
+                                        <span class="font-bold text-slate-200 block"><?= htmlspecialchars($wreq['userName']) ?></span>
+                                        <span class="text-[10px] text-slate-500 font-mono block"><?= htmlspecialchars($wreq['userRole']) ?></span>
+                                    </td>
+                                    <td class="py-3">
+                                        <div class="text-slate-300 font-mono text-[10px]">
+                                            <span class="font-bold text-slate-400 font-sans block"><?= htmlspecialchars($wreq['bankName']) ?></span>
+                                            <span>Acc: <?= htmlspecialchars($wreq['bankAccountNumber']) ?></span><br>
+                                            <span>Holder: <?= htmlspecialchars($wreq['bankAccountHolder']) ?></span>
+                                        </div>
+                                    </td>
+                                    <td class="py-3 font-mono font-bold text-slate-200">Rs. <?= number_format($wreq['amount'], 2) ?></td>
+                                    <td class="py-3 text-right space-x-1 whitespace-nowrap">
+                                        <button 
+                                            onclick="openSettleWithdrawalModal('<?= $wreq['id'] ?>', '<?= htmlspecialchars($wreq['userName']) ?>', <?= $wreq['amount'] ?>)"
+                                            class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold rounded text-xs font-semibold transition"
+                                        >
+                                            Settle
+                                        </button>
+                                        <button 
+                                            onclick="handleRejectWithdrawal('<?= $wreq['id'] ?>')"
+                                            class="px-2.5 py-1 bg-rose-650 hover:bg-rose-600 text-slate-200 border border-rose-500/25 rounded text-xs font-semibold transition"
+                                        >
+                                            Reject
+                                        </button>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                            <?php if (empty($pendingWithdrawals)): ?>
+                                <tr><td colspan="5" class="py-6 text-center text-slate-500">No pending withdrawal requests.</td></tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -627,6 +722,31 @@ if (empty($chartLabels)) {
                     </form>
                 </div>
             </div>
+
+            <!-- Settle Withdrawal Request Modal -->
+            <div id="settle-withdrawal-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
+                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
+                    <h3 class="font-bold text-sm mb-2 text-white font-sans">Settle Payout Withdrawal Request</h3>
+                    <p class="text-slate-400 mb-4 font-sans" id="settle-wreq-desc"></p>
+                    
+                    <form onsubmit="handleSettleWithdrawalSubmit(event)" class="space-y-4">
+                        <input type="hidden" id="settle-wreq-id" />
+                        <div>
+                            <label class="text-slate-400 block mb-1 font-sans">Select Disbursing Wallet Account</label>
+                            <select id="settle-wreq-wallet-id" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
+                                <option value="">&mdash; Select Wallet &mdash;</option>
+                                <?php foreach ($wallets as $w): ?>
+                                    <option value="<?= $w['id'] ?>"><?= htmlspecialchars($w['name']) ?> (Rs. <?= number_format($w['balance'], 2) ?>)</option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="flex gap-2 justify-end pt-2">
+                            <button type="button" onclick="closeSettleWithdrawalModal()" class="px-4 py-2 bg-slate-905 border border-slate-800 text-slate-400 rounded hover:text-white font-sans">Cancel</button>
+                            <button type="submit" class="px-4 py-2 bg-emerald-600 text-xs font-bold text-slate-950 rounded hover:opacity-90 font-sans">Approve & Settle</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
 
         <!-- Tab: Wallets & Accounts -->
@@ -835,11 +955,49 @@ if (empty($chartLabels)) {
                             </div>
                             <div>
                                 <span class="text-slate-500 block font-mono text-[9px]">PAYMENT VALUE</span>
-                                <span id="audit-amount" class="font-bold text-emerald-450"></span>
+                                <span id="audit-amount" class="font-bold text-emerald-400"></span>
                             </div>
                             <div class="col-span-2">
                                 <span class="text-slate-500 block font-mono text-[9px]">TARGET COURSE</span>
                                 <span id="audit-course" class="font-bold text-slate-200"></span>
+                            </div>
+                        </div>
+
+                        <!-- Student Profile Details Panel -->
+                        <div class="bg-slate-900 border border-slate-800 p-3 rounded space-y-2">
+                            <span class="text-blue-400 block font-bold text-[10px] uppercase tracking-wider border-b border-slate-800 pb-1 flex items-center gap-1.5">
+                                <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                                Student Profile Details
+                            </span>
+                            <div class="grid grid-cols-2 gap-2 text-[11px]">
+                                <div>
+                                    <span class="text-slate-500 block font-mono text-[9px]">SYSTEM USERNAME</span>
+                                    <span id="audit-student-username" class="text-slate-200 font-semibold font-mono">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 block font-mono text-[9px]">EMAIL ADDRESS</span>
+                                    <span id="audit-student-email" class="text-slate-200 font-semibold font-mono break-all">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 block font-mono text-[9px]">PHONE NUMBER</span>
+                                    <span id="audit-student-phone" class="text-slate-200 font-semibold">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 block font-mono text-[9px]">NIC NUMBER</span>
+                                    <span id="audit-student-nic" class="text-slate-200 font-semibold font-mono">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 block font-mono text-[9px]">REGISTERED BY</span>
+                                    <span id="audit-student-registeredby" class="text-slate-200 font-semibold">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 block font-mono text-[9px]">COUNTRY / STATUS</span>
+                                    <span id="audit-student-country-status" class="text-slate-200 font-semibold">-</span>
+                                </div>
+                                <div class="col-span-2">
+                                    <span class="text-slate-500 block font-mono text-[9px]">REGISTRATION DATE</span>
+                                    <span id="audit-student-joined" class="text-slate-200 font-semibold font-mono">-</span>
+                                </div>
                             </div>
                         </div>
 
@@ -981,6 +1139,9 @@ if (empty($chartLabels)) {
 </div>
 
 <script>
+    // Lookup map of all system users
+    const systemUsersMap = <?= json_encode(empty($users) ? (object)[] : array_combine(array_column($users, 'id'), $users)) ?>;
+
     // Tab switcher
     const tabPanes = document.querySelectorAll('.tab-pane');
     const tabBtns = document.querySelectorAll('.tab-btn');
@@ -1152,10 +1313,11 @@ if (empty($chartLabels)) {
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                alert('Account wallet registered successfully.');
-                window.location.reload();
+                showStatusAlert('Account wallet registered successfully.', 'success', () => {
+                    window.location.reload();
+                });
             } else {
-                alert('Error: ' + data.error);
+                showStatusAlert('Error: ' + data.error, 'error');
             }
         });
     }
@@ -1170,7 +1332,7 @@ if (empty($chartLabels)) {
             if (data.success) {
                 window.location.reload();
             } else {
-                alert('Error: ' + data.error);
+                showStatusAlert('Error: ' + data.error, 'error');
             }
         });
     }
@@ -1197,10 +1359,11 @@ if (empty($chartLabels)) {
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                alert('Expense logged and balance debited successfully.');
-                window.location.reload();
+                showStatusAlert('Expense logged and balance debited successfully.', 'success', () => {
+                    window.location.reload();
+                });
             } else {
-                alert('Error: ' + data.error);
+                showStatusAlert('Error: ' + data.error, 'error');
             }
         });
     }
@@ -1226,10 +1389,11 @@ if (empty($chartLabels)) {
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                alert('Funds shifted and balances updated.');
-                window.location.reload();
+                showStatusAlert('Funds shifted and balances updated.', 'success', () => {
+                    window.location.reload();
+                });
             } else {
-                alert('Error: ' + data.error);
+                showStatusAlert('Error: ' + data.error, 'error');
             }
         });
     }
@@ -1276,11 +1440,14 @@ if (empty($chartLabels)) {
 
         Promise.all(payPromises).then(() => {
             if (hasError) {
-                alert(`Settled ${settledCount} commissions, but some encountered error limits.`);
+                showStatusAlert(`Settled ${settledCount} commissions, but some encountered error limits.`, 'error', () => {
+                    window.location.reload();
+                });
             } else {
-                alert('All pending lecturer commissions paid out.');
+                showStatusAlert('All pending lecturer commissions paid out.', 'success', () => {
+                    window.location.reload();
+                });
             }
-            window.location.reload();
         });
     }
 
@@ -1326,11 +1493,14 @@ if (empty($chartLabels)) {
 
         Promise.all(payPromises).then(() => {
             if (hasError) {
-                alert(`Settled ${settledCount} marketer payouts, but some encountered error limits.`);
+                showStatusAlert(`Settled ${settledCount} marketer payouts, but some encountered error limits.`, 'error', () => {
+                    window.location.reload();
+                });
             } else {
-                alert('All pending marketer commissions paid out.');
+                showStatusAlert('All pending marketer commissions paid out.', 'success', () => {
+                    window.location.reload();
+                });
             }
-            window.location.reload();
         });
     }
 
@@ -1343,6 +1513,44 @@ if (empty($chartLabels)) {
         document.getElementById('audit-course').innerText = payment.courseTitle;
         document.getElementById('audit-wallet-id').value = "";
         document.getElementById('audit-txn-id').value = "";
+
+        // Fetch and display student profile information
+        const student = (typeof systemUsersMap !== 'undefined' && systemUsersMap[payment.studentId]) ? systemUsersMap[payment.studentId] : null;
+
+        document.getElementById('audit-student-username').innerText = student ? (student.username || '-') : '-';
+        document.getElementById('audit-student-email').innerText = student ? (student.email || '-') : payment.studentEmail || '-';
+        document.getElementById('audit-student-phone').innerText = student ? (student.phone || '-') : '-';
+        document.getElementById('audit-student-nic').innerText = student ? (student.nic || '-') : '-';
+
+        let addedByText = '-';
+        if (student) {
+            if (student.registeredById) {
+                const referrer = systemUsersMap[student.registeredById];
+                if (referrer) {
+                    addedByText = referrer.fullName + ' (' + (referrer.username || referrer.role) + ')';
+                } else if (student.registeredByName) {
+                    addedByText = student.registeredByName;
+                }
+            } else if (student.registeredByName) {
+                addedByText = student.registeredByName;
+            } else {
+                addedByText = 'Self Registered / Admin';
+            }
+        }
+        document.getElementById('audit-student-registeredby').innerText = addedByText;
+
+        let countryStatusText = '-';
+        if (student) {
+            const country = student.country || 'Sri Lanka';
+            const status = student.status || 'Active';
+            countryStatusText = country + ' • [' + status + ']';
+        }
+        document.getElementById('audit-student-country-status').innerText = countryStatusText;
+        document.getElementById('audit-student-joined').innerText = student ? (student.createdAt ? student.createdAt.substring(0, 19).replace('T', ' ') : '-') : '-';
+
+        if (window.lucide) {
+            lucide.createIcons();
+        }
 
         const previewImg = document.getElementById('audit-slip-preview');
         const linkBtn = document.getElementById('audit-slip-link');
@@ -1377,8 +1585,17 @@ if (empty($chartLabels)) {
         })
         .then(res => res.json())
         .then(data => {
-            alert('Payment slip successfully audited, assets allocated, and student active.');
-            window.location.reload();
+            if (data.error) {
+                showStatusAlert('Error: ' + data.error, 'error');
+            } else {
+                showStatusAlert('Payment slip successfully audited, assets allocated, and student active.', 'success', () => {
+                    window.location.reload();
+                });
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showStatusAlert('Connection error. Could not approve payment.', 'error');
         });
     }
 
@@ -1393,8 +1610,80 @@ if (empty($chartLabels)) {
         })
         .then(res => res.json())
         .then(data => {
-            alert('Receipt slip rejected.');
-            window.location.reload();
+            if (data.error) {
+                showStatusAlert('Error: ' + data.error, 'error');
+            } else {
+                showStatusAlert('Receipt slip rejected.', 'success', () => {
+                    window.location.reload();
+                });
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showStatusAlert('Connection error. Could not reject payment.', 'error');
+        });
+    }
+
+    function openSettleWithdrawalModal(id, name, amount) {
+        document.getElementById('settle-withdrawal-modal').classList.remove('hidden');
+        document.getElementById('settle-wreq-id').value = id;
+        document.getElementById('settle-wreq-desc').innerText = "Select the disbursing bank account/wallet to pay Rs. " + Number(amount).toLocaleString(undefined, {minimumFractionDigits: 2}) + " to " + name + ".";
+        document.getElementById('settle-wreq-wallet-id').value = "";
+    }
+
+    function closeSettleWithdrawalModal() {
+        document.getElementById('settle-withdrawal-modal').classList.add('hidden');
+    }
+
+    function handleSettleWithdrawalSubmit(e) {
+        e.preventDefault();
+        const id = document.getElementById('settle-wreq-id').value;
+        const walletId = document.getElementById('settle-wreq-wallet-id').value;
+
+        fetch('api.php?action=withdrawal-requests&id=' + id, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'Approved', walletId })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showStatusAlert('Settlement failed: ' + data.error, 'error');
+            } else {
+                showStatusAlert('Withdrawal request settled successfully!', 'success', () => {
+                    window.location.reload();
+                });
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showStatusAlert('An error occurred during settlement request.', 'error');
+        });
+    }
+
+    function handleRejectWithdrawal(id) {
+        if (!confirm('Are you sure you want to reject this payout withdrawal request?')) {
+            return;
+        }
+
+        fetch('api.php?action=withdrawal-requests&id=' + id, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'Rejected' })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showStatusAlert('Rejection failed: ' + data.error, 'error');
+            } else {
+                showStatusAlert('Withdrawal request rejected.', 'success', () => {
+                    window.location.reload();
+                });
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showStatusAlert('An error occurred during rejection request.', 'error');
         });
     }
 

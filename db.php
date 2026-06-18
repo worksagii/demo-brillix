@@ -32,7 +32,8 @@ function getDefaultDB() {
                 "status" => "Active",
                 "phone" => "+94 77 123 4567",
                 "country" => "Sri Lanka",
-                "createdAt" => "2026-01-01T08:00:00Z"
+                "createdAt" => "2026-01-01T08:00:00Z",
+                "profileImage" => ""
             ],
             [
                 "id" => "usr-owner",
@@ -44,7 +45,8 @@ function getDefaultDB() {
                 "status" => "Active",
                 "phone" => "+94 71 888 2233",
                 "country" => "Sri Lanka",
-                "createdAt" => "2026-01-02T09:30:00Z"
+                "createdAt" => "2026-01-02T09:30:00Z",
+                "profileImage" => ""
             ],
             [
                 "id" => "usr-ops",
@@ -56,7 +58,8 @@ function getDefaultDB() {
                 "status" => "Active",
                 "phone" => "+94 72 444 5566",
                 "country" => "Sri Lanka",
-                "createdAt" => "2026-01-05T10:15:00Z"
+                "createdAt" => "2026-01-05T10:15:00Z",
+                "profileImage" => ""
             ],
             [
                 "id" => "usr-lecturer",
@@ -68,7 +71,8 @@ function getDefaultDB() {
                 "status" => "Active",
                 "phone" => "+94 77 555 1212",
                 "country" => "Sri Lanka",
-                "createdAt" => "2026-01-03T14:20:00Z"
+                "createdAt" => "2026-01-03T14:20:00Z",
+                "profileImage" => ""
             ],
             [
                 "id" => "usr-marketer",
@@ -80,7 +84,12 @@ function getDefaultDB() {
                 "status" => "Active",
                 "phone" => "+94 70 777 8899",
                 "country" => "Sri Lanka",
-                "createdAt" => "2026-01-10T09:00:00Z"
+                "createdAt" => "2026-01-10T09:00:00Z",
+                "profileImage" => "",
+                "bankName" => "",
+                "bankBranch" => "",
+                "bankAccountNumber" => "",
+                "bankAccountHolder" => ""
             ],
             [
                 "id" => "usr-student",
@@ -92,7 +101,8 @@ function getDefaultDB() {
                 "status" => "Active",
                 "phone" => "+94 75 222 3344",
                 "country" => "Sri Lanka",
-                "createdAt" => "2026-02-01T10:00:00Z"
+                "createdAt" => "2026-02-01T10:00:00Z",
+                "profileImage" => ""
             ],
             [
                 "id" => "usr-finance",
@@ -104,7 +114,8 @@ function getDefaultDB() {
                 "status" => "Active",
                 "phone" => "+94 76 999 8811",
                 "country" => "Sri Lanka",
-                "createdAt" => "2026-01-06T11:00:00Z"
+                "createdAt" => "2026-01-06T11:00:00Z",
+                "profileImage" => ""
             ],
             [
                 "id" => "usr-mkt-manager",
@@ -116,7 +127,12 @@ function getDefaultDB() {
                 "status" => "Active",
                 "phone" => "+94 77 111 2233",
                 "country" => "Sri Lanka",
-                "createdAt" => "2026-01-12T09:00:00Z"
+                "createdAt" => "2026-01-12T09:00:00Z",
+                "profileImage" => "",
+                "bankName" => "",
+                "bankBranch" => "",
+                "bankAccountNumber" => "",
+                "bankAccountHolder" => ""
             ]
         ],
         "courses" => [
@@ -227,6 +243,7 @@ function getDefaultDB() {
         "salaries" => [
             ["id" => "sal-1", "lecturerId" => "usr-lecturer", "lecturerName" => "Prof. Rohan Silva", "courseId" => "crs-mern", "courseTitle" => "Full Stack Cloud Application Development (MERN & Vite)", "studentId" => "usr-student", "studentName" => "Sahan Gunathilake", "amount" => 27000.00, "status" => "Pending", "createdAt" => "2026-06-01T09:00:00Z"]
         ],
+        "withdrawal_requests" => [],
         "expenses" => [
             ["id" => "exp-1", "category" => "Marketing", "amount" => 15000.00, "description" => "Facebook Lead Generation Ads Campaign", "walletId" => "wlt-1", "createdAt" => "2026-06-02T10:00:00Z"],
             ["id" => "exp-2", "category" => "Operations", "amount" => 4500.00, "description" => "Zoom Enterprise Monthly Licensing", "walletId" => "wlt-3", "createdAt" => "2026-06-03T11:00:00Z"]
@@ -326,10 +343,10 @@ function getDefaultDB() {
                 "Student" => ["courses", "assignments", "quizzes", "billing", "help"],
                 "Lecturer" => ["courses", "assignments", "grading", "attendance"],
                 "Marketing Team" => ["tasks", "guidelines"],
-                "Operations Manager" => ["enroll", "tickets", "announcements", "courses", "revenues", "slips"],
+                "Operations Manager" => ["enroll", "tickets", "announcements", "courses", "revenues", "slips", "whitelabel", "theme-engine", "scheduler"],
                 "Accountant Manager" => ["dashboard", "transactions", "salaries", "wallets", "reports"],
                 "Marketing Manager" => ["strategies", "tasks", "guidelines", "performance"],
-                "Owner" => ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips"]
+                "Owner" => ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips", "scheduler"]
             ]
         ],
         "quizzes" => [
@@ -405,7 +422,8 @@ function getDefaultDB() {
         ],
         "marketer_payouts" => [],
         "session_logs" => [],
-        "emails" => []
+        "emails" => [],
+        "calendar_events" => []
     ];
 }
 
@@ -426,7 +444,7 @@ function readDB() {
     // Auto-migrate and seed new marketing and financial schemas if missing
     $defaults = getDefaultDB();
     $modified = false;
-    foreach (['marketingStrategies', 'marketingTasks', 'brandGuidelines', 'campaignPerformances', 'wallets', 'salaries', 'expenses', 'transactions', 'marketer_payouts', 'session_logs', 'emails'] as $table) {
+    foreach (['marketingStrategies', 'marketingTasks', 'brandGuidelines', 'campaignPerformances', 'wallets', 'salaries', 'expenses', 'transactions', 'marketer_payouts', 'session_logs', 'emails', 'calendar_events', 'withdrawal_requests'] as $table) {
         if (!isset($data[$table])) {
             $data[$table] = $defaults[$table];
             $modified = true;
@@ -460,6 +478,28 @@ function readDB() {
         $data['settings']['roleFeatures']['Accountant Manager'] = $defaults['settings']['roleFeatures']['Accountant Manager'];
         unset($data['settings']['roleFeatures']['Finance Team']);
         $modified = true;
+    }
+    // Upgrade Operations Manager features to include whitelabel, theme-engine, and scheduler
+    if (isset($data['settings']['roleFeatures']['Operations Manager'])) {
+        if (!in_array('whitelabel', $data['settings']['roleFeatures']['Operations Manager'])) {
+            $data['settings']['roleFeatures']['Operations Manager'][] = 'whitelabel';
+            $modified = true;
+        }
+        if (!in_array('theme-engine', $data['settings']['roleFeatures']['Operations Manager'])) {
+            $data['settings']['roleFeatures']['Operations Manager'][] = 'theme-engine';
+            $modified = true;
+        }
+        if (!in_array('scheduler', $data['settings']['roleFeatures']['Operations Manager'])) {
+            $data['settings']['roleFeatures']['Operations Manager'][] = 'scheduler';
+            $modified = true;
+        }
+    }
+    // Upgrade Owner features to include scheduler
+    if (isset($data['settings']['roleFeatures']['Owner'])) {
+        if (!in_array('scheduler', $data['settings']['roleFeatures']['Owner'])) {
+            $data['settings']['roleFeatures']['Owner'][] = 'scheduler';
+            $modified = true;
+        }
     }
     // Delete deprecated referral system tables
     foreach (['referrals', 'commissions', 'withdrawals'] as $deprecatedTable) {

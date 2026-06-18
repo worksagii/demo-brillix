@@ -217,10 +217,13 @@ switch ($action) {
             $buffer = base64_decode($cleaned);
             
             $safeName = preg_replace('/[^a-zA-Z0-9.-]/', '_', $name);
-            $filePath = UPLOADS_DIR . '/' . $safeName;
+            $ext = pathinfo($safeName, PATHINFO_EXTENSION);
+            $filename = pathinfo($safeName, PATHINFO_FILENAME);
+            $uniqueName = $filename . '_' . time() . '_' . uniqid() . ($ext ? '.' . $ext : '');
+            $filePath = UPLOADS_DIR . '/' . $uniqueName;
             
             file_put_contents($filePath, $buffer);
-            sendResponse(['url' => 'uploads/' . $safeName, 'success' => true]);
+            sendResponse(['url' => 'uploads/' . $uniqueName, 'success' => true]);
         } catch (Exception $e) {
             sendError('Image write session aborted: ' . $e->getMessage());
         }
@@ -247,6 +250,10 @@ switch ($action) {
                 if ($roleToCreate === 'Student' && $user['role'] !== 'Super Admin') {
                     sendError('Access denied: Student registration can only be done by Marketers and Super Admin.', 403);
                 }
+            } else if ($user['role'] === 'Operations Manager') {
+                if (!in_array($roleToCreate, ['Marketing Manager', 'Marketing Team', 'Lecturer'])) {
+                    sendError('Access denied: Operations Manager can only register Lecturers, Marketers, and Marketing Managers.', 403);
+                }
             } else {
                 sendError('Insufficient permission levels.', 403);
             }
@@ -255,15 +262,31 @@ switch ($action) {
             $newEmail = isset($newUserFields['email']) ? trim($newUserFields['email']) : '';
             $newUsername = isset($newUserFields['username']) ? trim($newUserFields['username']) : '';
 
+            // Auto-generate student username sequentially (starting from CRN 110)
+            if ($roleToCreate === 'Student') {
+                $maxStudentNum = 109;
+                foreach ($db['users'] as $u) {
+                    if (isset($u['role']) && $u['role'] === 'Student' && isset($u['username'])) {
+                        if (preg_match('/^CRN\s*(\d+)$/i', trim($u['username']), $matches)) {
+                            $num = (int)$matches[1];
+                            if ($num > $maxStudentNum) {
+                                $maxStudentNum = $num;
+                            }
+                        }
+                    }
+                }
+                $newUsername = 'CRN ' . ($maxStudentNum + 1);
+            }
+
             // Username is required for all roles except Super Admin
             if ($roleToCreate !== 'Super Admin' && empty($newUsername)) {
                 sendError('Username is required for all roles except Super Admin.');
             }
 
-            // Usernames for non-Student roles can only be created by Super Admin
+            // Usernames for non-Student roles can only be created by Super Admin, Owner, and Operations Manager
             if ($roleToCreate !== 'Student' && $roleToCreate !== 'Super Admin') {
-                if ($user['role'] !== 'Super Admin') {
-                    sendError('Access denied: Usernames for other roles can only be created and managed by Super Admin.', 403);
+                if ($user['role'] !== 'Super Admin' && $user['role'] !== 'Owner' && $user['role'] !== 'Operations Manager') {
+                    sendError('Access denied: Usernames for other roles can only be created and managed by authorized staff.', 403);
                 }
             }
 
@@ -310,10 +333,16 @@ switch ($action) {
                 "role" => $newUserFields['role'],
                 "status" => isset($newUserFields['status']) ? $newUserFields['status'] : 'Active',
                 "phone" => isset($newUserFields['phone']) ? $newUserFields['phone'] : '',
+                "nic" => isset($newUserFields['nic']) ? trim($newUserFields['nic']) : '',
                 "country" => isset($newUserFields['country']) ? $newUserFields['country'] : 'Sri Lanka',
                 "registeredById" => $registeredById,
                 "registeredByName" => $registeredByName,
-                "createdAt" => date('c')
+                "createdAt" => date('c'),
+                "profileImage" => isset($newUserFields['profileImage']) ? trim($newUserFields['profileImage']) : '',
+                "bankName" => isset($newUserFields['bankName']) ? trim($newUserFields['bankName']) : '',
+                "bankBranch" => isset($newUserFields['bankBranch']) ? trim($newUserFields['bankBranch']) : '',
+                "bankAccountNumber" => isset($newUserFields['bankAccountNumber']) ? trim($newUserFields['bankAccountNumber']) : '',
+                "bankAccountHolder" => isset($newUserFields['bankAccountHolder']) ? trim($newUserFields['bankAccountHolder']) : ''
             ];
 
             $db['users'][] = $newUser;
@@ -374,7 +403,7 @@ switch ($action) {
             $targetId = isset($_GET['id']) ? $_GET['id'] : '';
             if (empty($targetId)) sendError('User target ID required.');
 
-            if ($user['role'] !== 'Super Admin' && $user['role'] !== 'Owner' && $user['id'] !== $targetId) {
+            if ($user['role'] !== 'Super Admin' && $user['role'] !== 'Owner' && $user['role'] !== 'Operations Manager' && $user['id'] !== $targetId) {
                 sendError('Access denied.', 403);
             }
 
@@ -389,36 +418,68 @@ switch ($action) {
 
             if ($foundIndex === -1) sendError('User account not found.', 404);
 
+            $targetUserRole = $db['users'][$foundIndex]['role'];
+            $newRequestedRole = isset($fields['role']) ? $fields['role'] : $targetUserRole;
+
+            // Operations Manager can only edit students, lecturers, marketers, and marketing managers
+            if ($user['role'] === 'Operations Manager' && $user['id'] !== $targetId) {
+                if (!in_array($targetUserRole, ['Marketing Manager', 'Marketing Team', 'Lecturer', 'Student'])) {
+                    sendError('Access denied: Operations Manager cannot modify this user role.', 403);
+                }
+                if (!in_array($newRequestedRole, ['Marketing Manager', 'Marketing Team', 'Lecturer', 'Student'])) {
+                    sendError('Access denied: Operations Manager cannot assign this user role.', 403);
+                }
+            }
+
             // Prevent non-admin users from changing administrative fields (role, status, etc.)
             if ($user['role'] !== 'Super Admin' && $user['role'] !== 'Owner') {
                 $administrativeFields = ['role', 'status', 'createdAt', 'id'];
                 foreach ($administrativeFields as $field) {
                     if (isset($fields[$field]) && $fields[$field] !== $db['users'][$foundIndex][$field]) {
+                        // Operations Manager specific rules
+                        if ($user['role'] === 'Operations Manager') {
+                            // 1. Promotion of Student to Marketing Team
+                            if ($field === 'role' && $targetUserRole === 'Student' && $newRequestedRole === 'Marketing Team') {
+                                continue; // Allowed
+                            }
+                            // 2. Full management of Lecturers, Marketers, and Marketing Managers
+                            if (in_array($targetUserRole, ['Marketing Manager', 'Marketing Team', 'Lecturer']) && in_array($newRequestedRole, ['Marketing Manager', 'Marketing Team', 'Lecturer'])) {
+                                if ($field === 'role' || $field === 'status') {
+                                    continue; // Allowed to change role/status within these allowed roles
+                                }
+                            }
+                        }
                         sendError("Access denied: You are not authorized to modify the field '$field'.", 403);
                     }
                 }
             }
 
             // Block non-Super Admin from updating someone to Super Admin, or editing a Super Admin profile
-            $targetUserRole = $db['users'][$foundIndex]['role'];
-            $newRequestedRole = isset($fields['role']) ? $fields['role'] : $targetUserRole;
             if (($targetUserRole === 'Super Admin' || $newRequestedRole === 'Super Admin') && $user['role'] !== 'Super Admin') {
                 sendError('Access denied: Cannot create, modify, or assign the Super Admin role.', 403);
             }
 
             $newUsername = isset($fields['username']) ? trim($fields['username']) : null;
             if ($newUsername !== null) {
+                // Student username cannot be modified if target role is Student
+                if ($targetUserRole === 'Student' && $newRequestedRole === 'Student') {
+                    $oldUsername = isset($db['users'][$foundIndex]['username']) ? $db['users'][$foundIndex]['username'] : '';
+                    if ($newUsername !== $oldUsername) {
+                        sendError('Access denied: Student username cannot be modified.', 403);
+                    }
+                }
+
                 // Username is required for all roles except Super Admin
                 if ($newRequestedRole !== 'Super Admin' && empty($newUsername)) {
                     sendError('Username is required for all roles except Super Admin.');
                 }
 
-                // Usernames for non-Student roles can only be edited/managed by Super Admin
+                // Usernames for non-Student roles can only be edited/managed by Super Admin, Owner, or Operations Manager
                 if ($newRequestedRole !== 'Student' && $newRequestedRole !== 'Super Admin') {
-                    if ($user['role'] !== 'Super Admin') {
+                    if ($user['role'] !== 'Super Admin' && $user['role'] !== 'Owner' && $user['role'] !== 'Operations Manager') {
                         $oldUsername = isset($db['users'][$foundIndex]['username']) ? $db['users'][$foundIndex]['username'] : '';
                         if ($newUsername !== $oldUsername) {
-                            sendError('Access denied: Usernames for other roles can only be managed and edited by Super Admin.', 403);
+                            sendError('Access denied: Usernames for other roles can only be managed and edited by authorized staff.', 403);
                         }
                     }
                 }
@@ -453,6 +514,26 @@ switch ($action) {
                 }
             }
 
+            // Check bank details locking rule for all roles:
+            $oldUser = $db['users'][$foundIndex];
+            $allowedToEditBank = in_array($user['role'], ['Super Admin', 'Owner', 'Operations Manager', 'Accountant Manager']);
+            
+            if (!$allowedToEditBank) {
+                $bankFields = ['bankName', 'bankBranch', 'bankAccountNumber', 'bankAccountHolder'];
+                $hasExistingBankDetails = !empty($oldUser['bankAccountNumber']);
+                
+                if ($hasExistingBankDetails) {
+                    foreach ($bankFields as $field) {
+                        $oldVal = isset($oldUser[$field]) ? trim($oldUser[$field]) : '';
+                        $newVal = isset($fields[$field]) ? trim($fields[$field]) : '';
+                        
+                        if ($oldVal !== $newVal) {
+                            sendError('Access denied: Bank details are locked and can only be modified by the Owner, Operations Manager, or Accountant Manager.', 403);
+                        }
+                    }
+                }
+            }
+
             $db['users'][$foundIndex] = array_merge($db['users'][$foundIndex], $fields);
             writeDB($db);
 
@@ -464,26 +545,45 @@ switch ($action) {
             appendAudit($user['id'], $user['fullName'], $user['role'], 'Account Modified', "Updated details for: {$db['users'][$foundIndex]['fullName']}");
             sendResponse(['success' => true, 'user' => $db['users'][$foundIndex]]);
         } elseif ($method === 'DELETE') {
-            requireRoles(['Super Admin']);
+            requireRoles(['Super Admin', 'Owner', 'Operations Manager']);
             $targetId = isset($_GET['id']) ? $_GET['id'] : '';
             if (empty($targetId)) sendError('User target ID required.');
 
-            $deletedUser = null;
-            $newUsersList = [];
-            foreach ($db['users'] as $u) {
+            $foundIndex = -1;
+            foreach ($db['users'] as $idx => $u) {
                 if ($u['id'] === $targetId) {
-                    $deletedUser = $u;
-                } else {
-                    $newUsersList[] = $u;
+                    $foundIndex = $idx;
+                    break;
                 }
             }
 
-            if (!$deletedUser) sendError('User not detected.', 404);
+            if ($foundIndex === -1) sendError('User not detected.', 404);
 
-            $db['users'] = $newUsersList;
+            $targetUser = $db['users'][$foundIndex];
+            $targetUserRole = $targetUser['role'];
+
+            // Restrict Operations Manager
+            if ($user['role'] === 'Operations Manager') {
+                if (!in_array($targetUserRole, ['Marketing Manager', 'Marketing Team', 'Lecturer'])) {
+                    sendError('Access denied: Operations Manager can only delete Lecturers, Marketers, and Marketing Managers.', 403);
+                }
+            }
+
+            // Restrict Owner
+            if ($user['role'] === 'Owner') {
+                if (in_array($targetUserRole, ['Super Admin', 'Owner'])) {
+                    sendError('Access denied: Owner cannot delete Super Admin or Owner accounts.', 403);
+                }
+            }
+
+            // Remove user
+            $db['users'] = array_values(array_filter($db['users'], function($u) use ($targetId) {
+                return $u['id'] !== $targetId;
+            }));
+
             writeDB($db);
 
-            appendAudit($user['id'], $user['fullName'], $user['role'], 'User Completely Pruned', "Pruned user profile {$deletedUser['fullName']}");
+            appendAudit($user['id'], $user['fullName'], $user['role'], 'User Completely Pruned', "Pruned user profile {$targetUser['fullName']}");
             sendResponse(['success' => true]);
         }
         break;
@@ -577,6 +677,102 @@ switch ($action) {
             writeDB($db);
 
             appendAudit($user['id'], $user['fullName'], $user['role'], 'Course and Modules Wiped', "Removed course ID $courseId");
+            sendResponse(['success' => true]);
+        }
+        break;
+
+    case 'calendar-events':
+        $user = requireAuth();
+        $db = readDB();
+
+        if ($method === 'GET') {
+            $events = isset($db['calendar_events']) ? $db['calendar_events'] : [];
+            if ($user['role'] === 'Lecturer') {
+                $events = array_values(array_filter($events, function($e) use ($user) {
+                    return $e['lecturerId'] === $user['id'];
+                }));
+            }
+            sendResponse($events);
+        } elseif ($method === 'POST') {
+            requireRoles(['Super Admin', 'Owner', 'Operations Manager']);
+            
+            $lecturerId = isset($input['lecturerId']) ? trim($input['lecturerId']) : '';
+            $courseId = isset($input['courseId']) ? trim($input['courseId']) : '';
+            $date = isset($input['date']) ? trim($input['date']) : '';
+            $startTime = isset($input['startTime']) ? trim($input['startTime']) : '';
+            $endTime = isset($input['endTime']) ? trim($input['endTime']) : '';
+            $topic = isset($input['topic']) ? trim($input['topic']) : '';
+            $zoomLink = isset($input['zoomLink']) ? trim($input['zoomLink']) : '';
+            $notes = isset($input['notes']) ? trim($input['notes']) : '';
+
+            if (empty($lecturerId) || empty($courseId) || empty($date) || empty($startTime) || empty($endTime)) {
+                sendError('Required fields: Lecturer, Course, Date, Start Time, and End Time.');
+            }
+
+            // Find lecturer name
+            $lecturerName = '';
+            foreach ($db['users'] as $usr) {
+                if ($usr['id'] === $lecturerId) {
+                    $lecturerName = $usr['fullName'];
+                    break;
+                }
+            }
+
+            // Find course title and category
+            $courseTitle = '';
+            $category = '';
+            foreach ($db['courses'] as $crs) {
+                if ($crs['id'] === $courseId) {
+                    $courseTitle = $crs['title'];
+                    $category = $crs['category'];
+                    break;
+                }
+            }
+
+            $eventRecord = [
+                "id" => "evt-" . round(microtime(true) * 1000),
+                "lecturerId" => $lecturerId,
+                "lecturerName" => $lecturerName,
+                "courseId" => $courseId,
+                "courseTitle" => $courseTitle,
+                "category" => $category,
+                "date" => $date,
+                "startTime" => $startTime,
+                "endTime" => $endTime,
+                "topic" => $topic,
+                "zoomLink" => $zoomLink,
+                "notes" => $notes,
+                "createdAt" => date('c')
+            ];
+
+            if (!isset($db['calendar_events'])) {
+                $db['calendar_events'] = [];
+            }
+            $db['calendar_events'][] = $eventRecord;
+            writeDB($db);
+
+            appendAudit($user['id'], $user['fullName'], $user['role'], 'Class Scheduled', "Scheduled class for lecturer {$lecturerName} on {$date} ({$startTime} - {$endTime})");
+            sendResponse(['success' => true, 'event' => $eventRecord]);
+        } elseif ($method === 'DELETE') {
+            requireRoles(['Super Admin', 'Owner', 'Operations Manager']);
+            $eventId = isset($_GET['id']) ? $_GET['id'] : '';
+            if (empty($eventId)) sendError('Calendar event ID required.');
+
+            if (!isset($db['calendar_events'])) {
+                $db['calendar_events'] = [];
+            }
+
+            $initialCount = count($db['calendar_events']);
+            $db['calendar_events'] = array_values(array_filter($db['calendar_events'], function($e) use ($eventId) {
+                return $e['id'] !== $eventId;
+            }));
+
+            if (count($db['calendar_events']) === $initialCount) {
+                sendError('Calendar event not found.');
+            }
+
+            writeDB($db);
+            appendAudit($user['id'], $user['fullName'], $user['role'], 'Class Cancelled', "Cancelled scheduled class ID {$eventId}");
             sendResponse(['success' => true]);
         }
         break;
@@ -752,6 +948,15 @@ switch ($action) {
             appendAudit($user['id'], $user['fullName'], $user['role'], 'Attendance Committed', "Logged " . count($records) . " attendance logs.");
             sendResponse(['success' => true]);
         }
+        break;
+
+    case 'log-js-error':
+        $input = json_decode(file_get_contents('php://input'), true);
+        if ($input) {
+            $logMsg = "[" . date('c') . "] JS ERROR: " . json_encode($input, JSON_PRETTY_PRINT) . "\n";
+            file_put_contents(__DIR__ . '/data/js_errors.log', $logMsg, FILE_APPEND);
+        }
+        sendResponse(['success' => true]);
         break;
 
     case 'payments':
@@ -1140,6 +1345,262 @@ switch ($action) {
 
             appendAudit($user['id'], $user['fullName'], $user['role'], 'Expense Logged', "Recorded expense category $category for Rs. " . number_format($amount));
             sendResponse(['success' => true, 'expense' => $newExpense]);
+        }
+        break;
+
+    case 'withdrawal-requests':
+        $user = requireAuth();
+        $db = readDB();
+
+        if ($method === 'GET') {
+            $isAdmin = in_array($user['role'], ['Super Admin', 'Owner', 'Accountant Manager']);
+            $requests = isset($db['withdrawal_requests']) ? $db['withdrawal_requests'] : [];
+            if ($isAdmin) {
+                sendResponse($requests);
+            } else {
+                $myRequests = array_values(array_filter($requests, function($r) use ($user) {
+                    return $r['userId'] === $user['id'];
+                }));
+                sendResponse($myRequests);
+            }
+        } elseif ($method === 'POST') {
+            $amount = isset($input['amount']) ? (float)$input['amount'] : 0.00;
+            if ($amount <= 0) {
+                sendError('Withdrawal amount must be greater than zero.');
+            }
+
+            $userTotalIncome = 0.00;
+            $userTotalWithdrawal = 0.00;
+
+            $salaries = isset($db['salaries']) ? $db['salaries'] : [];
+            $marketerPayouts = isset($db['marketer_payouts']) ? $db['marketer_payouts'] : [];
+
+            foreach ($salaries as $sal) {
+                if (isset($sal['lecturerId']) && $sal['lecturerId'] === $user['id']) {
+                    $userTotalIncome += (float)$sal['amount'];
+                    if ($sal['status'] === 'Paid') {
+                        $userTotalWithdrawal += (float)$sal['amount'];
+                    }
+                }
+            }
+
+            foreach ($marketerPayouts as $pay) {
+                if (isset($pay['marketerId']) && $pay['marketerId'] === $user['id']) {
+                    $userTotalIncome += (float)$pay['amount'];
+                    if ($pay['status'] === 'Paid') {
+                        $userTotalWithdrawal += (float)$pay['amount'];
+                    }
+                }
+            }
+
+            $userPendingRequestsSum = 0.00;
+            $requests = isset($db['withdrawal_requests']) ? $db['withdrawal_requests'] : [];
+            foreach ($requests as $r) {
+                if ($r['userId'] === $user['id'] && $r['status'] === 'Pending') {
+                    $userPendingRequestsSum += (float)$r['amount'];
+                }
+            }
+
+            $availableBalance = $userTotalIncome - $userTotalWithdrawal - $userPendingRequestsSum;
+            if ($amount > $availableBalance) {
+                sendError('Requested withdrawal amount exceeds your available balance.');
+            }
+
+            $bankName = isset($user['bankName']) ? trim($user['bankName']) : '';
+            $bankBranch = isset($user['bankBranch']) ? trim($user['bankBranch']) : '';
+            $bankAccountNumber = isset($user['bankAccountNumber']) ? trim($user['bankAccountNumber']) : '';
+            $bankAccountHolder = isset($user['bankAccountHolder']) ? trim($user['bankAccountHolder']) : '';
+
+            if (empty($bankAccountNumber) || empty($bankName)) {
+                sendError('Please configure your bank details in Profile Settings before submitting a withdrawal request.');
+            }
+
+            $newRequest = [
+                "id" => "wreq-" . round(microtime(true) * 1000) . "-" . rand(10, 99),
+                "userId" => $user['id'],
+                "userName" => $user['fullName'],
+                "userRole" => $user['role'],
+                "amount" => $amount,
+                "bankName" => $bankName,
+                "bankBranch" => $bankBranch,
+                "bankAccountNumber" => $bankAccountNumber,
+                "bankAccountHolder" => $bankAccountHolder,
+                "status" => "Pending",
+                "createdAt" => date('c'),
+                "processedAt" => null,
+                "processedBy" => null,
+                "walletId" => null
+            ];
+
+            if (!isset($db['withdrawal_requests'])) {
+                $db['withdrawal_requests'] = [];
+            }
+            $db['withdrawal_requests'][] = $newRequest;
+            writeDB($db);
+
+            appendAudit($user['id'], $user['fullName'], $user['role'], 'Withdrawal Requested', "Submitted a payout request for Rs. " . number_format($amount, 2));
+            sendResponse(['success' => true, 'request' => $newRequest]);
+
+        } elseif ($method === 'PUT') {
+            requireRoles(['Super Admin', 'Owner', 'Accountant Manager']);
+            
+            $reqId = isset($_GET['id']) ? $_GET['id'] : '';
+            $status = isset($input['status']) ? trim($input['status']) : '';
+            $walletId = isset($input['walletId']) ? trim($input['walletId']) : '';
+
+            if (empty($reqId) || !in_array($status, ['Approved', 'Rejected'])) {
+                sendError('Request ID and valid status (Approved or Rejected) are required.');
+            }
+
+            if ($status === 'Approved' && empty($walletId)) {
+                sendError('A disbursing wallet account must be selected.');
+            }
+
+            $foundIndex = -1;
+            $requests = isset($db['withdrawal_requests']) ? $db['withdrawal_requests'] : [];
+            foreach ($requests as $idx => $r) {
+                if ($r['id'] === $reqId) {
+                    $foundIndex = $idx;
+                    break;
+                }
+            }
+
+            if ($foundIndex === -1) {
+                sendError('Withdrawal request record not found.', 404);
+            }
+
+            $requestItem = $db['withdrawal_requests'][$foundIndex];
+            if ($requestItem['status'] !== 'Pending') {
+                sendError('Withdrawal request has already been processed.');
+            }
+
+            if ($status === 'Approved') {
+                $walletFound = false;
+                foreach ($db['wallets'] as $widx => $w) {
+                    if ($w['id'] === $walletId) {
+                        $db['wallets'][$widx]['balance'] = (float)$db['wallets'][$widx]['balance'] - $requestItem['amount'];
+                        $walletFound = true;
+                        break;
+                    }
+                }
+
+                if (!$walletFound) {
+                    sendError('Selected payout account/wallet does not exist.');
+                }
+
+                $targetUserId = $requestItem['userId'];
+                $amountToSettle = $requestItem['amount'];
+
+                if ($requestItem['userRole'] === 'Lecturer') {
+                    $userSalaries = [];
+                    foreach ($db['salaries'] as $sidx => $sal) {
+                        if ($sal['lecturerId'] === $targetUserId && $sal['status'] === 'Pending') {
+                            $userSalaries[] = ['index' => $sidx, 'amount' => (float)$sal['amount'], 'data' => $sal];
+                        }
+                    }
+                    usort($userSalaries, function($a, $b) {
+                        return strcmp($a['data']['createdAt'] ?? '', $b['data']['createdAt'] ?? '');
+                    });
+
+                    $newSalaries = $db['salaries'];
+                    foreach ($userSalaries as $us) {
+                        if ($amountToSettle <= 0) break;
+                        $sidx = $us['index'];
+                        $itemAmount = $us['amount'];
+                        if ($amountToSettle >= $itemAmount) {
+                            $newSalaries[$sidx]['status'] = 'Paid';
+                            $newSalaries[$sidx]['paidAt'] = date('c');
+                            $newSalaries[$sidx]['walletId'] = $walletId;
+                            $amountToSettle -= $itemAmount;
+                        } else {
+                            $newSalaries[$sidx]['amount'] = $amountToSettle;
+                            $newSalaries[$sidx]['status'] = 'Paid';
+                            $newSalaries[$sidx]['paidAt'] = date('c');
+                            $newSalaries[$sidx]['walletId'] = $walletId;
+
+                            $remRecord = $newSalaries[$sidx];
+                            $remRecord['id'] = "sal-" . round(microtime(true) * 1000) . "-" . rand(10, 99);
+                            $remRecord['amount'] = $itemAmount - $amountToSettle;
+                            $remRecord['status'] = 'Pending';
+                            $remRecord['paidAt'] = null;
+                            $remRecord['walletId'] = null;
+                            $newSalaries[] = $remRecord;
+
+                            $amountToSettle = 0;
+                        }
+                    }
+                    $db['salaries'] = $newSalaries;
+                }
+
+                if ($requestItem['userRole'] === 'Marketing Team' || $requestItem['userRole'] === 'Marketing Manager') {
+                    $userPayouts = [];
+                    foreach ($db['marketer_payouts'] as $pidx => $pay) {
+                        if ($pay['marketerId'] === $targetUserId && $pay['status'] === 'Pending') {
+                            $userPayouts[] = ['index' => $pidx, 'amount' => (float)$pay['amount'], 'data' => $pay];
+                        }
+                    }
+                    usort($userPayouts, function($a, $b) {
+                        return strcmp($a['data']['createdAt'] ?? '', $b['data']['createdAt'] ?? '');
+                    });
+
+                    $newPayouts = $db['marketer_payouts'];
+                    foreach ($userPayouts as $up) {
+                        if ($amountToSettle <= 0) break;
+                        $pidx = $up['index'];
+                        $itemAmount = $up['amount'];
+                        if ($amountToSettle >= $itemAmount) {
+                            $newPayouts[$pidx]['status'] = 'Paid';
+                            $newPayouts[$pidx]['paidAt'] = date('c');
+                            $newPayouts[$pidx]['walletId'] = $walletId;
+                            $amountToSettle -= $itemAmount;
+                        } else {
+                            $newPayouts[$pidx]['amount'] = $amountToSettle;
+                            $newPayouts[$pidx]['status'] = 'Paid';
+                            $newPayouts[$pidx]['paidAt'] = date('c');
+                            $newPayouts[$pidx]['walletId'] = $walletId;
+
+                            $remRecord = $newPayouts[$pidx];
+                            $remRecord['id'] = "mktpay-" . round(microtime(true) * 1000) . "-" . rand(10, 99);
+                            $remRecord['amount'] = $itemAmount - $amountToSettle;
+                            $remRecord['status'] = 'Pending';
+                            $remRecord['paidAt'] = null;
+                            $remRecord['walletId'] = null;
+                            $newPayouts[] = $remRecord;
+
+                            $amountToSettle = 0;
+                        }
+                    }
+                    $db['marketer_payouts'] = $newPayouts;
+                }
+
+                $db['transactions'][] = [
+                    "id" => "txn-" . round(microtime(true) * 1000) . "-" . rand(10, 99),
+                    "type" => "Salary",
+                    "amount" => $requestItem['amount'],
+                    "description" => "Withdrawal Approved: " . $requestItem['userName'] . " (" . $requestItem['userRole'] . ")",
+                    "status" => "Completed",
+                    "walletId" => $walletId,
+                    "createdAt" => date('c'),
+                    "referenceId" => $requestItem['id']
+                ];
+
+                $db['withdrawal_requests'][$foundIndex]['status'] = 'Approved';
+                $db['withdrawal_requests'][$foundIndex]['processedAt'] = date('c');
+                $db['withdrawal_requests'][$foundIndex]['processedBy'] = $user['id'];
+                $db['withdrawal_requests'][$foundIndex]['walletId'] = $walletId;
+
+                writeDB($db);
+                appendAudit($user['id'], $user['fullName'], $user['role'], 'Withdrawal Request Approved', "Approved withdrawal of Rs. " . number_format($requestItem['amount'], 2) . " for " . $requestItem['userName']);
+                sendResponse(['success' => true]);
+            } else {
+                $db['withdrawal_requests'][$foundIndex]['status'] = 'Rejected';
+                $db['withdrawal_requests'][$foundIndex]['processedAt'] = date('c');
+                $db['withdrawal_requests'][$foundIndex]['processedBy'] = $user['id'];
+                
+                writeDB($db);
+                appendAudit($user['id'], $user['fullName'], $user['role'], 'Withdrawal Request Rejected', "Rejected withdrawal of Rs. " . number_format($requestItem['amount'], 2) . " for " . $requestItem['userName']);
+                sendResponse(['success' => true]);
+            }
         }
         break;
 

@@ -8,24 +8,15 @@ if (!defined('DB_FILE')) {
     exit;
 }
 
-$allowedFeatures = isset($settings['roleFeatures']['Lecturer']) ? $settings['roleFeatures']['Lecturer'] : ["courses", "assignments", "grading", "attendance"];
+$allowedFeatures = isset($settings['roleFeatures']['Lecturer']) ? $settings['roleFeatures']['Lecturer'] : ["courses", "attendance"];
+$allowedFeatures = array_values(array_diff($allowedFeatures, ["assignments", "grading"]));
+array_unshift($allowedFeatures, "dashboard");
 
 // Filter data for current lecturer
 $myCourses = array_filter($courses, function($c) use ($currentUser) { return $c['lecturerId'] === $currentUser['id']; });
 $myCourseIds = array_map(function($c) { return $c['id']; }, $myCourses);
 $myLessons = array_filter($lessons, function($l) use ($myCourseIds) { return in_array($l['courseId'], $myCourseIds); });
 $myResources = array_filter($resources, function($r) use ($myCourseIds) { return in_array($r['courseId'], $myCourseIds); });
-$myAssignments = array_filter($assignments, function($a) use ($myCourseIds) { return in_array($a['courseId'], $myCourseIds); });
-
-$mySubmissions = [];
-foreach ($submissions as $sub) {
-    foreach ($myAssignments as $asgn) {
-        if ($sub['assignmentId'] === $asgn['id']) {
-            $mySubmissions[] = $sub;
-            break;
-        }
-    }
-}
 
 // Lecturer financial calculations
 $salaries = isset($db['salaries']) ? $db['salaries'] : [];
@@ -50,13 +41,22 @@ $mySessionLogs = array_filter($sessionLogs, function($l) use ($currentUser) {
 <div class="w-full flex-1 flex flex-col md:flex-row min-h-0 bg-slate-900 text-slate-100">
     <!-- Sidebar navigation -->
     <div class="w-full md:w-64 bg-slate-950 p-4 md:p-6 flex flex-col border-b md:border-b-0 md:border-r border-slate-800 md:shrink-0">
-        <div class="mb-4 md:mb-8">
+        <div class="mb-4 md:mb-8 min-w-0">
             <span class="text-xs tracking-widest text-blue-500 font-mono block mb-1">FACULTY PORTAL</span>
             <h2 class="text-base md:text-lg font-bold truncate text-slate-100"><?= htmlspecialchars($currentUser['fullName']) ?></h2>
             <p class="text-xs text-slate-400 font-mono truncate"><?= htmlspecialchars($currentUser['email']) ?></p>
         </div>
 
         <nav class="flex flex-row md:flex-col gap-2 overflow-x-auto md:overflow-x-visible pb-2 md:pb-0 scrollbar-none font-sans text-sm font-medium shrink-0">
+            <button 
+                onclick="switchTab('dashboard')"
+                id="tab-btn-dashboard"
+                class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+            >
+                <i data-lucide="layout-dashboard" class="w-4.5 h-4.5"></i>
+                <span>Dashboard</span>
+            </button>
+
             <?php if (in_array("courses", $allowedFeatures)): ?>
                 <button 
                     onclick="switchTab('courses')"
@@ -68,32 +68,6 @@ $mySessionLogs = array_filter($sessionLogs, function($l) use ($currentUser) {
                 </button>
             <?php endif; ?>
 
-            <?php if (in_array("assignments", $allowedFeatures)): ?>
-                <button 
-                    onclick="switchTab('assignments')"
-                    id="tab-btn-assignments"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
-                >
-                    <i data-lucide="pen-tool" class="w-4.5 h-4.5"></i>
-                    <span>Assignments Hub</span>
-                </button>
-            <?php endif; ?>
-
-            <?php if (in_array("grading", $allowedFeatures)): ?>
-                <button 
-                    onclick="switchTab('grading')"
-                    id="tab-btn-grading"
-                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
-                >
-                    <i data-lucide="clipboard-list" class="w-4.5 h-4.5"></i>
-                    <span>Grading Console</span>
-                    <?php 
-                    $pendingGrading = count(array_filter($mySubmissions, function($s) { return $s['status'] === 'Pending'; }));
-                    if ($pendingGrading > 0): ?>
-                        <span class="ml-auto bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full"><?= $pendingGrading ?></span>
-                    <?php endif; ?>
-                </button>
-            <?php endif; ?>
 
             <?php if (in_array("attendance", $allowedFeatures)): ?>
                 <button 
@@ -115,23 +89,125 @@ $mySessionLogs = array_filter($sessionLogs, function($l) use ($currentUser) {
     <!-- Main Content Panel -->
     <div class="flex-1 min-w-0 overflow-y-auto bg-slate-900">
         
+        <!-- Tab: Dashboard -->
+        <div id="tab-content-dashboard" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-8">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6">
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Faculty Dashboard</h1>
+                    <p class="text-slate-400 text-sm mt-1">Overview of your academic income, salary disbursement tracking, and scheduled class days.</p>
+                </div>
+                <!-- Lecturer Earnings Metrics -->
+                <div class="flex gap-4">
+                    <!-- Total Income Card -->
+                    <div onclick="openWithdrawalRequestModal()" class="p-5 w-52 bg-gradient-to-br from-blue-950/50 to-slate-950/60 border border-slate-800 hover:border-blue-500/50 rounded-xl glass-panel cursor-pointer transform hover:scale-[1.02] transition-all duration-200 group relative">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] text-slate-400 font-mono block uppercase tracking-wider">Total Income</span>
+                            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                        </div>
+                        <span class="text-xl font-black text-white font-mono">Rs. <?= number_format($userTotalIncome, 2) ?></span>
+                        <div class="text-[9px] text-blue-400 font-sans mt-1.5 flex items-center gap-1 group-hover:text-blue-300 transition-colors">
+                            <i data-lucide="wallet" class="w-3 h-3"></i>
+                            <span>Request Withdrawal</span>
+                        </div>
+                    </div>
+                    <!-- Total Withdrawal Card -->
+                    <div onclick="openWithdrawalHistoryModal()" class="p-5 w-52 bg-gradient-to-br from-emerald-950/50 to-slate-950/60 border border-slate-800 hover:border-emerald-500/50 rounded-xl glass-panel cursor-pointer transform hover:scale-[1.02] transition-all duration-200 group relative">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] text-slate-400 font-mono block uppercase tracking-wider">Total Withdrawal</span>
+                            <i data-lucide="history" class="w-3.5 h-3.5 text-emerald-400 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                        </div>
+                        <span class="text-xl font-black text-white font-mono">Rs. <?= number_format($userTotalWithdrawal, 2) ?></span>
+                        <div class="text-[9px] text-emerald-400 font-sans mt-1.5 flex items-center gap-1 group-hover:text-emerald-300 transition-colors">
+                            <i data-lucide="list" class="w-3 h-3"></i>
+                            <span>View History</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Calendar Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Monthly Calendar Grid -->
+                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="font-bold text-base text-slate-300 flex items-center gap-2">
+                            <i data-lucide="calendar" class="w-4.5 h-4.5 text-blue-500"></i>
+                            Class Days Calendar
+                        </h3>
+                        <div class="flex items-center gap-2">
+                            <button onclick="prevMonth()" type="button" class="p-1.5 hover:bg-slate-900 rounded border border-slate-850 text-slate-400 hover:text-white transition">
+                                <i data-lucide="chevron-left" class="w-4.5 h-4.5"></i>
+                            </button>
+                            <span id="calendar-month-year" class="text-xs font-mono font-bold text-slate-200 min-w-[120px] text-center">Month Year</span>
+                            <button onclick="nextMonth()" type="button" class="p-1.5 hover:bg-slate-900 rounded border border-slate-850 text-slate-400 hover:text-white transition">
+                                <i data-lucide="chevron-right" class="w-4.5 h-4.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Calendar days header -->
+                    <div class="grid grid-cols-7 gap-2 text-center text-[10px] font-mono text-slate-500 uppercase font-bold border-b border-slate-800/40 pb-2">
+                        <div>Sun</div>
+                        <div>Mon</div>
+                        <div>Tue</div>
+                        <div>Wed</div>
+                        <div>Thu</div>
+                        <div>Fri</div>
+                        <div>Sat</div>
+                    </div>
+
+                    <!-- Calendar days grid -->
+                    <div id="calendar-days-grid" class="grid grid-cols-7 gap-2 mt-3 text-xs animate-fadeIn">
+                        <!-- Days injected dynamically -->
+                    </div>
+                </div>
+
+                <!-- Class Details Panel / List of Upcoming Classes -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel flex flex-col min-h-[350px]">
+                    <h3 class="font-bold text-sm mb-4 border-b border-slate-800 pb-3 flex items-center gap-1.5">
+                        <i data-lucide="info" class="w-4.5 h-4.5 text-blue-400"></i>
+                        Class Session Details
+                    </h3>
+                    <div id="class-detail-placeholder" class="text-xs text-slate-500 my-auto text-center flex flex-col items-center gap-2">
+                        <i data-lucide="calendar-days" class="w-8 h-8 text-slate-700"></i>
+                        <span>Select a highlighted day on the calendar to view class session details.</span>
+                    </div>
+                    <div id="class-detail-content" class="hidden space-y-4 text-xs">
+                        <div>
+                            <span class="text-[10px] uppercase font-mono px-2 py-0.5 bg-slate-900 text-blue-400 rounded inline-block mb-1" id="class-detail-category">Category</span>
+                            <h4 class="font-bold text-sm text-slate-100" id="class-detail-title">Class Title</h4>
+                        </div>
+                        <div class="space-y-2.5 pt-3 border-t border-slate-800/50">
+                            <div>
+                                <span class="text-slate-500 block font-mono text-[10px] uppercase">Date & Time</span>
+                                <span class="text-slate-200 font-medium" id="class-detail-datetime">DateTime</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-500 block font-mono text-[10px] uppercase">Lesson Topic</span>
+                                <span class="text-slate-200 font-semibold" id="class-detail-topic">Topic</span>
+                            </div>
+                            <div id="class-detail-notes-container">
+                                <span class="text-slate-500 block font-mono text-[10px] uppercase">Class Notes</span>
+                                <p class="text-slate-350 bg-slate-900/40 p-2 rounded border border-slate-850 mt-1 whitespace-pre-line" id="class-detail-notes">Notes</p>
+                            </div>
+                            <div class="pt-2">
+                                <a id="class-detail-zoom" href="#" target="_blank" class="w-full inline-flex items-center justify-center gap-2 py-2 bg-blue-600 hover:bg-blue-500 rounded font-semibold text-white tracking-wide transition">
+                                    <i data-lucide="video" class="w-4 h-4"></i>
+                                    Join Zoom Classroom
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Tab: Courses -->
         <div id="tab-content-courses" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-8">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6">
                 <div>
                     <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Active Faculty Classrooms</h1>
                     <p class="text-slate-400 text-sm mt-1">Deploy unlimited lessons, video recordings, Zoom codes, and PDFs for your courses.</p>
-                </div>
-                <!-- Lecturer Earnings Metrics -->
-                <div class="flex gap-4">
-                    <div class="p-4 bg-gradient-to-br from-blue-950/40 to-slate-950/50 border border-slate-800 rounded-xl glass-panel w-44">
-                        <span class="text-[10px] text-slate-500 font-mono block uppercase">Total Accrued Income</span>
-                        <span class="text-lg font-bold text-white">Rs. <?= number_format($lecturerTotalIncome, 2) ?></span>
-                    </div>
-                    <div class="p-4 bg-gradient-to-br from-emerald-950/40 to-slate-950/50 border border-slate-800 rounded-xl glass-panel w-44">
-                        <span class="text-[10px] text-slate-500 font-mono block uppercase">Total Disbursed Payout</span>
-                        <span class="text-lg font-bold text-white">Rs. <?= number_format($lecturerTotalPayout, 2) ?></span>
-                    </div>
                 </div>
             </div>
 
@@ -277,171 +353,6 @@ $mySessionLogs = array_filter($sessionLogs, function($l) use ($currentUser) {
             </div>
         </div>
 
-        <!-- Tab: Assignments -->
-        <div id="tab-content-assignments" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-8">
-            <div>
-                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Syllabus Homework & Tasks</h1>
-                <p class="text-slate-400 text-sm mt-1">Publish assessment files for students to submit and qualify for certificates.</p>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <!-- Assignments list -->
-                <div class="lg:col-span-2 space-y-4">
-                    <h3 class="font-bold text-base text-slate-300">Active Homework Outstandings</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <?php foreach ($myAssignments as $asg): 
-                            $courseTitle = $asg['courseId'];
-                            foreach ($myCourses as $crs) {
-                                if ($crs['id'] === $asg['courseId']) {
-                                    $courseTitle = $crs['title'];
-                                    break;
-                                }
-                            }
-                        ?>
-                            <div class="p-4 bg-slate-950 rounded-xl border border-slate-800 glass-panel">
-                                <span class="text-[10px] font-mono text-slate-500 block">Syllabus Track: <?= htmlspecialchars($courseTitle) ?></span>
-                                <h4 class="font-bold text-sm text-slate-100 mt-1"><?= htmlspecialchars($asg['title']) ?></h4>
-                                <p class="text-xs text-slate-400 mt-2 line-clamp-3"><?= htmlspecialchars($asg['description']) ?></p>
-                                <div class="mt-4 pt-3 border-t border-slate-900 flex justify-between font-mono text-[10px] text-slate-500">
-                                    <span>Max points: <?= $asg['maxPoints'] ?> pts</span>
-                                    <span>Due: <?= htmlspecialchars($asg['dueDate']) ?></span>
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
-                        <?php if (empty($myAssignments)): ?>
-                            <p class="text-xs text-slate-500">No homework files created.</p>
-                        <?php endif; ?>
-                    </div>
-                </div>
-
-                <!-- Form Assignment -->
-                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 h-fit glass-panel">
-                    <h3 class="font-bold text-sm mb-4 border-b border-slate-800 pb-3">Deploy Homework assignment</h3>
-                    <form onsubmit="handleCreateAssignment(event)" class="space-y-3.5 text-xs">
-                        <div>
-                            <label class="text-slate-400 block mb-1">Target Class Track</label>
-                            <select id="asg-course-id" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required>
-                                <option value="">&mdash; Choose Target Syllabus &mdash;</option>
-                                <?php foreach ($myCourses as $c): ?>
-                                    <option value="<?= $c['id'] ?>"><?= htmlspecialchars($c['title']) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="text-slate-400 block mb-1">Homework Project Title</label>
-                            <input type="text" id="asg-title" placeholder="e.g. Module B-1 Comprehensive ERP Schema" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required />
-                        </div>
-                        <div>
-                            <label class="text-slate-400 block mb-1">Due deadline Date</label>
-                            <input type="date" id="asg-duedate" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required />
-                        </div>
-                        <div>
-                            <label class="text-slate-400 block mb-1">Max Grade Points</label>
-                            <input type="number" id="asg-points" value="100" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" />
-                        </div>
-                        <div>
-                            <label class="text-slate-400 block mb-1">Assignment specifications</label>
-                            <textarea id="asg-description" rows="4" placeholder="Details of solution expected..." class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white"></textarea>
-                        </div>
-                        <button type="submit" class="w-full py-2 bg-blue-600 text-white rounded font-semibold hover:bg-blue-500 uppercase tracking-wide">Deploy Assignment Block</button>
-                    </form>
-                </div>
-            </div>
-        </div>
-
-        <!-- Tab: Grading -->
-        <div id="tab-content-grading" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-8">
-            <div>
-                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Grading Consoles & Appraisals</h1>
-                <p class="text-slate-400 text-sm mt-1">Grade student submissions directly in real time to populate transcripts.</p>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <!-- Submissions queue -->
-                <div class="lg:col-span-2 space-y-4">
-                    <h3 class="font-bold text-base text-slate-300">Lodged Students Solutions Stack</h3>
-                    
-                    <div class="space-y-3">
-                        <?php foreach ($mySubmissions as $sub): 
-                            $asg = null;
-                            foreach ($assignments as $a) {
-                                if ($a['id'] === $sub['assignmentId']) {
-                                    $asg = $a;
-                                    break;
-                                }
-                            }
-                        ?>
-                            <div class="p-4 bg-slate-950 rounded-xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs glass-panel">
-                                <div>
-                                    <div class="flex items-center gap-2 mb-1 flex-wrap">
-                                        <span class="font-bold text-sm text-slate-200"><?= htmlspecialchars($sub['studentName']) ?></span>
-                                        <span class="px-2 py-0.5 rounded text-[10px] uppercase font-mono <?= $sub['status'] === 'Graded' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-500 font-bold' ?>">
-                                            <?= $sub['status'] ?>
-                                        </span>
-                                    </div>
-                                    <p class="text-slate-400 font-mono">Solution File: <span class="text-blue-400 underline cursor-pointer" onclick="alert('File download simulation: <?= htmlspecialchars($sub['fileUrl']) ?>')"><?= htmlspecialchars($sub['fileUrl']) ?></span></p>
-                                    <p class="text-slate-500 font-mono mt-1">Homework Assignment Target: "<?= htmlspecialchars($asg ? $asg['title'] : $sub['assignmentId']) ?>" &bull; Lodged <?= substr($sub['submittedAt'], 0, 10) ?></p>
-                                </div>
-
-                                <div class="text-right">
-                                    <?php if ($sub['status'] === 'Graded'): ?>
-                                        <div>
-                                            <span class="text-lg font-black font-mono text-[#10b981]"><?= $sub['grade'] ?>% Score</span>
-                                            <p class="text-slate-500 mt-1 truncate max-w-[200px] italic">"<?= htmlspecialchars($sub['feedback']) ?>"</p>
-                                        </div>
-                                    <?php else: ?>
-                                        <button 
-                                            onclick="openGradingConsole(<?= htmlspecialchars(json_encode($sub)) ?>, <?= $asg ? $asg['maxPoints'] : 100 ?>)"
-                                            class="px-4 py-2 bg-blue-600 hover:opacity-90 rounded font-semibold text-white"
-                                        >
-                                            Appraise & Score
-                                        </button>
-                                    <?php endif; ?>
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
-                        <?php if (empty($mySubmissions)): ?>
-                            <p class="text-xs text-slate-500">No student answers logged for your assignments yet.</p>
-                        <?php endif; ?>
-                    </div>
-                </div>
-
-                <!-- Form Grading Console -->
-                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 h-fit glass-panel">
-                    <h3 class="font-bold text-sm mb-4 border-b border-slate-800 pb-3">Evaluate Assignment</h3>
-                    
-                    <div id="grading-empty-state" class="text-center py-6 text-slate-500 text-xs">
-                        <p>Please select a student solution from the roster stack to evaluate.</p>
-                    </div>
-
-                    <form id="grading-form" onsubmit="handleGradeSubmit(event)" class="space-y-4 text-xs hidden">
-                        <input type="hidden" id="grade-sub-id" />
-                        
-                        <div class="p-2.5 bg-slate-900 border border-slate-850 rounded">
-                            <span class="text-slate-500 text-[10px] block font-mono">STUDENT TO GRADE</span>
-                            <p id="grade-student-name" class="font-bold text-slate-200 mt-0.5"></p>
-                            
-                            <span class="text-slate-500 text-[10px] block font-mono mt-1">FILE LINK</span>
-                            <p id="grade-file-url" class="text-blue-400 underline mt-0.5 cursor-pointer"></p>
-                        </div>
-
-                        <div>
-                            <label class="text-slate-400 block mb-1">Score points awarded (Max <span id="grade-max-label">100</span>)</label>
-                            <input type="number" id="grade-points" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
-                        </div>
-
-                        <div>
-                            <label class="text-slate-400 block mb-1">Appraisal feedback notes</label>
-                            <textarea id="grade-feedback" rows="4" placeholder="Excellent code syntax..." class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white"></textarea>
-                        </div>
-
-                        <button type="submit" class="w-full py-2 bg-[#10b981] hover:opacity-90 text-white font-semibold rounded uppercase tracking-wide">
-                            Submit Grade Review
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </div>
 
         <!-- Tab: Attendance (now Session Logs) -->
         <div id="tab-content-attendance" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-8">
@@ -560,11 +471,152 @@ $mySessionLogs = array_filter($sessionLogs, function($l) use ($currentUser) {
             activeBtn.classList.remove('text-slate-400');
             activeBtn.classList.add('bg-blue-600', 'text-white');
         }
+
+        if (tabId === 'dashboard') {
+            fetchEventsAndRender();
+        }
     }
 
     // Default tab trigger
     const defaultTab = "<?= $allowedFeatures[0] ?>";
     switchTab(defaultTab);
+
+    // Calendar & Schedule JavaScript Code
+    let currentYear = new Date().getFullYear();
+    let currentMonth = new Date().getMonth();
+    let eventsList = [];
+
+    function fetchEventsAndRender() {
+        fetch('api.php?action=calendar-events')
+            .then(res => res.json())
+            .then(data => {
+                eventsList = data;
+                renderCalendar();
+            });
+    }
+
+    function renderCalendar() {
+        const monthYearSpan = document.getElementById('calendar-month-year');
+        const daysGrid = document.getElementById('calendar-days-grid');
+        if (!monthYearSpan || !daysGrid) return;
+
+        const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        monthYearSpan.innerText = `${monthNames[currentMonth]} ${currentYear}`;
+
+        daysGrid.innerHTML = '';
+
+        // First day of month starting day index
+        const firstDayIndex = new Date(currentYear, currentMonth, 1).getDay();
+        const totalDays = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+        // Render empty spaces
+        for (let i = 0; i < firstDayIndex; i++) {
+            const emptyCell = document.createElement('div');
+            emptyCell.className = "py-4 text-slate-650/40 text-center";
+            emptyCell.innerText = "";
+            daysGrid.appendChild(emptyCell);
+        }
+
+        // Render days
+        for (let day = 1; day <= totalDays; day++) {
+            const cell = document.createElement('div');
+            const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            
+            // Find events on this day
+            const dayEvents = eventsList.filter(e => e.date === dateStr);
+            const hasEvent = dayEvents.length > 0;
+
+            cell.className = "py-4 rounded text-center cursor-pointer transition relative flex flex-col items-center justify-center select-none min-h-[48px]";
+            
+            if (hasEvent) {
+                cell.className += " bg-blue-900/40 border border-blue-650/80 hover:bg-blue-800/60 font-bold text-blue-300";
+                const dot = document.createElement('span');
+                dot.className = "w-1.5 h-1.5 bg-blue-400 rounded-full absolute bottom-1";
+                cell.appendChild(dot);
+            } else {
+                cell.className += " hover:bg-slate-900 text-slate-400 hover:text-white";
+            }
+
+            const today = new Date();
+            if (today.getFullYear() === currentYear && today.getMonth() === currentMonth && today.getDate() === day) {
+                cell.className += " border border-slate-700 bg-slate-800/40";
+            }
+
+            const span = document.createElement('span');
+            span.innerText = day;
+            cell.prepend(span);
+
+            cell.addEventListener('click', () => {
+                const activeCells = daysGrid.querySelectorAll('.ring-2');
+                activeCells.forEach(c => c.classList.remove('ring-2', 'ring-blue-500'));
+                cell.classList.add('ring-2', 'ring-blue-500');
+                
+                showDayDetails(dayEvents, dateStr);
+            });
+
+            daysGrid.appendChild(cell);
+        }
+        
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+    }
+
+    function prevMonth() {
+        currentMonth--;
+        if (currentMonth < 0) {
+            currentMonth = 11;
+            currentYear--;
+        }
+        renderCalendar();
+    }
+
+    function nextMonth() {
+        currentMonth++;
+        if (currentMonth > 11) {
+            currentMonth = 0;
+            currentYear++;
+        }
+        renderCalendar();
+    }
+
+    function showDayDetails(dayEvents, dateStr) {
+        const placeholder = document.getElementById('class-detail-placeholder');
+        const content = document.getElementById('class-detail-content');
+        if (!placeholder || !content) return;
+
+        if (dayEvents.length === 0) {
+            placeholder.classList.remove('hidden');
+            content.classList.add('hidden');
+            return;
+        }
+
+        placeholder.classList.add('hidden');
+        content.classList.remove('hidden');
+
+        const ev = dayEvents[0];
+        document.getElementById('class-detail-category').innerText = ev.category || 'Syllabus Offering';
+        document.getElementById('class-detail-title').innerText = ev.courseTitle || '';
+        document.getElementById('class-detail-datetime').innerText = `${ev.date} from ${ev.startTime} to ${ev.endTime}`;
+        document.getElementById('class-detail-topic').innerText = ev.topic || 'No topic specified';
+        
+        const notesEl = document.getElementById('class-detail-notes');
+        const notesContainer = document.getElementById('class-detail-notes-container');
+        if (ev.notes && ev.notes.trim() !== '') {
+            notesEl.innerText = ev.notes;
+            notesContainer.classList.remove('hidden');
+        } else {
+            notesContainer.classList.add('hidden');
+        }
+
+        const zoomBtn = document.getElementById('class-detail-zoom');
+        if (ev.zoomLink && ev.zoomLink.trim() !== '') {
+            zoomBtn.href = ev.zoomLink;
+            zoomBtn.classList.remove('hidden');
+        } else {
+            zoomBtn.classList.add('hidden');
+        }
+    }
 
     // Form handlers
     function handleCreateCourse(e) {
@@ -584,8 +636,9 @@ $mySessionLogs = array_filter($sessionLogs, function($l) use ($currentUser) {
         })
         .then(res => res.json())
         .then(data => {
-            alert('Syllabus Course created and published successfully!');
-            window.location.reload();
+            showStatusAlert('Syllabus Course created and published successfully!', 'success', () => {
+                window.location.reload();
+            });
         });
     }
 
@@ -604,8 +657,9 @@ $mySessionLogs = array_filter($sessionLogs, function($l) use ($currentUser) {
         })
         .then(res => res.json())
         .then(data => {
-            alert('Unit lesson registered successfully!');
-            window.location.reload();
+            showStatusAlert('Unit lesson registered successfully!', 'success', () => {
+                window.location.reload();
+            });
         });
     }
 
@@ -623,65 +677,12 @@ $mySessionLogs = array_filter($sessionLogs, function($l) use ($currentUser) {
         })
         .then(res => res.json())
         .then(data => {
-            alert('Resource materials uploaded successfully!');
-            window.location.reload();
+            showStatusAlert('Resource materials uploaded successfully!', 'success', () => {
+                window.location.reload();
+            });
         });
     }
 
-    function handleCreateAssignment(e) {
-        e.preventDefault();
-        const courseId = document.getElementById('asg-course-id').value;
-        const title = document.getElementById('asg-title').value;
-        const dueDate = document.getElementById('asg-duedate').value;
-        const maxPoints = document.getElementById('asg-points').value;
-        const description = document.getElementById('asg-description').value;
-
-        fetch('api.php?action=assignments', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ courseId, title, dueDate, maxPoints, description })
-        })
-        .then(res => res.json())
-        .then(data => {
-            alert('Assignment deployed successfully!');
-            window.location.reload();
-        });
-    }
-
-    // Grading consoles
-    function openGradingConsole(sub, maxPoints) {
-        document.getElementById('grading-empty-state').classList.add('hidden');
-        const form = document.getElementById('grading-form');
-        form.classList.remove('hidden');
-
-        document.getElementById('grade-sub-id').value = sub.id;
-        document.getElementById('grade-student-name').innerText = sub.studentName;
-        document.getElementById('grade-max-label').innerText = maxPoints;
-        document.getElementById('grade-points').value = maxPoints;
-        document.getElementById('grade-points').max = maxPoints;
-        
-        const fileLink = document.getElementById('grade-file-url');
-        fileLink.innerText = sub.fileUrl;
-        fileLink.onclick = () => alert("File simulation: " + sub.fileUrl);
-    }
-
-    function handleGradeSubmit(e) {
-        e.preventDefault();
-        const subId = document.getElementById('grade-sub-id').value;
-        const grade = document.getElementById('grade-points').value;
-        const feedback = document.getElementById('grade-feedback').value;
-
-        fetch('api.php?action=submissions&id=' + subId, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ grade, feedback })
-        })
-        .then(res => res.json())
-        .then(data => {
-            alert('Grade finalized and posted onto student transcripts index.');
-            window.location.reload();
-        });
-    }
 
     function handleSessionLogSubmit(e) {
         e.preventDefault();
@@ -699,10 +700,11 @@ $mySessionLogs = array_filter($sessionLogs, function($l) use ($currentUser) {
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                alert('Session log submitted successfully!');
-                window.location.reload();
+                showStatusAlert('Session log submitted successfully!', 'success', () => {
+                    window.location.reload();
+                });
             } else {
-                alert('Error submitting session log: ' + data.error);
+                showStatusAlert('Error submitting session log: ' + data.error, 'error');
             }
         });
     }

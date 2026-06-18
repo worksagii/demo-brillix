@@ -19,14 +19,11 @@ $myPayouts = array_filter($marketerPayouts, function($p) use ($currentUser) {
 });
 
 // Financial summary calculations
-$totalIncome = 0; // Sum of approved payments for students registered by this marketer (revenue generated)
-$studentIds = array_map(function($u) { return $u['id']; }, $myStudents);
-$approvedPayments = array_filter($payments, function($p) use ($studentIds) {
-    return in_array($p['studentId'], $studentIds) && $p['status'] === 'Approved';
-});
-foreach ($approvedPayments as $p) {
+$totalIncome = 0; // Sum of earned commission payouts (Paid + Pending) for this marketer
+foreach ($myPayouts as $p) {
     $totalIncome += (float)$p['amount'];
 }
+
 
 $totalPayout = 0;
 $pendingPayment = 0;
@@ -67,7 +64,7 @@ foreach ($myStudents as $s) {
 <div class="w-full flex-1 flex flex-col md:flex-row min-h-0 bg-slate-900 text-slate-100 font-sans">
     <!-- Sidebar navigation -->
     <div class="w-full md:w-64 bg-slate-950 p-4 md:p-6 flex flex-col border-b md:border-b-0 md:border-r border-slate-800 md:shrink-0">
-        <div class="mb-4 md:mb-8">
+        <div class="mb-4 md:mb-8 min-w-0">
             <span class="text-xs tracking-widest text-[#10b981] font-mono block mb-1">MARKETING ECOSYSTEM</span>
             <h2 class="text-base md:text-lg font-bold truncate text-slate-100"><?= htmlspecialchars($currentUser['fullName']) ?></h2>
             <p class="text-xs text-slate-400 font-mono truncate"><?= htmlspecialchars($currentUser['email']) ?></p>
@@ -124,49 +121,55 @@ foreach ($myStudents as $s) {
 
             <!-- Financial Metrics Cards -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <!-- Card 1 -->
-                <div class="p-6 rounded-xl border border-slate-800 bg-gradient-to-br from-blue-950/40 to-slate-950/50 glass-panel relative overflow-hidden group">
+                <!-- Card 1 (Total Income) -->
+                <div onclick="openWithdrawalRequestModal()" class="p-6 rounded-xl border border-slate-800 hover:border-blue-500/50 bg-gradient-to-br from-blue-950/50 to-slate-950/60 glass-panel cursor-pointer transform hover:scale-[1.02] transition-all duration-200 relative overflow-hidden group">
                     <div class="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-110 transition duration-300">
                         <i data-lucide="trending-up" class="w-24 h-24 text-white"></i>
                     </div>
                     <div class="flex items-center justify-between mb-3 text-slate-400">
-                        <span class="text-xs font-mono font-bold uppercase tracking-wider">Total Revenue Generated</span>
+                        <span class="text-xs font-mono font-bold uppercase tracking-wider">Total Income</span>
                         <div class="p-1.5 bg-blue-500/10 text-blue-400 rounded-lg">
-                            <i data-lucide="dollar-sign" class="w-4.5 h-4.5"></i>
+                            <i data-lucide="arrow-up-right" class="w-4.5 h-4.5"></i>
                         </div>
                     </div>
-                    <h2 class="text-2xl font-black font-sans text-white">Rs. <?= number_format($totalIncome, 2) ?></h2>
-                    <p class="text-[10px] text-slate-500 mt-2 font-mono">• Calculated from approved student payments</p>
+                    <h2 class="text-2xl font-black font-sans text-white">Rs. <?= number_format($userTotalIncome, 2) ?></h2>
+                    <p class="text-[10px] text-blue-400 mt-2 font-mono flex items-center gap-1 group-hover:text-blue-300 transition-colors">
+                        <i data-lucide="wallet" class="w-3 h-3"></i>
+                        <span>Click to Request Withdrawal</span>
+                    </p>
                 </div>
 
-                <!-- Card 2 -->
-                <div class="p-6 rounded-xl border border-slate-800 bg-gradient-to-br from-emerald-950/40 to-slate-950/50 glass-panel relative overflow-hidden group">
+                <!-- Card 2 (Total Withdrawal) -->
+                <div onclick="openWithdrawalHistoryModal()" class="p-6 rounded-xl border border-slate-800 hover:border-emerald-500/50 bg-gradient-to-br from-emerald-950/50 to-slate-950/60 glass-panel cursor-pointer transform hover:scale-[1.02] transition-all duration-200 relative overflow-hidden group">
                     <div class="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-110 transition duration-300">
                         <i data-lucide="wallet" class="w-24 h-24 text-white"></i>
                     </div>
                     <div class="flex items-center justify-between mb-3 text-slate-400">
-                        <span class="text-xs font-mono font-bold uppercase tracking-wider">Total Payout Received</span>
+                        <span class="text-xs font-mono font-bold uppercase tracking-wider">Total Withdrawal</span>
                         <div class="p-1.5 bg-emerald-500/10 text-[#10b981] rounded-lg">
-                            <i data-lucide="check-circle" class="w-4.5 h-4.5"></i>
+                            <i data-lucide="history" class="w-4.5 h-4.5"></i>
                         </div>
                     </div>
-                    <h2 class="text-2xl font-black font-sans text-white">Rs. <?= number_format($totalPayout, 2) ?></h2>
-                    <p class="text-[10px] text-slate-500 mt-2 font-mono">• Paid commission payouts</p>
+                    <h2 class="text-2xl font-black font-sans text-white">Rs. <?= number_format($userTotalWithdrawal, 2) ?></h2>
+                    <p class="text-[10px] text-emerald-400 mt-2 font-mono flex items-center gap-1 group-hover:text-emerald-300 transition-colors">
+                        <i data-lucide="list" class="w-3 h-3"></i>
+                        <span>Click to View History</span>
+                    </p>
                 </div>
 
-                <!-- Card 3 -->
+                <!-- Card 3 (Pending Balance) -->
                 <div class="p-6 rounded-xl border border-slate-800 bg-gradient-to-br from-amber-950/40 to-slate-950/50 glass-panel relative overflow-hidden group">
                     <div class="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-110 transition duration-300">
                         <i data-lucide="clock" class="w-24 h-24 text-white"></i>
                     </div>
                     <div class="flex items-center justify-between mb-3 text-slate-400">
-                        <span class="text-xs font-mono font-bold uppercase tracking-wider">Pending Balance Payout</span>
+                        <span class="text-xs font-mono font-bold uppercase tracking-wider">Available Balance</span>
                         <div class="p-1.5 bg-amber-500/10 text-amber-400 rounded-lg">
                             <i data-lucide="clock" class="w-4.5 h-4.5"></i>
                         </div>
                     </div>
-                    <h2 class="text-2xl font-black font-sans text-white">Rs. <?= number_format($pendingPayment, 2) ?></h2>
-                    <p class="text-[10px] text-slate-500 mt-2 font-mono">• Awaiting Accountant disbursement</p>
+                    <h2 class="text-2xl font-black font-sans text-white">Rs. <?= number_format($userAvailableBalance, 2) ?></h2>
+                    <p class="text-[10px] text-slate-500 mt-2 font-mono">• Ready for withdrawal request</p>
                 </div>
             </div>
 
@@ -219,12 +222,16 @@ foreach ($myStudents as $s) {
                         <input type="text" id="mkt-reg-name" placeholder="e.g. Sahan Gunathilake" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
                     </div>
                     <div>
-                        <label class="text-slate-400 block mb-1">Student Username (Create for Student)</label>
-                        <input type="text" id="mkt-reg-username" placeholder="e.g. sahan123" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        <label class="text-slate-400 block mb-1">Student Username (Auto-Generated)</label>
+                        <input type="text" id="mkt-reg-username" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-slate-400 cursor-not-allowed" readonly required />
                     </div>
                     <div>
                         <label class="text-slate-400 block mb-1">Mobile Telephone Channel</label>
                         <input type="text" id="mkt-reg-phone" placeholder="e.g. +94 77 123 4567" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                    </div>
+                    <div>
+                        <label class="text-slate-400 block mb-1">NIC (National Identity Card)</label>
+                        <input type="text" id="mkt-reg-nic" placeholder="e.g. 199912345678 or 991234567V" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
                     </div>
                     <div>
                         <label class="text-slate-400 block mb-1">Correspondence Email Address</label>
@@ -436,6 +443,7 @@ foreach ($myStudents as $s) {
 
         if (tabId === 'register-student') {
             generateStudentKey();
+            populateStudentUsername();
         }
         
         if (tabId === 'dashboard') {
@@ -479,10 +487,18 @@ foreach ($myStudents as $s) {
         }
     }
 
+    function populateStudentUsername() {
+        const usernameInput = document.getElementById('mkt-reg-username');
+        if (usernameInput && window.nextStudentUsername) {
+            usernameInput.value = window.nextStudentUsername;
+        }
+    }
+
     // Document Ready Initializers
     document.addEventListener('DOMContentLoaded', () => {
         switchTab('dashboard');
         generateStudentKey();
+        populateStudentUsername();
         renderChart('weekly');
     });
 
@@ -515,16 +531,16 @@ foreach ($myStudents as $s) {
                 if (data.success) {
                     document.getElementById('mkt-reg-slip-url').value = data.url;
                     label.innerText = file.name;
-                    alert('Payment slip uploaded successfully!');
+                    showStatusAlert('Payment slip uploaded successfully!', 'success');
                 } else {
-                    alert('Upload failed: ' + (data.error || 'Unknown error'));
+                    showStatusAlert('Upload failed: ' + (data.error || 'Unknown error'), 'error');
                 }
             })
             .catch(err => {
                 btn.innerHTML = originalText;
                 if (window.lucide) lucide.createIcons();
                 btn.disabled = false;
-                alert('Connection error. Could not upload payment slip.');
+                showStatusAlert('Connection error. Could not upload payment slip.', 'error');
             });
         };
         reader.readAsDataURL(file);
@@ -536,6 +552,7 @@ foreach ($myStudents as $s) {
         const fullName = document.getElementById('mkt-reg-name').value;
         const username = document.getElementById('mkt-reg-username').value;
         const phone = document.getElementById('mkt-reg-phone').value;
+        const nic = document.getElementById('mkt-reg-nic').value;
         const email = document.getElementById('mkt-reg-email').value;
         const password = document.getElementById('mkt-reg-password').value;
         const country = document.getElementById('mkt-reg-country').value;
@@ -554,33 +571,24 @@ foreach ($myStudents as $s) {
         fetch('api.php?action=users', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ fullName, username, phone, email, password, country, courseId, addedBy, slipUrl, role, status, bankName })
+            body: JSON.stringify({ fullName, username, phone, nic, email, password, country, courseId, addedBy, slipUrl, role, status, bankName })
         })
         .then(res => res.json())
         .then(data => {
             if (data.error) {
                 errAlert.innerText = data.error;
                 errAlert.classList.remove('hidden');
+                showStatusAlert(data.error, 'error');
             } else {
-                succAlert.innerText = "Student account successfully deployed. Payment pending verification.";
-                succAlert.classList.remove('hidden');
-                document.getElementById('mkt-reg-name').value = "";
-                document.getElementById('mkt-reg-username').value = "";
-                document.getElementById('mkt-reg-phone').value = "";
-                document.getElementById('mkt-reg-email').value = "";
-                document.getElementById('mkt-reg-password').value = "";
-                document.getElementById('mkt-reg-course').value = "";
-                document.getElementById('mkt-reg-slip-url').value = "";
-                document.getElementById('mkt-reg-slip-filename').innerText = "No file selected";
-                
-                setTimeout(() => {
+                showStatusAlert("Student account successfully deployed. Payment pending verification.", "success", () => {
                     window.location.reload();
-                }, 1500);
+                });
             }
         })
         .catch(err => {
             errAlert.innerText = "Failed to communicate with API server.";
             errAlert.classList.remove('hidden');
+            showStatusAlert("Failed to communicate with API server.", 'error');
         });
     }
 

@@ -8,7 +8,37 @@ if (!defined('DB_FILE')) {
     exit;
 }
 
-$allowedFeatures = isset($settings['roleFeatures']['Operations Manager']) ? $settings['roleFeatures']['Operations Manager'] : ["enroll", "tickets", "announcements", "courses", "revenues", "slips", "marketer-commissions"];
+$allowedFeatures = isset($settings['roleFeatures']['Operations Manager']) ? $settings['roleFeatures']['Operations Manager'] : ["enroll", "tickets", "announcements", "courses", "revenues", "slips", "marketer-commissions", "promote-students", "users", "whitelabel", "theme-engine", "scheduler"];
+
+// Translations Mapping
+$translations = [
+    "English" => [
+        "dashboard" => "Dashboard", "accounts" => "Institutional Accounts", "whitelabel" => "White Label System",
+        "theme_engine" => "Theme Engine Studio", "widgets" => "Dashboard Builder", "audits" => "System Audits Logs",
+        "branding_title" => "Institutional Branding (White Label)", "branding_desc" => "Configure visual assets, color HEX schemes, bank details, and dynamic certificate/invoice engines graphically without code.",
+        "theme_studio_title" => "Web Theme Engine Studio", "theme_studio_desc" => "Configure, rename, and custom-define beautiful visual palettes for all student, lecturer, and admin portals in real-time."
+    ],
+    "Sinhalese (Sri Lanka)" => [
+        "dashboard" => "පාලන පුවරුව (Dashboard)", "accounts" => "ආයතනික ගිණුම් (Accounts)", "whitelabel" => "වයිට් ලේබල් පද්ධතිය (White Label)",
+        "theme_engine" => "තේමා එන්ජිම (Theme Engine)", "widgets" => "විජට් සාදන්නා (Dashboard Builder)", "audits" => "පද්ධති විගණන ලඝු-සටහන් (Audits)",
+        "branding_title" => "ආයතනික සන්නාමකරණය (White Label)", "branding_desc" => "කේත ලිවීමෙන් තොරව දෘශ්‍ය වත්කම්, වර්ණ HEX ක්‍රම, බැංකු තොරතුරු සහ ගතික සහතික/ඉන්වොයිස් එන්ජින් සකසන්න.",
+        "theme_studio_title" => "තේමා එන්ජින් චිත්‍රාගාරය (Theme Engine)", "theme_studio_desc" => "තත්‍ය කාලීනව සියලුම ශිෂ්‍ය, කථිකාචාර්ය සහ පරිපාලන ද්වාර සඳහා අලංකාර තේමා සකසන්න."
+    ],
+    "Tamil (Sri Lanka)" => [
+        "dashboard" => "டாஷ்போர்டு (Dashboard)", "accounts" => "நிறுவன கணக்குகள் (Accounts)", "whitelabel" => "வொயிட் லேபிள் சிஸ்டம் (White Label)",
+        "theme_engine" => "தீம் என்ஜின் (Theme Engine)", "widgets" => "டாஷ்போர்டு பில்டர் (Dashboard Builder)", "audits" => "கணினி தணிக்கை பதிவுகள் (Audits)",
+        "branding_title" => "நிறுவன முத்திரை (White Label)", "branding_desc" => "குறியீடு இல்லாமல் காட்சி சொத்துக்கள், வங்கி விவரங்கள் மற்றும் மாறும் சான்றிதழ்/விலைப்பட்டியல் இயந்திரங்களை அதாவது மாற்றுங்கள்.",
+        "theme_studio_title" => "தீம் என்ஜின் ஸ்டுடியோ (Theme Engine)", "theme_studio_desc" => "நிகழ்நேரத்தில் அனைத்து மாணவர், விரிவுரையாளர் மற்றும் நிர்வாக போர்ட்டல்களுக்கும் காட்சி தட்டுகளை உள்ளமைக்கவும்."
+    ]
+];
+
+$activeLang = isset($settings['language']) ? $settings['language'] : "English";
+if (!function_exists('t')) {
+    function t($key, $default) {
+        global $translations, $activeLang;
+        return isset($translations[$activeLang][$key]) ? $translations[$activeLang][$key] : $default;
+    }
+}
 
 // Summarize totals
 $totalRevenue = 0;
@@ -73,13 +103,22 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
 <div class="w-full flex-1 flex flex-col md:flex-row min-h-0 bg-slate-900 text-slate-100">
     <!-- Sidebar navigation -->
     <div class="w-full md:w-64 bg-slate-950 p-4 md:p-6 flex flex-col border-b md:border-b-0 md:border-r border-slate-800 md:shrink-0">
-        <div class="mb-4 md:mb-8">
+        <div class="mb-4 md:mb-8 min-w-0">
             <span class="text-xs tracking-widest text-emerald-500 font-mono block mb-1">OPERATIONS CONTROL</span>
             <h2 class="text-base md:text-lg font-bold truncate text-slate-100"><?= htmlspecialchars($currentUser['fullName']) ?></h2>
             <p class="text-xs text-slate-400 font-mono truncate"><?= htmlspecialchars($currentUser['email']) ?></p>
         </div>
 
         <nav class="flex flex-row md:flex-col gap-2 overflow-x-auto md:overflow-x-visible pb-2 md:pb-0 scrollbar-none font-sans text-sm font-medium shrink-0">
+            <button 
+                onclick="switchTab('directory')"
+                id="tab-btn-directory"
+                class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+            >
+                <i data-lucide="search" class="w-4.5 h-4.5"></i>
+                <span>Search Directory</span>
+            </button>
+
             <?php if (in_array("enroll", $allowedFeatures)): ?>
                 <button 
                     onclick="switchTab('enroll')"
@@ -99,6 +138,17 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                 >
                     <i data-lucide="book-open" class="w-4.5 h-4.5"></i>
                     <span>Course Syllabus Hub</span>
+                </button>
+            <?php endif; ?>
+
+            <?php if (in_array("scheduler", $allowedFeatures)): ?>
+                <button 
+                    onclick="switchTab('scheduler')"
+                    id="tab-btn-scheduler"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+                >
+                    <i data-lucide="calendar" class="w-4.5 h-4.5"></i>
+                    <span>Class Scheduler</span>
                 </button>
             <?php endif; ?>
 
@@ -165,6 +215,50 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                 </button>
             <?php endif; ?>
 
+            <?php if (in_array("promote-students", $allowedFeatures)): ?>
+                <button 
+                    onclick="switchTab('promote-students')"
+                    id="tab-btn-promote-students"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+                >
+                    <i data-lucide="user-check" class="w-4.5 h-4.5"></i>
+                    <span>Promote Students</span>
+                </button>
+            <?php endif; ?>
+
+            <?php if (in_array("users", $allowedFeatures)): ?>
+                <button 
+                    onclick="switchTab('users')"
+                    id="tab-btn-users"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+                >
+                    <i data-lucide="users" class="w-4.5 h-4.5"></i>
+                    <span>Institutional Accounts</span>
+                </button>
+            <?php endif; ?>
+
+            <?php if (in_array("whitelabel", $allowedFeatures)): ?>
+                <button 
+                    onclick="switchTab('whitelabel')"
+                    id="tab-btn-whitelabel"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+                >
+                    <i data-lucide="settings" class="w-4.5 h-4.5"></i>
+                    <span><?= t("whitelabel", "White Label System") ?></span>
+                </button>
+            <?php endif; ?>
+
+            <?php if (in_array("theme-engine", $allowedFeatures)): ?>
+                <button 
+                    onclick="switchTab('theme-engine')"
+                    id="tab-btn-theme-engine"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+                >
+                    <i data-lucide="palette" class="w-4.5 h-4.5"></i>
+                    <span><?= t("theme_engine", "Theme Engine Studio") ?></span>
+                </button>
+            <?php endif; ?>
+
         </nav>
 
         <div class="hidden md:block mt-auto pt-6 border-t border-slate-800 text-center">
@@ -174,11 +268,45 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
 
     <!-- Main Content Panel -->
     <div class="flex-1 min-w-0 overflow-y-auto bg-slate-900">
+        <!-- Tab: Search Directory -->
+        <div id="tab-content-directory" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <?php require_once __DIR__ . '/shared_directory.php'; ?>
+        </div>
+
         <!-- Tab: Enrollments / Manual Registrations -->
         <div id="tab-content-enroll" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
-            <div class="mb-6">
-                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Manual Enrolment Registers</h1>
-                <p class="text-slate-400 text-sm mt-1">Register student candidate profiles manually and modify transcript percentages directly.</p>
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6 mb-6">
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Manual Enrolment Registers</h1>
+                    <p class="text-slate-400 text-sm mt-1">Register student candidate profiles manually and modify transcript percentages directly.</p>
+                </div>
+                <!-- Operations Earnings Metrics -->
+                <div class="flex gap-4">
+                    <!-- Total Income Card -->
+                    <div onclick="openWithdrawalRequestModal()" class="p-4 w-44 md:w-52 bg-gradient-to-br from-blue-950/50 to-slate-950/60 border border-slate-800 hover:border-blue-500/50 rounded-xl glass-panel cursor-pointer transform hover:scale-[1.02] transition-all duration-200 group relative">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] text-slate-400 font-mono block uppercase tracking-wider">Total Income</span>
+                            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                        </div>
+                        <span class="text-lg md:text-xl font-black text-white font-mono">Rs. <?= number_format($userTotalIncome, 2) ?></span>
+                        <div class="text-[9px] text-blue-400 font-sans mt-1.5 flex items-center gap-1 group-hover:text-blue-300 transition-colors">
+                            <i data-lucide="wallet" class="w-3 h-3"></i>
+                            <span>Request Withdrawal</span>
+                        </div>
+                    </div>
+                    <!-- Total Withdrawal Card -->
+                    <div onclick="openWithdrawalHistoryModal()" class="p-4 w-44 md:w-52 bg-gradient-to-br from-emerald-950/50 to-slate-950/60 border border-slate-800 hover:border-emerald-500/50 rounded-xl glass-panel cursor-pointer transform hover:scale-[1.02] transition-all duration-200 group relative">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] text-slate-400 font-mono block uppercase tracking-wider">Total Withdrawal</span>
+                            <i data-lucide="history" class="w-3.5 h-3.5 text-emerald-400 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                        </div>
+                        <span class="text-lg md:text-xl font-black text-white font-mono">Rs. <?= number_format($userTotalWithdrawal, 2) ?></span>
+                        <div class="text-[9px] text-emerald-400 font-sans mt-1.5 flex items-center gap-1 group-hover:text-emerald-300 transition-colors">
+                            <i data-lucide="list" class="w-3 h-3"></i>
+                            <span>View History</span>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -398,6 +526,98 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                             <button type="submit" id="course-submit-btn" class="flex-1 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded font-semibold">Publish Course</button>
                         </div>
                     </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Class Scheduler -->
+        <div id="tab-content-scheduler" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Lecturer Class Scheduler</h1>
+                <p class="text-slate-400 text-sm mt-1">Schedule, manage, and audit classroom sessions for your academic lecturers.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Schedule Form -->
+                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 glass-panel h-fit">
+                    <h3 class="font-bold text-sm mb-4 border-b border-slate-800 pb-3 flex items-center gap-1.5">
+                        <i data-lucide="plus-circle" class="w-4 h-4 text-blue-400"></i>
+                        Schedule Class Day
+                    </h3>
+                    <form onsubmit="handleScheduleClassSubmit(event)" class="space-y-4 text-xs">
+                        <div>
+                            <label class="text-slate-400 block mb-1">Select Lecturer</label>
+                            <select id="sched-lecturer-id" onchange="loadLecturerCourses()" class="w-full bg-slate-900 border border-slate-850 rounded p-2.5 text-white" required>
+                                <option value="">&mdash; Choose Lecturer &mdash;</option>
+                                <?php 
+                                $allLecturers = array_filter($users, function($u) { return $u['role'] === 'Lecturer'; });
+                                foreach ($allLecturers as $lec): 
+                                ?>
+                                    <option value="<?= htmlspecialchars($lec['id']) ?>"><?= htmlspecialchars($lec['fullName']) ?> (<?= htmlspecialchars($lec['email']) ?>)</option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Select Course Syllabus</label>
+                            <select id="sched-course-id" onchange="prefillZoomLink()" class="w-full bg-slate-900 border border-slate-850 rounded p-2.5 text-white" required disabled>
+                                <option value="">&mdash; Choose Lecturer First &mdash;</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Class Date</label>
+                            <input type="date" id="sched-date" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" value="<?= date('Y-m-d') ?>" required />
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-slate-400 block mb-1">Start Time</label>
+                                <input type="time" id="sched-start-time" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required />
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">End Time</label>
+                                <input type="time" id="sched-end-time" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Lesson Topic / Topic Code</label>
+                            <input type="text" id="sched-topic" placeholder="e.g. Intro to Node.js Routing" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Zoom Meeting Link (Auto-prefilled)</label>
+                            <input type="text" id="sched-zoom" placeholder="e.g. https://zoom.us/j/12345" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Class Notes (Optional)</label>
+                            <textarea id="sched-notes" rows="3" placeholder="Additional prep instructions or class details..." class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white"></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded uppercase tracking-wider transition">
+                            Schedule Class
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Active Schedule List -->
+                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
+                    <h3 class="font-bold text-sm mb-4 text-white font-sans flex items-center justify-between">
+                        <span>Active Scheduled Classes</span>
+                        <span class="text-xs font-normal text-slate-500 font-mono" id="scheduled-classes-count">0 scheduled</span>
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left font-sans">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                    <th class="py-2.5">Date</th>
+                                    <th class="py-2.5">Lecturer</th>
+                                    <th class="py-2.5">Course Offering</th>
+                                    <th class="py-2.5">Topic & Time</th>
+                                    <th class="py-2.5 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="scheduler-table-body" class="divide-y divide-slate-800">
+                                <!-- Loaded dynamically via JS -->
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
@@ -643,6 +863,44 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                             </div>
                         </div>
 
+                        <!-- Student Profile Details Panel -->
+                        <div class="bg-slate-900 border border-slate-800 p-3 rounded space-y-2">
+                            <span class="text-blue-400 block font-bold text-[10px] uppercase tracking-wider border-b border-slate-800 pb-1 flex items-center gap-1.5">
+                                <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                                Student Profile Details
+                            </span>
+                            <div class="grid grid-cols-2 gap-2 text-[11px]">
+                                <div>
+                                    <span class="text-slate-500 block font-mono text-[9px]">SYSTEM USERNAME</span>
+                                    <span id="audit-student-username" class="text-slate-200 font-semibold font-mono">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 block font-mono text-[9px]">EMAIL ADDRESS</span>
+                                    <span id="audit-student-email" class="text-slate-200 font-semibold font-mono break-all">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 block font-mono text-[9px]">PHONE NUMBER</span>
+                                    <span id="audit-student-phone" class="text-slate-200 font-semibold">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 block font-mono text-[9px]">NIC NUMBER</span>
+                                    <span id="audit-student-nic" class="text-slate-200 font-semibold font-mono">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 block font-mono text-[9px]">REGISTERED BY</span>
+                                    <span id="audit-student-registeredby" class="text-slate-200 font-semibold">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 block font-mono text-[9px]">COUNTRY / STATUS</span>
+                                    <span id="audit-student-country-status" class="text-slate-200 font-semibold">-</span>
+                                </div>
+                                <div class="col-span-2">
+                                    <span class="text-slate-500 block font-mono text-[9px]">REGISTRATION DATE</span>
+                                    <span id="audit-student-joined" class="text-slate-200 font-semibold font-mono">-</span>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Image display -->
                         <div>
                             <span class="text-slate-500 block font-mono text-[9px] mb-1">RECEIPT FILE SLIP</span>
@@ -766,12 +1024,550 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                 </div>
             </div>
         </div>
-        
+        <!-- Tab: Promote Students -->
+        <div id="tab-content-promote-students" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="mb-6">
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Student Promotion Console</h1>
+                <p class="text-slate-400 text-sm mt-1">Convert dynamic student candidates into active marketing affiliates (Marketing Team role) and assign system credentials.</p>
+            </div>
+
+            <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
+                <h3 class="font-bold text-sm mb-4 text-white">Registered Student Candidate Profiles</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                <th class="py-2.5">Name / Email</th>
+                                <th class="py-2.5">Mobile Contact</th>
+                                <th class="py-2.5">Attributed Marketer</th>
+                                <th class="py-2.5">Enrollment Status</th>
+                                <th class="py-2.5 text-right">Promotion Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800">
+                            <?php foreach ($studentUsers as $stu): 
+                                $attMkt = 'None';
+                                if (isset($stu['registeredByName'])) {
+                                    $attMkt = $stu['registeredByName'];
+                                }
+                                
+                                $enrollStatus = 'No Course Enrolled';
+                                foreach ($enrollments as $e) {
+                                    if ($e['studentId'] === $stu['id']) {
+                                        $enrollStatus = $e['status'];
+                                        break;
+                                    }
+                                }
+                            ?>
+                                <tr class="hover:bg-slate-900/50 transition">
+                                    <td class="py-3">
+                                        <span class="font-bold text-slate-200 block"><?= htmlspecialchars($stu['fullName']) ?></span>
+                                        <span class="text-[10px] text-slate-500 font-mono block">ID: <?= htmlspecialchars($stu['id']) ?> | Email: <?= htmlspecialchars($stu['email']) ?></span>
+                                    </td>
+                                    <td class="py-3 text-slate-355 font-mono"><?= htmlspecialchars(!empty($stu['phone']) ? $stu['phone'] : '-') ?></td>
+                                    <td class="py-3 text-slate-300"><?= htmlspecialchars($attMkt) ?></td>
+                                    <td class="py-3">
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono <?= $enrollStatus === 'Active' ? 'bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/20' : ($enrollStatus === 'Pending' ? 'bg-amber-500/15 text-amber-400 border border-amber-500/20' : 'bg-slate-800 text-slate-450') ?>">
+                                            <?= htmlspecialchars($enrollStatus) ?>
+                                        </span>
+                                    </td>
+                                    <td class="py-3 text-right">
+                                        <button 
+                                            onclick="promoteStudentToMarketer('<?= $stu['id'] ?>', '<?= htmlspecialchars($stu['fullName'], ENT_QUOTES, 'UTF-8') ?>', '<?= htmlspecialchars($stu['username'] ?? '', ENT_QUOTES, 'UTF-8') ?>')"
+                                            class="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-slate-100 rounded text-xs font-semibold flex items-center gap-1.5 ml-auto"
+                                        >
+                                            <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+                                            <span>Promote to Marketer</span>
+                                        </button>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                            <?php if (empty($studentUsers)): ?>
+                                <tr><td colspan="5" class="py-4 text-center text-slate-500">No student profiles found.</td></tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Promote Student Modal -->
+            <div id="promote-student-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
+                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
+                    <h3 class="font-bold text-sm mb-2 text-white font-sans flex items-center gap-2">
+                        <i data-lucide="user-check" class="w-4 h-4 text-blue-400"></i>
+                        <span>Promote Student to Marketer</span>
+                    </h3>
+                    <p class="text-slate-400 mb-4 font-sans" id="promote-student-desc"></p>
+                    
+                    <form onsubmit="handleConfirmPromotion(event)" class="space-y-4">
+                        <input type="hidden" id="promote-student-id" />
+                        <div>
+                            <label class="text-slate-400 block mb-1 font-sans">Username (Autoconverted to MRN)</label>
+                            <input type="text" id="promote-username" placeholder="e.g. MRN 110" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white font-mono text-sm focus:border-blue-500 focus:outline-none" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1 font-sans">Set Password / Key</label>
+                            <div class="relative flex items-center">
+                                <input type="password" id="promote-password" placeholder="Set password for marketer account" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 pr-10 text-white font-mono text-sm focus:border-blue-500 focus:outline-none" required />
+                                <button type="button" onclick="togglePasswordVisibility('promote-password', this)" class="absolute right-3 text-slate-500 hover:text-white transition focus:outline-none">
+                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex gap-2 justify-end pt-2">
+                            <button type="button" onclick="closePromoteModal()" class="px-4 py-2 bg-slate-900 border border-slate-800 text-slate-400 rounded hover:text-white transition text-xs font-semibold">Cancel</button>
+                            <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white rounded transition">Confirm Promotion</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Users -->
+        <div id="tab-content-users" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="mb-6">
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Institutional Accounts Console</h1>
+                <p class="text-slate-400 text-sm mt-1">Manage accounts metadata, status controls, and role authorizations.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- User list table -->
+                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
+                    <h3 class="font-bold text-sm mb-4 text-white">Registered Academy Profiles</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                    <th class="py-2.5">Name / Email</th>
+                                    <th class="py-2.5">Authorized Role</th>
+                                    <th class="py-2.5">Account Status</th>
+                                    <th class="py-2.5 text-right">Audit Action</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                                <?php 
+                                $allowedRolesForOps = ['Marketing Manager', 'Marketing Team', 'Lecturer'];
+                                $filteredOpsUsers = array_filter($users, function($u) use ($allowedRolesForOps) {
+                                    return in_array($u['role'], $allowedRolesForOps);
+                                });
+                                ?>
+                                <?php foreach ($filteredOpsUsers as $u): ?>
+                                    <tr class="hover:bg-slate-900/50 transition">
+                                        <td class="py-3 flex items-center gap-3">
+                                            <?php if (!empty($u['profileImage']) && (strpos($u['profileImage'], 'http') === 0 || strpos($u['profileImage'], '/') === 0 || strpos($u['profileImage'], 'data:') === 0 || strpos($u['profileImage'], 'uploads/') === 0)): ?>
+                                                <img src="<?= htmlspecialchars($u['profileImage']) ?>" class="w-8 h-8 rounded-full object-cover border border-slate-800" />
+                                            <?php else: ?>
+                                                <div class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-slate-450 text-[10px] uppercase">
+                                                    <?= strtoupper(substr($u['fullName'], 0, 1)) ?>
+                                                </div>
+                                            <?php endif; ?>
+                                            <div>
+                                                <span class="font-bold text-slate-200 block"><?= htmlspecialchars($u['fullName']) ?></span>
+                                                <span class="text-[10px] text-slate-500 font-mono block"><?= htmlspecialchars($u['email']) ?></span>
+                                            </div>
+                                        </td>
+                                        <td class="py-3 font-mono"><?= htmlspecialchars($u['role']) ?></td>
+                                        <td class="py-3">
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-mono <?= $u['status'] === 'Active' ? 'bg-[#10b981]/15 text-[#10b981]' : 'bg-rose-500/15 text-rose-400' ?>"><?= htmlspecialchars($u['status']) ?></span>
+                                        </td>
+                                        <td class="py-3 text-right">
+                                            <div class="flex gap-2 justify-end">
+                                                <button onclick="editUserAccount(<?= htmlspecialchars(json_encode($u)) ?>)" class="text-blue-400 font-semibold hover:underline">Edit</button>
+                                                <button onclick="deleteUserAccount('<?= $u['id'] ?>')" class="text-rose-400 font-semibold hover:underline">Delete</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                <?php if (empty($filteredOpsUsers)): ?>
+                                    <tr><td colspan="4" class="py-4 text-center text-slate-500">No staff accounts managed under operations console.</td></tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Add/edit user form -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 h-fit glass-panel text-xs">
+                    <h3 id="user-form-header" class="font-bold text-sm mb-4 border-b border-slate-805 pb-3">Register New Account</h3>
+                    <form onsubmit="handleUserSubmit(event)" class="space-y-4">
+                        <input type="hidden" id="user-edit-id" />
+                        <div>
+                            <label class="text-slate-400 block mb-1">Full Name</label>
+                            <input type="text" id="user-fullname" placeholder="Sahan Gunathilake" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Email Address</label>
+                            <input type="email" id="user-email" placeholder="staff@brillix.com" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div>
+                            <label id="user-username-label" class="text-slate-400 block mb-1">Username (Required)</label>
+                            <input type="text" id="user-username" placeholder="e.g. sahan123" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Session Passkey (Leave blank to keep current when editing)</label>
+                            <div class="relative flex items-center">
+                                <input type="password" id="user-password" placeholder="Choose strong passkey" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 pr-10 text-white" />
+                                <button type="button" onclick="togglePasswordVisibility('user-password', this)" class="absolute right-3 text-slate-500 hover:text-white transition focus:outline-none">
+                                    <i data-lucide="eye" class="w-4.5 h-4.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Profile Image</label>
+                            <div class="flex items-center gap-3 bg-slate-900 p-2.5 border border-slate-800 rounded">
+                                <div class="relative w-10 h-10 shrink-0 rounded-full overflow-hidden border border-slate-800 bg-slate-950 flex items-center justify-center">
+                                    <img id="user-form-profile-img" src="" class="w-full h-full object-cover hidden" />
+                                    <div id="user-form-profile-placeholder" class="text-slate-500 font-bold text-sm">?</div>
+                                </div>
+                                <div class="flex-1">
+                                    <input type="file" id="user-form-profile-file" accept="image/*" class="hidden" onchange="uploadUserFormProfileImage(this)" />
+                                    <button type="button" onclick="document.getElementById('user-form-profile-file').click()" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-750 border border-slate-700 text-[10px] rounded text-slate-200 font-bold transition flex items-center gap-1">
+                                        <i data-lucide="upload" class="w-3 h-3 text-blue-400"></i>
+                                        <span>Choose Image</span>
+                                    </button>
+                                    <input type="hidden" id="user-profileimage-url" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-slate-400 block mb-1">Role Type</label>
+                                <select id="user-role" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white" required>
+                                    <option value="Lecturer">Lecturer</option>
+                                    <option value="Marketing Team">Marketing Team</option>
+                                    <option value="Marketing Manager">Marketing Manager</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Status</label>
+                                <select id="user-status" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white">
+                                    <option value="Active">Active</option>
+                                    <option value="Suspended">Suspended</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Marketer Bank Details Section -->
+                        <div id="ops-marketer-bank-section" class="hidden space-y-4 pt-2 border-t border-slate-800/40">
+                            <h4 class="font-bold text-slate-300 text-xs">Marketer Bank Details</h4>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Bank Name</label>
+                                <input type="text" id="user-bankname" placeholder="e.g. Commercial Bank" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Bank Branch</label>
+                                <input type="text" id="user-bankbranch" placeholder="e.g. Colombo Fort" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Bank Account Number</label>
+                                <input type="text" id="user-bankaccountnumber" placeholder="e.g. 1020038827" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Bank Account Holder Name</label>
+                                <input type="text" id="user-bankaccountholder" placeholder="e.g. Kanishka Bandara" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2">
+                            <button type="button" id="user-cancel-edit-btn" onclick="cancelUserEditing()" class="flex-1 py-2 bg-slate-900 border border-slate-800 text-slate-400 rounded font-semibold hidden">Cancel</button>
+                            <button type="submit" id="user-submit-btn" class="flex-1 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded font-semibold">Publish User</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: White Label System settings -->
+        <div id="tab-content-whitelabel" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="mb-6">
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white"><?= t("branding_title", "Institutional Branding (White Label)") ?></h1>
+                <p class="text-slate-400 text-sm mt-1"><?= t("branding_desc", "Configure visual assets, color HEX schemes, bank details, and dynamic certificate/invoice engines graphically without code.") ?></p>
+            </div>
+
+            <form onsubmit="handleSaveSettings(event)" class="space-y-6 text-xs">
+                <!-- Visual Assets branding -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel space-y-4">
+                    <h3 class="font-bold text-sm text-slate-200">Visual Identity Branding</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="text-slate-400 block mb-1">Academy Name Title</label>
+                            <input type="text" id="sett-name" value="<?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Logo URL/Mark</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="sett-logo" value="<?= htmlspecialchars(isset($settings['academyLogo']) ? $settings['academyLogo'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                                <button type="button" onclick="document.getElementById('logo-file-input').click()" class="px-3 py-2 bg-slate-800 hover:bg-slate-750 border border-slate-700 text-xs rounded text-slate-200 whitespace-nowrap flex items-center gap-1.5 transition">
+                                    <i data-lucide="upload" class="w-3.5 h-3.5 text-blue-400"></i>
+                                    <span>Upload</span>
+                                </button>
+                                <input type="file" id="logo-file-input" accept="image/*" class="hidden" onchange="uploadLogoImage(this)" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Favicon URL Link</label>
+                            <input type="text" id="sett-favicon" value="<?= htmlspecialchars(isset($settings['faviconUrl']) ? $settings['faviconUrl'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-slate-400 block mb-1">Branding Tagline Description</label>
+                            <input type="text" id="sett-description" value="<?= htmlspecialchars(isset($settings['academyDescription']) ? $settings['academyDescription'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-slate-400 block mb-1">Contact Email</label>
+                                <input type="email" id="sett-email" value="<?= htmlspecialchars(isset($settings['contactEmail']) ? $settings['contactEmail'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white" />
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Contact Telephone</label>
+                                <input type="text" id="sett-phone" value="<?= htmlspecialchars(isset($settings['contactPhone']) ? $settings['contactPhone'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Locales / yields -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel space-y-4">
+                    <h3 class="font-bold text-sm text-slate-200">Locales & Commission Yields</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div>
+                            <label class="text-slate-400 block mb-1">Default Country Region</label>
+                            <input type="text" id="sett-country" value="<?= htmlspecialchars(isset($settings['country']) ? $settings['country'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Currency Code</label>
+                            <input type="text" id="sett-currency" value="<?= htmlspecialchars(isset($settings['currency']) ? $settings['currency'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Currency Symbol</label>
+                            <input type="text" id="sett-symbol" value="<?= htmlspecialchars(isset($settings['currencySymbol']) ? $settings['currencySymbol'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">System Language Mode</label>
+                            <select id="sett-lang" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white">
+                                <option value="English" <?= $activeLang === 'English' ? 'selected' : '' ?>>English</option>
+                                <option value="Sinhalese (Sri Lanka)" <?= $activeLang === 'Sinhalese (Sri Lanka)' ? 'selected' : '' ?>>Sinhalese</option>
+                                <option value="Tamil (Sri Lanka)" <?= $activeLang === 'Tamil (Sri Lanka)' ? 'selected' : '' ?>>Tamil</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="text-slate-400 block mb-1">System Base Typography</label>
+                            <select id="sett-font" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white">
+                                <option value="Inter" <?= (isset($settings['systemFont']) && $settings['systemFont'] === 'Inter') ? 'selected' : '' ?>>Inter</option>
+                                <option value="Outfit" <?= (isset($settings['systemFont']) && $settings['systemFont'] === 'Outfit') ? 'selected' : '' ?>>Outfit</option>
+                                <option value="Space Grotesk" <?= (isset($settings['systemFont']) && $settings['systemFont'] === 'Space Grotesk') ? 'selected' : '' ?>>Space Grotesk</option>
+                                <option value="JetBrains Mono" <?= (isset($settings['systemFont']) && $settings['systemFont'] === 'JetBrains Mono') ? 'selected' : '' ?>>JetBrains Mono</option>
+                                <option value="Sora" <?= (isset($settings['systemFont']) && $settings['systemFont'] === 'Sora') ? 'selected' : '' ?>>Sora</option>
+                                <option value="Montserrat" <?= (isset($settings['systemFont']) && $settings['systemFont'] === 'Montserrat') ? 'selected' : '' ?>>Montserrat</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Marketer Yield percentage (%)</label>
+                            <input type="number" id="sett-comm-marketer" value="<?= isset($settings['commissionPercentageMarketer']) ? $settings['commissionPercentageMarketer'] : 15 ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Student Yield percentage (%)</label>
+                            <input type="number" id="sett-comm-student" value="<?= isset($settings['commissionPercentageStudent']) ? $settings['commissionPercentageStudent'] : 10 ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Template structures certificate / invoices -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel space-y-4">
+                        <h3 class="font-bold text-sm text-slate-200">PDF Certificates Template Layout</h3>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Header Certificate Title text</label>
+                            <input type="text" id="cert-header" value="<?= htmlspecialchars(isset($settings['certificateTemplate']['headerText']) ? $settings['certificateTemplate']['headerText'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Academic signature signatory name</label>
+                            <input type="text" id="cert-signature-name" value="<?= htmlspecialchars(isset($settings['certificateTemplate']['signatureText']) ? $settings['certificateTemplate']['signatureText'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Academic signature signatory role</label>
+                            <input type="text" id="cert-signature-role" value="<?= htmlspecialchars(isset($settings['certificateTemplate']['signatureRole']) ? $settings['certificateTemplate']['signatureRole'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Certificate body narrative wording</label>
+                            <textarea id="cert-body" rows="3" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white"><?= htmlspecialchars(isset($settings['certificateTemplate']['bodyTemplate']) ? $settings['certificateTemplate']['bodyTemplate'] : '') ?></textarea>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel space-y-4">
+                        <h3 class="font-bold text-sm text-slate-200">PDF Invoices Template Layout</h3>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Header Statement Billing notes</label>
+                            <input type="text" id="inv-header" value="<?= htmlspecialchars(isset($settings['invoiceTemplate']['headerNotes']) ? $settings['invoiceTemplate']['headerNotes'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Footer support contact wording</label>
+                            <input type="text" id="inv-footer" value="<?= htmlspecialchars(isset($settings['invoiceTemplate']['footerNotes']) ? $settings['invoiceTemplate']['footerNotes'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Billing terms conditions narrative</label>
+                            <textarea id="inv-terms" rows="5" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white"><?= htmlspecialchars(isset($settings['invoiceTemplate']['termsAndConditions']) ? $settings['invoiceTemplate']['termsAndConditions'] : '') ?></textarea>
+                        </div>
+                    </div>
+                </div>
+
+
+                <div class="text-right">
+                    <button type="submit" class="px-6 py-3 bg-blue-600 hover:bg-blue-500 rounded font-semibold text-white uppercase tracking-wider text-xs">
+                        Save System Configuration Settings
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Tab: Theme Engine Studio -->
+        <div id="tab-content-theme-engine" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="mb-6">
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white"><?= t("theme_studio_title", "Web Theme Engine Studio") ?></h1>
+                <p class="text-slate-400 text-sm mt-1"><?= t("theme_studio_desc", "Configure, rename, and custom-define beautiful visual palettes for all student, lecturer, and admin portals in real-time.") ?></p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 text-xs">
+                <!-- Palette presets selector -->
+                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel">
+                    <h3 class="font-bold text-sm mb-4 text-white">Visual Styling Presets Library</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div onclick="selectThemePreset('#6366f1', '#a855f7', '#0f172a', 'dark')" class="p-4 bg-slate-900 rounded border border-indigo-500/20 hover:border-indigo-500 transition cursor-pointer flex justify-between items-center">
+                            <div>
+                                <span class="font-bold block text-slate-200">1. Dark SaaS Canvas</span>
+                                <span class="text-[10px] text-slate-500 font-mono">Indigo &bull; Violet &bull; Dark slate</span>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <span class="w-4 h-4 rounded-full bg-[#6366f1]"></span>
+                                <span class="w-4 h-4 rounded-full bg-[#a855f7]"></span>
+                            </div>
+                        </div>
+                        <div onclick="selectThemePreset('#16a34a', '#ca8a04', '#faf9f6', 'light')" class="p-4 bg-slate-900 rounded border border-green-500/10 hover:border-green-500 transition cursor-pointer flex justify-between items-center">
+                            <div>
+                                <span class="font-bold block text-slate-200">2. Nature Minimalist</span>
+                                <span class="text-[10px] text-slate-500 font-mono">Green &bull; Yellow &bull; Off white</span>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <span class="w-4 h-4 rounded-full bg-[#16a34a]"></span>
+                                <span class="w-4 h-4 rounded-full bg-[#ca8a04]"></span>
+                            </div>
+                        </div>
+                        <div onclick="selectThemePreset('#ec4899', '#8b5cf6', '#09041a', 'dark')" class="p-4 bg-slate-900 rounded border border-pink-500/10 hover:border-pink-500 transition cursor-pointer flex justify-between items-center">
+                            <div>
+                                <span class="font-bold block text-slate-200">3. Crystal Glassmorphic</span>
+                                <span class="text-[10px] text-slate-500 font-mono">Pink &bull; Violet &bull; Midnight deep</span>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <span class="w-4 h-4 rounded-full bg-[#ec4899]"></span>
+                                <span class="w-4 h-4 rounded-full bg-[#8b5cf6]"></span>
+                            </div>
+                        </div>
+                        <div onclick="selectThemePreset('#000000', '#ffffff', '#fcfcfc', 'light')" class="p-4 bg-slate-900 rounded border border-stone-500/10 hover:border-stone-500 transition cursor-pointer flex justify-between items-center">
+                            <div>
+                                <span class="font-bold block text-slate-200">4. Neo Brutalist Slab</span>
+                                <span class="text-[10px] text-slate-500 font-mono">Black &bull; White &bull; Pale grey</span>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <span class="w-4 h-4 rounded-full bg-black"></span>
+                                <span class="w-4 h-4 rounded-full bg-white border border-slate-700"></span>
+                            </div>
+                        </div>
+                        <div onclick="selectThemePreset('#00ffd0', '#ff0055', '#07020d', 'dark')" class="p-4 bg-slate-900 rounded border border-cyan-500/10 hover:border-cyan-500 transition cursor-pointer flex justify-between items-center">
+                            <div>
+                                <span class="font-bold block text-slate-200">5. Gaming Cyber-Neon</span>
+                                <span class="text-[10px] text-slate-500 font-mono">Cyan &bull; Rose &bull; Neon dark</span>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <span class="w-4 h-4 rounded-full bg-[#00ffd0]"></span>
+                                <span class="w-4 h-4 rounded-full bg-[#ff0055]"></span>
+                            </div>
+                        </div>
+                        <div onclick="selectThemePreset('#1e40af', '#0ea5e9', '#f8fafc', 'light')" class="p-4 bg-slate-900 rounded border border-blue-500/10 hover:border-blue-500 transition cursor-pointer flex justify-between items-center">
+                            <div>
+                                <span class="font-bold block text-slate-200">6. Corporate Clean Tech</span>
+                                <span class="text-[10px] text-slate-500 font-mono">Blue &bull; Light blue &bull; Grey blue</span>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <span class="w-4 h-4 rounded-full bg-[#1e40af]"></span>
+                                <span class="w-4 h-4 rounded-full bg-[#0ea5e9]"></span>
+                            </div>
+                        </div>
+                        <div onclick="selectThemePreset('#f472b6', '#fb7185', '#fff7ed', 'light')" class="p-4 bg-slate-900 rounded border border-rose-500/10 hover:border-rose-500 transition cursor-pointer flex justify-between items-center">
+                            <div>
+                                <span class="font-bold block text-slate-200">7. Pastel Soft Friendly</span>
+                                <span class="text-[10px] text-slate-500 font-mono">Pink &bull; Rose &bull; Warm light</span>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <span class="w-4 h-4 rounded-full bg-[#f472b6]"></span>
+                                <span class="w-4 h-4 rounded-full bg-[#fb7185]"></span>
+                            </div>
+                        </div>
+                        <div onclick="selectThemePreset('#f3f315', '#ff0055', '#020005', 'dark')" class="p-4 bg-slate-900 rounded border border-yellow-500/10 hover:border-yellow-500 transition cursor-pointer flex justify-between items-center">
+                            <div>
+                                <span class="font-bold block text-slate-200">8. Cyberpunk Overdrive</span>
+                                <span class="text-[10px] text-slate-500 font-mono">Yellow &bull; Rose &bull; Pitch black</span>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <span class="w-4 h-4 rounded-full bg-[#f3f315]"></span>
+                                <span class="w-4 h-4 rounded-full bg-[#ff0055]"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Custom palette builder -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 h-fit glass-panel space-y-4">
+                    <h3 class="font-bold text-sm text-slate-200">Custom Palette Designer</h3>
+                    <form onsubmit="handleApplyCustomColors(event)" class="space-y-4">
+                        <div>
+                            <label class="text-slate-400 block mb-1">Primary color HEX value</label>
+                            <div class="flex gap-2 items-center">
+                                <input type="color" id="palette-primary-color" value="<?= htmlspecialchars(isset($settings['primaryColor']) ? $settings['primaryColor'] : '#3b82f6') ?>" class="w-8 h-8 rounded border-0 bg-transparent cursor-pointer" />
+                                <input type="text" id="palette-primary-text" value="<?= htmlspecialchars(isset($settings['primaryColor']) ? $settings['primaryColor'] : '#3b82f6') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 text-white" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Secondary color HEX value</label>
+                            <div class="flex gap-2 items-center">
+                                <input type="color" id="palette-secondary-color" value="<?= htmlspecialchars(isset($settings['secondaryColor']) ? $settings['secondaryColor'] : '#10b981') ?>" class="w-8 h-8 rounded border-0 bg-transparent cursor-pointer" />
+                                <input type="text" id="palette-secondary-text" value="<?= htmlspecialchars(isset($settings['secondaryColor']) ? $settings['secondaryColor'] : '#10b981') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 text-white" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Sidebar background color HEX value</label>
+                            <div class="flex gap-2 items-center">
+                                <input type="color" id="palette-sidebar-color" value="<?= htmlspecialchars(isset($settings['sidebarColor']) ? $settings['sidebarColor'] : '#0f172a') ?>" class="w-8 h-8 rounded border-0 bg-transparent cursor-pointer" />
+                                <input type="text" id="palette-sidebar-text" value="<?= htmlspecialchars(isset($settings['sidebarColor']) ? $settings['sidebarColor'] : '#0f172a') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 text-white" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Theme base layout mode</label>
+                            <select id="palette-mode" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white">
+                                <option value="dark" <?= (isset($settings['themeMode']) && $settings['themeMode'] === 'dark') ? 'selected' : '' ?>>Dark Mode</option>
+                                <option value="light" <?= (isset($settings['themeMode']) && $settings['themeMode'] === 'light') ? 'selected' : '' ?>>Light Mode</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="w-full py-2 bg-[#10b981] hover:opacity-90 rounded font-semibold text-slate-950 font-bold uppercase tracking-wider text-xs">
+                            Apply Custom Palette
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
 
     </div>
 </div>
 
 <script>
+    // Lookup map of all system users
+    const systemUsersMap = <?= json_encode(empty($users) ? (object)[] : array_combine(array_column($users, 'id'), $users)) ?>;
+
     // Tab switcher
     const tabPanes = document.querySelectorAll('.tab-pane');
     const tabBtns = document.querySelectorAll('.tab-btn');
@@ -793,6 +1589,146 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
             activeBtn.classList.remove('text-slate-400');
             activeBtn.classList.add('bg-blue-600', 'text-white');
         }
+
+        if (tabId === 'scheduler') {
+            loadScheduledClasses();
+        }
+    }
+
+    const allCourses = <?= json_encode($courses) ?>;
+
+    function loadLecturerCourses() {
+        const lecId = document.getElementById('sched-lecturer-id').value;
+        const courseSelect = document.getElementById('sched-course-id');
+        if (!courseSelect) return;
+
+        courseSelect.innerHTML = '<option value="">&mdash; Choose Course &mdash;</option>';
+        if (!lecId) {
+            courseSelect.disabled = true;
+            return;
+        }
+
+        const filtered = allCourses.filter(c => c.lecturerId === lecId);
+        filtered.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c.id;
+            opt.innerText = c.title;
+            courseSelect.appendChild(opt);
+        });
+
+        courseSelect.disabled = false;
+    }
+
+    function prefillZoomLink() {
+        const courseId = document.getElementById('sched-course-id').value;
+        const zoomInput = document.getElementById('sched-zoom');
+        if (!zoomInput) return;
+
+        if (!courseId) {
+            zoomInput.value = '';
+            return;
+        }
+
+        const course = allCourses.find(c => c.id === courseId);
+        if (course) {
+            zoomInput.value = course.zoomLink || '';
+        } else {
+            zoomInput.value = '';
+        }
+    }
+
+    function loadScheduledClasses() {
+        fetch('api.php?action=calendar-events')
+            .then(res => res.json())
+            .then(events => {
+                const tbody = document.getElementById('scheduler-table-body');
+                const countSpan = document.getElementById('scheduled-classes-count');
+                if (!tbody) return;
+                tbody.innerHTML = '';
+                
+                if (countSpan) {
+                    countSpan.innerText = `${events.length} scheduled`;
+                }
+
+                if (events.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-500">No classes scheduled. Use the form on the left to schedule.</td></tr>';
+                    return;
+                }
+
+                // Sort by date ascending
+                events.sort((a, b) => a.date.localeCompare(b.date));
+
+                events.forEach(ev => {
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-900/50 transition";
+                    tr.innerHTML = `
+                        <td class="py-3 font-mono text-slate-400">${ev.date}</td>
+                        <td class="py-3 font-medium text-slate-200">${escapeHtml(ev.lecturerName || 'Unknown')}</td>
+                        <td class="py-3 font-semibold text-slate-200">${escapeHtml(ev.courseTitle)}</td>
+                        <td class="py-3 text-slate-405">
+                            <div class="font-bold text-slate-350">${escapeHtml(ev.topic || 'No topic')}</div>
+                            <div class="text-[10px] font-mono text-slate-500">${ev.startTime} - ${ev.endTime}</div>
+                        </td>
+                        <td class="py-3 text-right">
+                            <button onclick="deleteScheduledClass('${ev.id}')" class="p-1.5 bg-red-950/40 border border-red-900/40 rounded text-red-400 hover:bg-red-900 hover:text-white transition" title="Delete Schedule">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                if (window.lucide) {
+                    lucide.createIcons();
+                }
+            });
+    }
+
+    function handleScheduleClassSubmit(e) {
+        e.preventDefault();
+        const lecturerId = document.getElementById('sched-lecturer-id').value;
+        const courseId = document.getElementById('sched-course-id').value;
+        const date = document.getElementById('sched-date').value;
+        const startTime = document.getElementById('sched-start-time').value;
+        const endTime = document.getElementById('sched-end-time').value;
+        const topic = document.getElementById('sched-topic').value;
+        const zoomLink = document.getElementById('sched-zoom').value;
+        const notes = document.getElementById('sched-notes').value;
+
+        fetch('api.php?action=calendar-events', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ lecturerId, courseId, date, startTime, endTime, topic, zoomLink, notes })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showStatusAlert('Class scheduled successfully!', 'success', () => {
+                    // Reset form fields
+                    document.getElementById('sched-topic').value = '';
+                    document.getElementById('sched-notes').value = '';
+                    loadScheduledClasses();
+                });
+            } else {
+                showStatusAlert('Error: ' + data.error, 'error');
+            }
+        });
+    }
+
+    function deleteScheduledClass(id) {
+        if (!confirm('Are you sure you want to cancel and delete this scheduled class?')) return;
+
+        fetch(`api.php?action=calendar-events&id=${id}`, {
+            method: 'DELETE'
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                loadScheduledClasses();
+            } else {
+                showStatusAlert('Error deleting class schedule: ' + data.error, 'error');
+            }
+        });
     }
 
     // Marketer Commission settings functions
@@ -832,8 +1768,62 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         })
         .then(res => res.json())
         .then(data => {
-            alert('Marketer commission configured successfully.');
-            window.location.reload();
+            showStatusAlert('Marketer commission configured successfully!', 'success', () => { window.location.reload(); });
+        });
+    }
+
+    function promoteStudentToMarketer(studentId, studentName, currentUsername) {
+        document.getElementById('promote-student-id').value = studentId;
+        document.getElementById('promote-student-desc').innerText = `Configure system credentials for student candidate "${studentName}" to promote them to Marketer (Marketing Team).`;
+        
+        // Auto convert CRN to MRN
+        let targetUsername = currentUsername || "";
+        if (targetUsername.toUpperCase().includes('CRN')) {
+            targetUsername = targetUsername.replace(/CRN/i, 'MRN');
+        } else {
+            targetUsername = 'MRN ' + targetUsername;
+        }
+        document.getElementById('promote-username').value = targetUsername;
+        document.getElementById('promote-password').value = ""; // Start blank
+        
+        document.getElementById('promote-student-modal').classList.remove('hidden');
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+    }
+
+    function closePromoteModal() {
+        document.getElementById('promote-student-modal').classList.add('hidden');
+    }
+
+    function handleConfirmPromotion(e) {
+        e.preventDefault();
+        const studentId = document.getElementById('promote-student-id').value;
+        const newUsername = document.getElementById('promote-username').value;
+        const newPassword = document.getElementById('promote-password').value;
+
+        fetch('api.php?action=users&id=' + studentId, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                role: 'Marketing Team',
+                username: newUsername,
+                password: newPassword
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showStatusAlert('Promotion failed: ' + data.error, 'error');
+            } else {
+                showStatusAlert('Student successfully promoted to Marketer!', 'success', () => {
+                    closePromoteModal();
+                    window.location.reload();
+                });
+            }
+        })
+        .catch(err => {
+            showStatusAlert('Error promoting student.', 'error');
         });
     }
 
@@ -855,10 +1845,11 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         .then(res => res.json())
         .then(data => {
             if (data.error) {
-                alert(data.error);
+                showStatusAlert(data.error, 'error');
             } else {
-                alert('Manual enrollment completed successfully!');
-                window.location.reload();
+                showStatusAlert('Manual enrollment completed successfully!', 'success', () => {
+                    window.location.reload();
+                });
             }
         });
     }
@@ -887,8 +1878,9 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         })
         .then(res => res.json())
         .then(data => {
-            alert('Progress updated.');
-            window.location.reload();
+            showStatusAlert('Progress updated.', 'success', () => {
+                window.location.reload();
+            });
         });
     }
 
@@ -963,8 +1955,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         })
         .then(res => res.json())
         .then(data => {
-            alert('Broadcast announcement published successfully.');
-            window.location.reload();
+            showStatusAlert('Broadcast announcement published successfully!', 'success', () => { window.location.reload(); });
         });
     }
 
@@ -1020,8 +2011,9 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
             })
             .then(res => res.json())
             .then(data => {
-                alert('Course syllabus updated successfully.');
-                window.location.reload();
+                showStatusAlert('Course syllabus updated successfully.', 'success', () => {
+                    window.location.reload();
+                });
             });
         } else {
             // Create POST
@@ -1032,8 +2024,9 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
             })
             .then(res => res.json())
             .then(data => {
-                alert('Syllabus Course created successfully.');
-                window.location.reload();
+                showStatusAlert('Syllabus Course created successfully.', 'success', () => {
+                    window.location.reload();
+                });
             });
         }
     }
@@ -1049,8 +2042,9 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         })
         .then(res => res.json())
         .then(data => {
-            alert('Syllabus channel archived successfully.');
-            window.location.reload();
+            showStatusAlert('Syllabus channel archived successfully.', 'success', () => {
+                window.location.reload();
+            });
         });
     }
 
@@ -1080,16 +2074,16 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                 
                 if (data.success) {
                     document.getElementById('course-thumbnail-f').value = data.url;
-                    alert('Course thumbnail uploaded successfully! Make sure to save/publish the course.');
+                    showStatusAlert('Course thumbnail uploaded! Save the course to apply changes.', 'success');
                 } else {
-                    alert('Upload failed: ' + (data.error || 'Unknown error'));
+                    showStatusAlert('Upload failed: ' + (data.error || 'Unknown error'), 'error');
                 }
             })
             .catch(err => {
                 btn.innerHTML = originalHtml;
                 lucide.createIcons();
                 btn.disabled = false;
-                alert('Connection error. Could not upload image.');
+                showStatusAlert('Connection error. Could not upload image.', 'error');
             });
         };
         reader.readAsDataURL(file);
@@ -1147,6 +2141,44 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         document.getElementById('audit-student-name').innerText = payment.studentName;
         document.getElementById('audit-amount').innerText = "Rs. " + Number(payment.amount).toLocaleString();
         document.getElementById('audit-course').innerText = payment.courseTitle;
+
+        // Fetch and display student profile information
+        const student = (typeof systemUsersMap !== 'undefined' && systemUsersMap[payment.studentId]) ? systemUsersMap[payment.studentId] : null;
+
+        document.getElementById('audit-student-username').innerText = student ? (student.username || '-') : '-';
+        document.getElementById('audit-student-email').innerText = student ? (student.email || '-') : payment.studentEmail || '-';
+        document.getElementById('audit-student-phone').innerText = student ? (student.phone || '-') : '-';
+        document.getElementById('audit-student-nic').innerText = student ? (student.nic || '-') : '-';
+
+        let addedByText = '-';
+        if (student) {
+            if (student.registeredById) {
+                const referrer = systemUsersMap[student.registeredById];
+                if (referrer) {
+                    addedByText = referrer.fullName + ' (' + (referrer.username || referrer.role) + ')';
+                } else if (student.registeredByName) {
+                    addedByText = student.registeredByName;
+                }
+            } else if (student.registeredByName) {
+                addedByText = student.registeredByName;
+            } else {
+                addedByText = 'Self Registered / Admin';
+            }
+        }
+        document.getElementById('audit-student-registeredby').innerText = addedByText;
+
+        let countryStatusText = '-';
+        if (student) {
+            const country = student.country || 'Sri Lanka';
+            const status = student.status || 'Active';
+            countryStatusText = country + ' • [' + status + ']';
+        }
+        document.getElementById('audit-student-country-status').innerText = countryStatusText;
+        document.getElementById('audit-student-joined').innerText = student ? (student.createdAt ? student.createdAt.substring(0, 19).replace('T', ' ') : '-') : '-';
+
+        if (window.lucide) {
+            lucide.createIcons();
+        }
         
         const previewImg = document.getElementById('audit-slip-preview');
         const linkBtn = document.getElementById('audit-slip-link');
@@ -1185,8 +2217,17 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         })
         .then(res => res.json())
         .then(data => {
-            alert('Payment slip successfully audited and student enrollment activated.');
-            window.location.reload();
+            if (data.error) {
+                showStatusAlert('Error: ' + data.error, 'error');
+            } else {
+                showStatusAlert('Payment slip successfully audited and student enrollment activated.', 'success', () => {
+                    window.location.reload();
+                });
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showStatusAlert('Connection error. Could not approve payment.', 'error');
         });
     }
 
@@ -1201,10 +2242,464 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         })
         .then(res => res.json())
         .then(data => {
-            alert('Receipt slip rejected.');
-            window.location.reload();
+            if (data.error) {
+                showStatusAlert('Error: ' + data.error, 'error');
+            } else {
+                showStatusAlert('Receipt slip rejected.', 'success', () => {
+                    window.location.reload();
+                });
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showStatusAlert('Connection error. Could not reject payment.', 'error');
         });
     }
 
+    // User management action handlers for Operations Manager
+    function handleUserSubmit(e) {
+        e.preventDefault();
+        const id = document.getElementById('user-edit-id').value;
+        const fullName = document.getElementById('user-fullname').value;
+        const email = document.getElementById('user-email').value;
+        const username = document.getElementById('user-username').value;
+        const password = document.getElementById('user-password').value;
+        const role = document.getElementById('user-role').value;
+        const status = document.getElementById('user-status').value;
+        const profileImage = document.getElementById('user-profileimage-url') ? document.getElementById('user-profileimage-url').value : '';
+        
+        const bankName = document.getElementById('user-bankname').value;
+        const bankBranch = document.getElementById('user-bankbranch').value;
+        const bankAccountNumber = document.getElementById('user-bankaccountnumber').value;
+        const bankAccountHolder = document.getElementById('user-bankaccountholder').value;
+
+        if (id && id !== '') {
+            // Edit PUT
+            const updatedFields = { fullName, email, username, role, status, bankName, bankBranch, bankAccountNumber, bankAccountHolder, profileImage };
+            if (password && password !== '') {
+                updatedFields.password = password;
+            }
+            fetch('api.php?action=users&id=' + id, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ updatedFields })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    showStatusAlert(data.error, 'error');
+                } else {
+                    showStatusAlert('User account updated successfully.', 'success', () => {
+                        window.location.reload();
+                    });
+                }
+            });
+        } else {
+            // Create POST
+            fetch('api.php?action=users', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fullName, email, username, password, role, status, bankName, bankBranch, bankAccountNumber, bankAccountHolder, profileImage })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    showStatusAlert(data.error, 'error');
+                } else {
+                    showStatusAlert('New user created successfully.', 'success', () => {
+                        window.location.reload();
+                    });
+                }
+            });
+        }
+    }
+
+    function editUserAccount(u) {
+        document.getElementById('user-form-header').innerText = "Edit Account: " + u.fullName;
+        document.getElementById('user-edit-id').value = u.id;
+        document.getElementById('user-fullname').value = u.fullName;
+        document.getElementById('user-email').value = u.email;
+        document.getElementById('user-username').value = u.username || "";
+        document.getElementById('user-role').value = u.role;
+        document.getElementById('user-status').value = u.status;
+        document.getElementById('user-password').value = ""; // keep empty
+
+        const profileImageUrl = u.profileImage || "";
+        document.getElementById('user-profileimage-url').value = profileImageUrl;
+        const formImgEl = document.getElementById('user-form-profile-img');
+        const formPlaceholderEl = document.getElementById('user-form-profile-placeholder');
+        if (profileImageUrl) {
+            if (formImgEl) {
+                formImgEl.src = profileImageUrl;
+                formImgEl.classList.remove('hidden');
+            }
+            if (formPlaceholderEl) {
+                formPlaceholderEl.classList.add('hidden');
+            }
+        } else {
+            if (formImgEl) {
+                formImgEl.src = "";
+                formImgEl.classList.add('hidden');
+            }
+            if (formPlaceholderEl) {
+                formPlaceholderEl.classList.remove('hidden');
+                formPlaceholderEl.innerText = u.fullName ? u.fullName.charAt(0).toUpperCase() : "?";
+            }
+        }
+
+        const marketerBankSect = document.getElementById('ops-marketer-bank-section');
+        const isMarketer = (u.role === 'Marketing Team' || u.role === 'Marketing Manager' || u.role === 'Lecturer');
+        if (isMarketer) {
+            if (marketerBankSect) marketerBankSect.classList.remove('hidden');
+            document.getElementById('user-bankname').value = u.bankName || "";
+            document.getElementById('user-bankbranch').value = u.bankBranch || "";
+            document.getElementById('user-bankaccountnumber').value = u.bankAccountNumber || "";
+            document.getElementById('user-bankaccountholder').value = u.bankAccountHolder || "";
+        } else {
+            if (marketerBankSect) marketerBankSect.classList.add('hidden');
+            document.getElementById('user-bankname').value = "";
+            document.getElementById('user-bankbranch').value = "";
+            document.getElementById('user-bankaccountnumber').value = "";
+            document.getElementById('user-bankaccountholder').value = "";
+        }
+
+        document.getElementById('user-cancel-edit-btn').classList.remove('hidden');
+        document.getElementById('user-submit-btn').innerText = "Update User";
+    }
+
+    function cancelUserEditing() {
+        document.getElementById('user-form-header').innerText = "Register New Account";
+        document.getElementById('user-edit-id').value = "";
+        document.getElementById('user-fullname').value = "";
+        document.getElementById('user-email').value = "";
+        document.getElementById('user-username').value = "";
+        document.getElementById('user-password').value = "";
+
+        document.getElementById('user-profileimage-url').value = "";
+        const formImgEl = document.getElementById('user-form-profile-img');
+        const formPlaceholderEl = document.getElementById('user-form-profile-placeholder');
+        if (formImgEl) {
+            formImgEl.src = "";
+            formImgEl.classList.add('hidden');
+        }
+        if (formPlaceholderEl) {
+            formPlaceholderEl.classList.remove('hidden');
+            formPlaceholderEl.innerText = "?";
+        }
+
+        const marketerBankSect = document.getElementById('ops-marketer-bank-section');
+        if (marketerBankSect) marketerBankSect.classList.add('hidden');
+        document.getElementById('user-bankname').value = "";
+        document.getElementById('user-bankbranch').value = "";
+        document.getElementById('user-bankaccountnumber').value = "";
+        document.getElementById('user-bankaccountholder').value = "";
+
+        document.getElementById('user-cancel-edit-btn').classList.add('hidden');
+        document.getElementById('user-submit-btn').innerText = "Publish User";
+    }
+
+    function uploadUserFormProfileImage(input) {
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+        
+        const btn = input.nextElementSibling;
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = `<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> <span>Uploading...</span>`;
+        if (window.lucide) lucide.createIcons();
+        btn.disabled = true;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const base64 = e.target.result;
+            fetch('api.php?action=upload', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: file.name, base64: base64 })
+            })
+            .then(res => res.json())
+            .then(data => {
+                btn.innerHTML = originalHtml;
+                if (window.lucide) lucide.createIcons();
+                btn.disabled = false;
+                
+                if (data.success) {
+                    document.getElementById('user-profileimage-url').value = data.url;
+                    
+                    const imgEl = document.getElementById('user-form-profile-img');
+                    const placeholderEl = document.getElementById('user-form-profile-placeholder');
+                    if (imgEl) {
+                        imgEl.src = data.url;
+                        imgEl.classList.remove('hidden');
+                    }
+                    if (placeholderEl) {
+                        placeholderEl.classList.add('hidden');
+                    }
+                } else {
+                    showStatusAlert('Upload failed: ' + (data.error || 'Unknown error'), 'error');
+                }
+            })
+            .catch(err => {
+                btn.innerHTML = originalHtml;
+                if (window.lucide) lucide.createIcons();
+                btn.disabled = false;
+                showStatusAlert('Connection error. Could not upload image.', 'error');
+            });
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function deleteUserAccount(id) {
+        if (!confirm("Are you sure you want to completely delete this user record?")) {
+            return;
+        }
+
+        fetch('api.php?action=users&id=' + id, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showStatusAlert(data.error, 'error');
+            } else {
+                showStatusAlert('User profile deleted.', 'success', () => { window.location.reload(); });
+            }
+        });
+    }
+
+    function togglePasswordVisibility(inputId, btn) {
+        const input = document.getElementById(inputId);
+        const icon = btn.querySelector('i');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.setAttribute('data-lucide', 'eye-off');
+            icon.classList.remove('lucide-eye');
+            icon.classList.add('lucide-eye-off');
+        } else {
+            input.type = 'password';
+            icon.setAttribute('data-lucide', 'eye');
+            icon.classList.remove('lucide-eye-off');
+            icon.classList.add('lucide-eye');
+        }
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+    }
+
+    if (document.getElementById('user-role')) {
+        document.getElementById('user-role').addEventListener('change', function() {
+            const marketerBankSect = document.getElementById('ops-marketer-bank-section');
+            if (this.value === 'Marketing Team' || this.value === 'Marketing Manager' || this.value === 'Lecturer') {
+                if (marketerBankSect) marketerBankSect.classList.remove('hidden');
+            } else {
+                if (marketerBankSect) marketerBankSect.classList.add('hidden');
+            }
+        });
+    }
+
+    // Academy Official Bank Accounts Settings Management
+    let currentAcademyBankAccounts = <?= json_encode(isset($settings['bankAccounts']) ? $settings['bankAccounts'] : []) ?>;
+
+    function renderAcademyBankAccounts() {
+        const tbody = document.getElementById('academy-banks-table-body');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        currentAcademyBankAccounts.forEach((ba, idx) => {
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-900/30 transition';
+            tr.innerHTML = `
+                <td class="py-2.5 font-bold text-slate-200">${escapeHtml(ba.bankName)}</td>
+                <td class="py-2.5 text-slate-400">${escapeHtml(ba.branch || '-')}</td>
+                <td class="py-2.5 font-mono text-slate-300">${escapeHtml(ba.accountNumber)}</td>
+                <td class="py-2.5 text-slate-400">${escapeHtml(ba.accountHolder || '-')}</td>
+                <td class="py-2.5 text-right">
+                    <button type="button" onclick="handleDeleteAcademyBankAccount(${idx})" class="text-rose-400 font-semibold hover:underline">Remove</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+        if (currentAcademyBankAccounts.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-500">No academy bank accounts registered.</td></tr>`;
+        }
+    }
+
+    function handleAddAcademyBankAccount() {
+        const bankName = document.getElementById('new-bank-name').value.trim();
+        const branch = document.getElementById('new-bank-branch').value.trim();
+        const accountNumber = document.getElementById('new-bank-account').value.trim();
+        const accountHolder = document.getElementById('new-bank-holder').value.trim();
+
+        if (!bankName || !accountNumber) {
+            showStatusAlert('Bank Name and Account Number are required.', 'error');
+            return;
+        }
+
+        currentAcademyBankAccounts.push({ bankName, branch, accountNumber, accountHolder });
+        
+        // Clear inputs
+        document.getElementById('new-bank-name').value = '';
+        document.getElementById('new-bank-branch').value = '';
+        document.getElementById('new-bank-account').value = '';
+        document.getElementById('new-bank-holder').value = '';
+
+        renderAcademyBankAccounts();
+    }
+
+    function handleDeleteAcademyBankAccount(idx) {
+        if (!confirm('Are you sure you want to remove this bank account from settings?')) return;
+        currentAcademyBankAccounts.splice(idx, 1);
+        renderAcademyBankAccounts();
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.toString()
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    // Call render once the DOM content is ready
+    document.addEventListener("DOMContentLoaded", function() {
+        renderAcademyBankAccounts();
+    });
+
+    // Settings actions
+    function handleSaveSettings(e) {
+        e.preventDefault();
+        const academyName = document.getElementById('sett-name').value;
+        const academyLogo = document.getElementById('sett-logo').value;
+        const faviconUrl = document.getElementById('sett-favicon').value;
+        const academyDescription = document.getElementById('sett-description').value;
+        const contactEmail = document.getElementById('sett-email').value;
+        const contactPhone = document.getElementById('sett-phone').value;
+        const country = document.getElementById('sett-country').value;
+        const currency = document.getElementById('sett-currency').value;
+        const currencySymbol = document.getElementById('sett-symbol').value;
+        const language = document.getElementById('sett-lang').value;
+        const systemFont = document.getElementById('sett-font').value;
+        const commissionPercentageMarketer = document.getElementById('sett-comm-marketer').value;
+        const commissionPercentageStudent = document.getElementById('sett-comm-student').value;
+
+        // Invoices and Cert Templates
+        const certificateTemplate = {
+            headerText: document.getElementById('cert-header').value,
+            signatureText: document.getElementById('cert-signature-name').value,
+            signatureRole: document.getElementById('cert-signature-role').value,
+            bodyTemplate: document.getElementById('cert-body').value
+        };
+
+        const invoiceTemplate = {
+            headerNotes: document.getElementById('inv-header').value,
+            footerNotes: document.getElementById('inv-footer').value,
+            termsAndConditions: document.getElementById('inv-terms').value
+        };
+
+        fetch('api.php?action=settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                academyName, academyLogo, faviconUrl, academyDescription,
+                contactEmail, contactPhone, country, currency, currencySymbol,
+                language, systemFont, commissionPercentageMarketer, commissionPercentageStudent,
+                certificateTemplate, invoiceTemplate,
+                bankAccounts: currentAcademyBankAccounts
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            showStatusAlert('System configuration saved successfully!', 'success', () => { window.location.reload(); });
+        });
+    }
+
+    // Theme Engine studio
+    function selectThemePreset(pri, sec, sidebar, mode) {
+        document.getElementById('palette-primary-color').value = pri;
+        document.getElementById('palette-primary-text').value = pri;
+        document.getElementById('palette-secondary-color').value = sec;
+        document.getElementById('palette-secondary-text').value = sec;
+        document.getElementById('palette-sidebar-color').value = sidebar;
+        document.getElementById('palette-sidebar-text').value = sidebar;
+        document.getElementById('palette-mode').value = mode;
+        
+        showStatusAlert('Preset selected! Click "Apply Custom Palette" to save to system settings.', 'success');
+    }
+
+    if (document.getElementById('palette-primary-color')) {
+        document.getElementById('palette-primary-color').onchange = function() {
+            document.getElementById('palette-primary-text').value = this.value;
+        };
+    }
+    if (document.getElementById('palette-secondary-color')) {
+        document.getElementById('palette-secondary-color').onchange = function() {
+            document.getElementById('palette-secondary-text').value = this.value;
+        };
+    }
+    if (document.getElementById('palette-sidebar-color')) {
+        document.getElementById('palette-sidebar-color').onchange = function() {
+            document.getElementById('palette-sidebar-text').value = this.value;
+        };
+    }
+
+    function handleApplyCustomColors(e) {
+        e.preventDefault();
+        const primaryColor = document.getElementById('palette-primary-text').value;
+        const secondaryColor = document.getElementById('palette-secondary-text').value;
+        const sidebarColor = document.getElementById('palette-sidebar-text').value;
+        const themeMode = document.getElementById('palette-mode').value;
+
+        fetch('api.php?action=settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ primaryColor, secondaryColor, sidebarColor, themeMode })
+        })
+        .then(res => res.json())
+        .then(data => {
+            showStatusAlert('Custom styling palette applied successfully!', 'success', () => { window.location.reload(); });
+        });
+    }
+
+    function uploadLogoImage(input) {
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+        
+        const btn = input.previousElementSibling;
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = `<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> <span>Uploading...</span>`;
+        if (window.lucide) lucide.createIcons();
+        btn.disabled = true;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const base64 = e.target.result;
+            fetch('api.php?action=upload', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: file.name, base64: base64 })
+            })
+            .then(res => res.json())
+            .then(data => {
+                btn.innerHTML = originalHtml;
+                if (window.lucide) lucide.createIcons();
+                btn.disabled = false;
+                
+                if (data.success) {
+                    document.getElementById('sett-logo').value = data.url;
+                    showStatusAlert('Logo uploaded! Click "Save System Configuration Settings" to apply.', 'success');
+                } else {
+                    showStatusAlert('Upload failed: ' + (data.error || 'Unknown error'), 'error');
+                }
+            })
+            .catch(err => {
+                btn.innerHTML = originalHtml;
+                if (window.lucide) lucide.createIcons();
+                btn.disabled = false;
+                showStatusAlert('Connection error. Could not upload image.', 'error');
+            });
+        };
+        reader.readAsDataURL(file);
+    }
 
 </script>

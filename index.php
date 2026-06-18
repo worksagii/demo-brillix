@@ -32,8 +32,58 @@ if (!$currentUser) {
 $activeRole = getActiveRole();
 $impersonatedRole = getImpersonatedRole();
 
+// Personal financial summary calculations for the logged-in user
+$userTotalIncome = 0.00;
+$userTotalWithdrawal = 0.00;
+$userPendingRequestsSum = 0.00;
+
+$salaries = isset($db['salaries']) ? $db['salaries'] : [];
+$marketerPayouts = isset($db['marketer_payouts']) ? $db['marketer_payouts'] : [];
+$withdrawalRequests = isset($db['withdrawal_requests']) ? $db['withdrawal_requests'] : [];
+
+foreach ($salaries as $sal) {
+    if (isset($sal['lecturerId']) && $sal['lecturerId'] === $currentUser['id']) {
+        $userTotalIncome += (float)$sal['amount'];
+        if ($sal['status'] === 'Paid') {
+            $userTotalWithdrawal += (float)$sal['amount'];
+        }
+    }
+}
+
+foreach ($marketerPayouts as $pay) {
+    if (isset($pay['marketerId']) && $pay['marketerId'] === $currentUser['id']) {
+        $userTotalIncome += (float)$pay['amount'];
+        if ($pay['status'] === 'Paid') {
+            $userTotalWithdrawal += (float)$pay['amount'];
+        }
+    }
+}
+
+foreach ($withdrawalRequests as $wreq) {
+    if (isset($wreq['userId']) && $wreq['userId'] === $currentUser['id'] && $wreq['status'] === 'Pending') {
+        $userPendingRequestsSum += (float)$wreq['amount'];
+    }
+}
+
+$userAvailableBalance = $userTotalIncome - $userTotalWithdrawal - $userPendingRequestsSum;
+
 // Fetch required lists
 $users = isset($db['users']) ? $db['users'] : [];
+
+// Calculate next student username sequentially (starting from CRN 110)
+$maxStudentNum = 109;
+foreach ($users as $u) {
+    if (isset($u['role']) && $u['role'] === 'Student' && isset($u['username'])) {
+        if (preg_match('/^CRN\s*(\d+)$/i', trim($u['username']), $matches)) {
+            $num = (int)$matches[1];
+            if ($num > $maxStudentNum) {
+                $maxStudentNum = $num;
+            }
+        }
+    }
+}
+$nextStudentUsername = 'CRN ' . ($maxStudentNum + 1);
+
 $courses = isset($db['courses']) ? $db['courses'] : [];
 $lessons = isset($db['lessons']) ? $db['lessons'] : [];
 $resources = isset($db['resources']) ? $db['resources'] : [];
@@ -120,6 +170,21 @@ if (!$isSuperAdmin) {
 <!doctype html>
 <html lang="en" class="max-w-full overflow-x-hidden">
 <head>
+    <script>
+        window.onerror = function(message, source, lineno, colno, error) {
+            fetch('api.php?action=log-js-error', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    message: message,
+                    source: source,
+                    lineno: lineno,
+                    colno: colno,
+                    error: error ? error.stack : ''
+                })
+            }).catch(err => console.error("JS Logger failed", err));
+        };
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : "Brillix Academy") ?> - ERP Management Suite</title>
@@ -132,6 +197,30 @@ if (!$isSuperAdmin) {
     
     <!-- Render Dynamic White-label styling overrides -->
     <?php renderThemeStyles($settings); ?>
+
+    <style>
+        /* Custom Keyframe Animations for status modals */
+        @keyframes pop-in {
+            0% { transform: scale(0.6); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes draw-path {
+            0% { stroke-dashoffset: 48; }
+            100% { stroke-dashoffset: 0; }
+        }
+        .animate-pop-in {
+            animation: pop-in 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        .animate-draw-path {
+            stroke-dasharray: 48;
+            stroke-dashoffset: 48;
+            animation: draw-path 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.15s forwards;
+        }
+    </style>
+    
+    <script>
+        window.nextStudentUsername = <?= json_encode($nextStudentUsername) ?>;
+    </script>
 </head>
 <body class="min-h-screen text-slate-100 flex flex-col max-w-full overflow-x-hidden">
 
@@ -188,7 +277,7 @@ if (!$isSuperAdmin) {
 
             <!-- Right Actions Area: aligns with Main Content Panel content wrapper -->
             <div class="flex-1 w-full flex items-center">
-                <div class="max-w-7xl mx-auto w-full px-4 md:px-8 py-3 flex flex-row items-center justify-end gap-4">
+                <div class="w-full px-4 md:px-8 py-3 flex flex-row items-center justify-start gap-4">
                     <div class="flex items-center gap-4 font-mono text-xs text-slate-400 shrink-0">
                         <button 
                             onclick="window.location.reload();"
@@ -199,13 +288,20 @@ if (!$isSuperAdmin) {
                             <span>Sync Database</span>
                         </button>
 
-                        <div class="h-5 w-[1px] bg-slate-800 shrink-0" />
-
                         <div class="flex items-center gap-3 font-sans shrink-0">
-                            <div class="text-right shrink-0">
-                                <span class="block text-slate-200 font-bold leading-none whitespace-nowrap"><?= htmlspecialchars($currentUser['fullName']) ?></span>
-                                <span class="text-[10px] text-slate-500 block mt-0.5 whitespace-nowrap"><?= htmlspecialchars($currentUser['role']) ?> Account</span>
+                            <!-- User Avatar -->
+                            <div class="relative w-8 h-8 shrink-0">
+                                <?php if (!empty($currentUser['profileImage']) && (strpos($currentUser['profileImage'], 'http') === 0 || strpos($currentUser['profileImage'], '/') === 0 || strpos($currentUser['profileImage'], 'data:') === 0 || strpos($currentUser['profileImage'], 'uploads/') === 0)): ?>
+                                    <img src="<?= htmlspecialchars($currentUser['profileImage']) ?>" alt="Profile Picture" class="w-8 h-8 object-cover rounded-full bg-slate-950/20 border border-slate-800 cursor-pointer hover:border-blue-500 transition duration-200" onclick="openProfileSettingsModal()" title="Profile Settings" />
+                                <?php else: ?>
+                                    <div onclick="openProfileSettingsModal()" class="w-8 h-8 rounded-full bg-blue-600/20 hover:bg-blue-650/30 text-blue-400 flex items-center justify-center border border-slate-800 cursor-pointer text-xs font-black font-sans transition duration-200" title="Profile Settings">
+                                        <?= strtoupper(substr($currentUser['fullName'], 0, 1)) ?>
+                                    </div>
+                                <?php endif; ?>
                             </div>
+
+
+
                             <a 
                                 href="api.php?action=logout"
                                 class="p-2 bg-slate-900 hover:text-rose-400 rounded-lg text-slate-400 transition shrink-0"
@@ -254,6 +350,86 @@ if (!$isSuperAdmin) {
     </main>
 
     <script>
+        // Global Premium Glassmorphic Status Alert Modal system
+        window.statusAlertConfirmCallback = null;
+
+        window.closeStatusAlert = function() {
+            const modal = document.getElementById('status-alert-modal');
+            const card = document.getElementById('status-alert-card');
+            if (!modal || !card) return;
+
+            modal.classList.remove('opacity-100');
+            modal.classList.add('opacity-0');
+            card.classList.add('scale-90', 'translate-y-4');
+            card.classList.remove('scale-100', 'translate-y-0');
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                if (window.statusAlertConfirmCallback) {
+                    const cb = window.statusAlertConfirmCallback;
+                    window.statusAlertConfirmCallback = null;
+                    cb();
+                }
+            }, 300);
+        };
+
+        window.showStatusAlert = function(message, type = 'success', onConfirm = null) {
+            const modal = document.getElementById('status-alert-modal');
+            const card = document.getElementById('status-alert-card');
+            const iconContainer = document.getElementById('status-alert-icon-container');
+            const titleEl = document.getElementById('status-alert-title');
+            const msgEl = document.getElementById('status-alert-message');
+            const btn = document.getElementById('status-alert-btn');
+            
+            if (!modal || !card || !iconContainer || !titleEl || !msgEl || !btn) {
+                // Fallback to standard alert if DOM is not ready
+                alert(message);
+                if (onConfirm) onConfirm();
+                return;
+            }
+
+            window.statusAlertConfirmCallback = onConfirm;
+            
+            // Clean up old SVG elements
+            iconContainer.innerHTML = '';
+            
+            const isSuccess = (type === 'success' || type === 'completed');
+            
+            if (isSuccess) {
+                titleEl.innerText = 'completed';
+                iconContainer.className = 'w-16 h-16 rounded-full bg-emerald-500 flex items-center justify-center mb-4 shadow-lg shadow-emerald-500/20 animate-pop-in';
+                iconContainer.innerHTML = `
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+                        <path class="animate-draw-path" stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                `;
+                btn.innerText = 'OK';
+                btn.className = 'px-12 py-2.5 bg-cyan-700/25 hover:bg-cyan-700/40 text-cyan-200 border border-cyan-500/20 font-bold rounded-full uppercase tracking-wider text-[11px] transition-all duration-300 shadow-md backdrop-blur-md cursor-pointer';
+            } else {
+                titleEl.innerText = 'Failed';
+                iconContainer.className = 'w-16 h-16 rounded-full bg-red-600 flex items-center justify-center mb-4 shadow-lg shadow-red-600/20 animate-pop-in';
+                iconContainer.innerHTML = `
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+                        <path class="animate-draw-path" stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                `;
+                btn.innerText = 'Try again';
+                btn.className = 'px-12 py-2.5 bg-cyan-700/25 hover:bg-cyan-700/40 text-cyan-200 border border-cyan-500/20 font-bold rounded-full uppercase tracking-wider text-[11px] transition-all duration-300 shadow-md backdrop-blur-md cursor-pointer';
+            }
+            
+            msgEl.innerText = message;
+            
+            // Show modal
+            modal.classList.remove('hidden');
+            // Flush style/repaint
+            modal.offsetHeight;
+            
+            modal.classList.remove('opacity-0');
+            modal.classList.add('opacity-100');
+            card.classList.remove('scale-90', 'translate-y-4');
+            card.classList.add('scale-100', 'translate-y-0');
+        };
+
         // Initiate all Lucide Icons on the page
         lucide.createIcons();
 
@@ -302,19 +478,20 @@ if (!$isSuperAdmin) {
                         .then(res => res.json())
                         .then(settingsData => {
                             if (settingsData.success) {
-                                alert('Academy logo updated successfully!');
-                                window.location.reload();
+                                showStatusAlert('Academy logo updated successfully!', 'success', () => {
+                                    window.location.reload();
+                                });
                             } else {
-                                alert('Saving settings failed: ' + (settingsData.error || 'Unknown error'));
+                                showStatusAlert('Saving settings failed: ' + (settingsData.error || 'Unknown error'), 'error');
                             }
                         });
                     } else {
-                        alert('Upload failed: ' + (data.error || 'Unknown error'));
+                        showStatusAlert('Upload failed: ' + (data.error || 'Unknown error'), 'error');
                     }
                 })
                 .catch(err => {
                     console.error(err);
-                    alert('An error occurred during logo upload.');
+                    showStatusAlert('An error occurred during logo upload.', 'error');
                 });
             };
             reader.readAsDataURL(file);
@@ -349,24 +526,541 @@ if (!$isSuperAdmin) {
                         .then(res => res.json())
                         .then(courseData => {
                             if (courseData.id) {
-                                alert('Course thumbnail updated successfully!');
-                                window.location.reload();
+                                showStatusAlert('Course thumbnail updated successfully!', 'success', () => {
+                                    window.location.reload();
+                                });
                             } else {
-                                alert('Saving course thumbnail failed: ' + (courseData.error || 'Unknown error'));
+                                showStatusAlert('Saving course thumbnail failed: ' + (courseData.error || 'Unknown error'), 'error');
                             }
                         });
                     } else {
-                        alert('Upload failed: ' + (data.error || 'Unknown error'));
+                        showStatusAlert('Upload failed: ' + (data.error || 'Unknown error'), 'error');
                     }
                 })
                 .catch(err => {
                     console.error(err);
-                    alert('An error occurred during course thumbnail upload.');
+                    showStatusAlert('An error occurred during course thumbnail upload.', 'error');
                 });
             };
             reader.readAsDataURL(file);
         }
         <?php endif; ?>
     </script>
+
+    <!-- PROFILE SETTINGS MODAL -->
+    <div id="profile-settings-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-md glass-panel flex flex-col max-h-[85vh] text-slate-100 font-sans shadow-2xl relative">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 shrink-0">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="user-cog" class="w-5 h-5 text-blue-400"></i>
+                    <h3 class="font-bold text-base text-white">Profile Settings</h3>
+                </div>
+                <button onclick="closeProfileSettingsModal()" class="text-slate-400 hover:text-white transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto space-y-4 text-xs pr-1 select-text">
+                <!-- Profile Image Upload Area -->
+                <div class="flex flex-col items-center justify-center p-4 bg-slate-900/50 border border-slate-800 rounded-lg">
+                    <div class="relative w-24 h-24 group rounded-full overflow-hidden border-2 border-slate-800 mb-3">
+                        <img id="profile-modal-img" 
+                             src="<?= htmlspecialchars(!empty($currentUser['profileImage']) ? $currentUser['profileImage'] : '') ?>" 
+                             class="w-full h-full object-cover <?= empty($currentUser['profileImage']) ? 'hidden' : '' ?>" />
+                        <div id="profile-modal-placeholder" class="w-full h-full bg-slate-800 flex items-center justify-center text-slate-400 font-bold text-3xl <?= !empty($currentUser['profileImage']) ? 'hidden' : '' ?>">
+                            <?= strtoupper(substr($currentUser['fullName'], 0, 1)) ?>
+                        </div>
+                        <div onclick="triggerProfileImageUpload()" class="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity duration-200" title="Upload Profile Picture">
+                            <i data-lucide="camera" class="w-6 h-6 text-white"></i>
+                        </div>
+                    </div>
+                    <input type="file" id="profile-image-file-input" accept="image/*" class="hidden" onchange="handleProfileImageSelect(event)" />
+                    <button type="button" onclick="triggerProfileImageUpload()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-750 text-slate-200 border border-slate-700 rounded text-[11px] font-semibold transition flex items-center gap-1.5">
+                        <i data-lucide="upload" class="w-3.5 h-3.5 text-blue-400"></i>
+                        <span>Upload New Image</span>
+                    </button>
+                    <span id="profile-upload-status" class="text-[10px] text-slate-500 mt-1.5 italic">Click to upload your profile avatar image</span>
+                </div>
+
+                <!-- User Information -->
+                <div class="space-y-3">
+                    <div>
+                        <label class="text-slate-400 block mb-1">Full Name</label>
+                        <input type="text" id="profile-fullname" value="<?= htmlspecialchars($currentUser['fullName']) ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white font-medium" />
+                    </div>
+                    <div>
+                        <label class="text-slate-400 block mb-1">Email Address</label>
+                        <input type="email" id="profile-email" value="<?= htmlspecialchars($currentUser['email']) ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-slate-400 font-mono" readonly disabled />
+                    </div>
+                    <div>
+                        <label class="text-slate-400 block mb-1">Username</label>
+                        <input type="text" id="profile-username" value="<?= htmlspecialchars(isset($currentUser['username']) ? $currentUser['username'] : '-') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-slate-400 font-mono" readonly disabled />
+                    </div>
+                    <div>
+                        <label class="text-slate-400 block mb-1">Account Role</label>
+                        <input type="text" value="<?= htmlspecialchars($currentUser['role']) ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-slate-450 font-mono" readonly disabled />
+                    </div>
+                    <div>
+                        <label class="text-slate-400 block mb-1">New Passkey (Leave blank to keep unchanged)</label>
+                        <div class="relative flex items-center">
+                            <input type="password" id="profile-password" placeholder="••••••••" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 pr-10 text-white font-mono" />
+                            <button type="button" onclick="togglePasswordVisibility('profile-password', this)" class="absolute right-3 text-slate-500 hover:text-white transition focus:outline-none">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bank Details Section -->
+                <?php if ($currentUser['role'] !== 'Super Admin'): ?>
+                <?php 
+                $isAllowedBankEditor = in_array($currentUser['role'], ['Super Admin', 'Owner', 'Operations Manager', 'Accountant Manager']);
+                $hasBankDetails = !empty($currentUser['bankAccountNumber']);
+                $lockBankDetails = $hasBankDetails && !$isAllowedBankEditor;
+                ?>
+                <div class="pt-4 border-t border-slate-800/60 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-slate-200 flex items-center gap-1.5 font-sans">
+                            <i data-lucide="wallet" class="w-4 h-4 text-emerald-400"></i>
+                            <span>Disbursement Bank Details</span>
+                        </h4>
+                        <?php if ($hasBankDetails): ?>
+                            <?php if ($lockBankDetails): ?>
+                                <span class="px-2 py-0.5 bg-emerald-500/15 border border-emerald-500/20 text-emerald-450 text-[9px] rounded font-mono flex items-center gap-1">
+                                    <i data-lucide="shield-check" class="w-3 h-3"></i> Locked
+                                </span>
+                            <?php else: ?>
+                                <span class="px-2 py-0.5 bg-blue-500/15 border border-blue-500/20 text-blue-400 text-[9px] rounded font-mono flex items-center gap-1">
+                                    <i data-lucide="edit-3" class="w-3 h-3"></i> Editable (Staff)
+                                </span>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            <span class="px-2 py-0.5 bg-amber-500/15 border border-amber-500/20 text-amber-400 text-[9px] rounded font-mono">
+                                Set Once Only
+                            </span>
+                        <?php endif; ?>
+                    </div>
+                    
+                    <?php if ($hasBankDetails): ?>
+                        <?php if ($lockBankDetails): ?>
+                            <p class="text-[10px] text-slate-500">🔒 Bank details are locked. To request updates, please contact the Owner, Operations Manager, or Accountant Manager.</p>
+                        <?php else: ?>
+                            <p class="text-[10px] text-blue-450 font-sans">✏️ You have administrative privileges to edit these bank details.</p>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <p class="text-[10px] text-amber-400 font-medium">⚠️ Please enter your correct bank details. They can only be set ONCE and cannot be edited or removed afterwards.</p>
+                    <?php endif; ?>
+
+                    <div class="space-y-3 bg-slate-900/30 p-3 border border-slate-800/40 rounded-lg font-sans">
+                        <div>
+                            <label class="text-slate-400 block mb-1">Bank Name</label>
+                            <input type="text" id="profile-bankname" 
+                                   value="<?= htmlspecialchars(isset($currentUser['bankName']) ? $currentUser['bankName'] : '') ?>" 
+                                   class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white <?= $lockBankDetails ? 'text-slate-400 border-slate-850' : '' ?>"
+                                   placeholder="e.g. Commercial Bank of Ceylon"
+                                   <?= $lockBankDetails ? 'readonly disabled' : '' ?> />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Bank Branch</label>
+                            <input type="text" id="profile-bankbranch" 
+                                   value="<?= htmlspecialchars(isset($currentUser['bankBranch']) ? $currentUser['bankBranch'] : '') ?>" 
+                                   class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white <?= $lockBankDetails ? 'text-slate-400 border-slate-850' : '' ?>"
+                                   placeholder="e.g. Colombo Fort"
+                                   <?= $lockBankDetails ? 'readonly disabled' : '' ?> />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Bank Account Number</label>
+                            <input type="text" id="profile-bankaccountnumber" 
+                                   value="<?= htmlspecialchars(isset($currentUser['bankAccountNumber']) ? $currentUser['bankAccountNumber'] : '') ?>" 
+                                   class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white <?= $lockBankDetails ? 'text-slate-400 border-slate-850' : '' ?>"
+                                   placeholder="e.g. 100299837102"
+                                   <?= $lockBankDetails ? 'readonly disabled' : '' ?> />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Bank Account Holder Name</label>
+                            <input type="text" id="profile-bankaccountholder" 
+                                   value="<?= htmlspecialchars(isset($currentUser['bankAccountHolder']) ? $currentUser['bankAccountHolder'] : '') ?>" 
+                                   class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white <?= $lockBankDetails ? 'text-slate-400 border-slate-850' : '' ?>"
+                                   placeholder="e.g. Kanishka Bandara"
+                                   <?= $lockBankDetails ? 'readonly disabled' : '' ?> />
+                        </div>
+                    </div>
+                </div>
+                <?php endif; ?>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-800 flex gap-2 justify-end shrink-0">
+                <button onclick="closeProfileSettingsModal()" class="px-4 py-2 bg-slate-900 border border-slate-800 text-slate-450 rounded hover:text-white transition">Cancel</button>
+                <button onclick="handleSaveProfile()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-500 transition font-bold">Save Profile</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openProfileSettingsModal() {
+            document.getElementById('profile-settings-modal').classList.remove('hidden');
+        }
+
+        function closeProfileSettingsModal() {
+            document.getElementById('profile-settings-modal').classList.add('hidden');
+            const pwdInput = document.getElementById('profile-password');
+            if (pwdInput) pwdInput.value = "";
+        }
+
+        function triggerProfileImageUpload() {
+            const input = document.getElementById('profile-image-file-input');
+            if (input) input.click();
+        }
+
+        function handleProfileImageSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const status = document.getElementById('profile-upload-status');
+            if (status) {
+                status.innerText = "Reading image file...";
+                status.className = "text-[10px] text-blue-400 mt-1.5 italic animate-pulse";
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const base64 = e.target.result;
+                if (status) {
+                    status.innerText = "Uploading to server...";
+                }
+                fetch('api.php?action=upload', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: file.name, base64: base64 })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        const imgEl = document.getElementById('profile-modal-img');
+                        const placeholderEl = document.getElementById('profile-modal-placeholder');
+                        if (imgEl) {
+                            imgEl.src = data.url;
+                            imgEl.classList.remove('hidden');
+                        }
+                        if (placeholderEl) {
+                            placeholderEl.classList.add('hidden');
+                        }
+                        if (status) {
+                            status.innerText = "Uploaded successfully!";
+                            status.className = "text-[10px] text-emerald-400 mt-1.5 font-bold";
+                        }
+                    } else {
+                        if (status) {
+                            status.innerText = "Upload failed: " + (data.error || 'Unknown error');
+                            status.className = "text-[10px] text-rose-400 mt-1.5 font-bold";
+                        }
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    if (status) {
+                        status.innerText = "Connection error. Upload aborted.";
+                        status.className = "text-[10px] text-rose-400 mt-1.5 font-bold";
+                    }
+                });
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleSaveProfile() {
+            const userId = <?= json_encode($currentUser['id']) ?>;
+            const fullName = document.getElementById('profile-fullname').value;
+            const password = document.getElementById('profile-password').value;
+            const imgEl = document.getElementById('profile-modal-img');
+            const profileImage = imgEl ? imgEl.src : "";
+            
+            const updatedFields = { fullName };
+            
+            if (password && password.trim() !== '') {
+                updatedFields.password = password;
+            }
+            
+            // Resolve path for profile image
+            if (profileImage && (profileImage.indexOf('uploads/') !== -1 || profileImage.indexOf('data:') === 0 || profileImage.indexOf('http') === 0)) {
+                let cleanImgUrl = profileImage;
+                const uploadIdx = profileImage.indexOf('uploads/');
+                if (uploadIdx !== -1) {
+                    cleanImgUrl = profileImage.substring(uploadIdx);
+                }
+                updatedFields.profileImage = cleanImgUrl;
+            }
+            
+            const bankNameEl = document.getElementById('profile-bankname');
+            if (bankNameEl && !bankNameEl.disabled) {
+                const bankName = bankNameEl.value;
+                const bankBranch = document.getElementById('profile-bankbranch').value;
+                const bankAccountNumber = document.getElementById('profile-bankaccountnumber').value;
+                const bankAccountHolder = document.getElementById('profile-bankaccountholder').value;
+                
+                if (bankAccountNumber && bankAccountNumber.trim() !== '') {
+                    updatedFields.bankName = bankName;
+                    updatedFields.bankBranch = bankBranch;
+                    updatedFields.bankAccountNumber = bankAccountNumber;
+                    updatedFields.bankAccountHolder = bankAccountHolder;
+                }
+            }
+
+            fetch('api.php?action=users&id=' + userId, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ updatedFields })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    showStatusAlert('Profile update failed: ' + data.error, 'error');
+                } else {
+                    showStatusAlert('Profile settings saved successfully!', 'success', () => {
+                        window.location.reload();
+                    });
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                showStatusAlert('Connection error. Could not update profile.', 'error');
+            });
+        }
+        
+        // Withdrawal requests JavaScript handlers
+        function openWithdrawalRequestModal() {
+            document.getElementById('withdrawal-request-modal').classList.remove('hidden');
+        }
+
+        function closeWithdrawalRequestModal() {
+            document.getElementById('withdrawal-request-modal').classList.add('hidden');
+        }
+
+        function submitWithdrawalRequest(e) {
+            e.preventDefault();
+            const amount = parseFloat(document.getElementById('wreq-amount').value);
+            if (isNaN(amount) || amount <= 0) {
+                showStatusAlert('Please enter a valid positive withdrawal amount.', 'error');
+                return;
+            }
+
+            fetch('api.php?action=withdrawal-requests', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ amount })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    showStatusAlert('Withdrawal request failed: ' + data.error, 'error');
+                } else {
+                    showStatusAlert('Withdrawal request submitted successfully for approval!', 'success', () => {
+                        window.location.reload();
+                    });
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                showStatusAlert('An error occurred while submitting your withdrawal request.', 'error');
+            });
+        }
+
+        function openWithdrawalHistoryModal() {
+            document.getElementById('withdrawal-history-modal').classList.remove('hidden');
+            
+            fetch('api.php?action=withdrawal-requests')
+                .then(res => res.json())
+                .then(wreqs => {
+                    const tbody = document.getElementById('wreq-history-table-body');
+                    if (!tbody) return;
+                    tbody.innerHTML = '';
+
+                    const transactionsList = [];
+
+                    const paidSalaries = window.userPaidSalaries || [];
+                    const paidPayouts = window.userPaidPayouts || [];
+
+                    paidSalaries.forEach(s => {
+                        transactionsList.push({
+                            date: s.paidAt || s.createdAt || '',
+                            description: `Lecturer Commission: ${s.courseTitle} (Student: ${s.studentName})`,
+                            status: 'Paid',
+                            amount: parseFloat(s.amount)
+                        });
+                    });
+
+                    paidPayouts.forEach(p => {
+                        transactionsList.push({
+                            date: p.paidAt || p.createdAt || '',
+                            description: `Marketer Commission: ${p.courseTitle} (Student: ${p.studentName})`,
+                            status: 'Paid',
+                            amount: parseFloat(p.amount)
+                        });
+                    });
+
+                    wreqs.forEach(w => {
+                        let desc = `Payout Withdrawal Request`;
+                        if (w.status === 'Approved') desc += ` (Approved & Paid to bank)`;
+                        else if (w.status === 'Rejected') desc += ` (Rejected/Cancelled)`;
+                        else desc += ` (Awaiting Accountant review)`;
+
+                        transactionsList.push({
+                            date: w.createdAt || '',
+                            description: desc,
+                            status: w.status,
+                            amount: parseFloat(w.amount)
+                        });
+                    });
+
+                    transactionsList.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+                    if (transactionsList.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-500 font-sans">No payout or withdrawal transaction records detected.</td></tr>`;
+                    } else {
+                        transactionsList.forEach(t => {
+                            let statusBadge = '';
+                            if (t.status === 'Paid' || t.status === 'Approved') {
+                                statusBadge = `<span class="px-2 py-0.5 rounded text-[9px] font-mono bg-emerald-500/10 text-emerald-450 border border-emerald-500/20">Approved</span>`;
+                            } else if (t.status === 'Pending') {
+                                statusBadge = `<span class="px-2 py-0.5 rounded text-[9px] font-mono bg-amber-500/10 text-amber-500 border border-amber-500/20">Pending</span>`;
+                            } else {
+                                statusBadge = `<span class="px-2 py-0.5 rounded text-[9px] font-mono bg-rose-500/10 text-rose-400 border border-rose-500/20">Rejected</span>`;
+                            }
+
+                            const row = document.createElement('tr');
+                            row.className = "hover:bg-slate-900/50 transition border-b border-slate-900/50";
+                            
+                            const dateStr = t.date ? new Date(t.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+                            row.innerHTML = `
+                                <td class="py-3 font-mono text-slate-400">${dateStr}</td>
+                                <td class="py-3 text-slate-200 font-sans">${t.description}</td>
+                                <td class="py-3">${statusBadge}</td>
+                                <td class="py-3 text-right font-mono font-bold text-slate-100">Rs. ${t.amount.toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
+                            `;
+                            tbody.appendChild(row);
+                        });
+                    }
+                    if (window.lucide) {
+                        lucide.createIcons();
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    document.getElementById('wreq-history-table-body').innerHTML = `<tr><td colspan="4" class="py-6 text-center text-rose-450 font-sans">Error loading transaction history logs.</td></tr>`;
+                });
+        }
+
+        function closeWithdrawalHistoryModal() {
+            document.getElementById('withdrawal-history-modal').classList.add('hidden');
+        }
+
+        window.userPaidSalaries = <?= json_encode(array_values(array_filter($salaries, function($s) use ($currentUser) { return $s['lecturerId'] === $currentUser['id'] && $s['status'] === 'Paid'; }))) ?>;
+        window.userPaidPayouts = <?= json_encode(array_values(array_filter($marketerPayouts, function($p) use ($currentUser) { return $p['marketerId'] === $currentUser['id'] && $p['status'] === 'Paid'; }))) ?>;
+    </script>
+
+    <!-- WITHDRAWAL REQUEST MODAL -->
+    <div id="withdrawal-request-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-md glass-panel flex flex-col max-h-[85vh] text-slate-100 font-sans shadow-2xl relative">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 shrink-0">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="arrow-up-right" class="w-5 h-5 text-blue-400"></i>
+                    <h3 class="font-bold text-base text-white font-sans">Request Payout Withdrawal</h3>
+                </div>
+                <button onclick="closeWithdrawalRequestModal()" class="text-slate-400 hover:text-white transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto space-y-4 text-xs pr-1 select-text">
+                <div class="p-4 bg-slate-900/50 border border-slate-800 rounded-lg">
+                    <span class="text-[10px] text-slate-500 font-mono block uppercase">Available Balance</span>
+                    <span class="text-2xl font-black text-emerald-450 font-mono">Rs. <?= number_format($userAvailableBalance, 2) ?></span>
+                    <?php if ($userPendingRequestsSum > 0): ?>
+                        <span class="text-[10px] text-amber-500 block font-mono mt-1 font-bold">• Rs. <?= number_format($userPendingRequestsSum, 2) ?> pending in unresolved requests</span>
+                    <?php endif; ?>
+                </div>
+
+                <div class="space-y-3">
+                    <h4 class="font-bold text-slate-200 flex items-center gap-1.5 border-b border-slate-900 pb-1.5 font-sans">
+                        <i data-lucide="landmark" class="w-4 h-4 text-blue-400"></i>
+                        <span>Disbursement Destination Bank Account</span>
+                    </h4>
+                    
+                    <?php 
+                    $hasBankDetails = !empty($currentUser['bankAccountNumber']) && !empty($currentUser['bankName']);
+                    if (!$hasBankDetails): ?>
+                        <div class="p-3 bg-rose-500/10 border border-rose-500/20 text-rose-450 rounded-lg space-y-2 font-sans">
+                            <p class="font-bold">⚠️ Bank account details are not registered!</p>
+                            <p class="text-[10px] text-slate-350 leading-relaxed">Payout destination bank account details must be configured in your Profile Settings menu before submitting a withdrawal request.</p>
+                            <button onclick="closeWithdrawalRequestModal(); openProfileSettingsModal();" class="w-full py-2 bg-rose-600 text-white font-bold rounded hover:bg-rose-550 transition text-[11px] uppercase tracking-wider">Go to Profile Settings</button>
+                        </div>
+                    <?php else: ?>
+                        <div class="bg-slate-900/40 p-3 border border-slate-850 rounded-lg font-mono space-y-1.5 text-slate-300">
+                            <div><span class="text-slate-500 text-[10px] block font-sans">BANK NAME</span><?= htmlspecialchars($currentUser['bankName']) ?></div>
+                            <div><span class="text-slate-500 text-[10px] block font-sans">BRANCH</span><?= htmlspecialchars($currentUser['bankBranch'] ?: 'Not Specified') ?></div>
+                            <div><span class="text-slate-500 text-[10px] block font-sans">ACCOUNT NUMBER</span><?= htmlspecialchars($currentUser['bankAccountNumber']) ?></div>
+                            <div><span class="text-slate-500 text-[10px] block font-sans">ACCOUNT HOLDER</span><?= htmlspecialchars($currentUser['bankAccountHolder']) ?></div>
+                        </div>
+                    <?php endif; ?>
+                </div>
+
+                <?php if ($hasBankDetails): ?>
+                    <form id="withdrawal-request-form" onsubmit="submitWithdrawalRequest(event)" class="space-y-3 pt-2 border-t border-slate-900/40">
+                        <div>
+                            <label class="text-slate-400 block mb-1 font-sans">Amount to Withdraw (LKR)</label>
+                            <input type="number" step="0.01" min="0.01" max="<?= $userAvailableBalance ?>" id="wreq-amount" value="<?= $userAvailableBalance ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white font-mono font-bold" required />
+                        </div>
+                        <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded uppercase tracking-wider transition text-[11px]">Submit Withdrawal Request</button>
+                    </form>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+
+    <!-- WITHDRAWAL HISTORY MODAL -->
+    <div id="withdrawal-history-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-2xl glass-panel flex flex-col max-h-[85vh] text-slate-100 font-sans shadow-2xl relative">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 shrink-0">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="history" class="w-5 h-5 text-emerald-400"></i>
+                    <h3 class="font-bold text-base text-white font-sans">Withdrawal & Payout History</h3>
+                </div>
+                <button onclick="closeWithdrawalHistoryModal()" class="text-slate-400 hover:text-white transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto space-y-4 text-xs pr-1">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left font-sans">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                <th class="py-2.5">Date</th>
+                                <th class="py-2.5">Description</th>
+                                <th class="py-2.5">Status</th>
+                                <th class="py-2.5 text-right">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="wreq-history-table-body" class="divide-y divide-slate-800">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- CUSTOM STATUS ALERT MODAL (GLASSMORPHIC) -->
+    <div id="status-alert-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-[9999] hidden opacity-0 transition-opacity duration-300">
+        <div id="status-alert-card" class="bg-slate-900/60 backdrop-blur-xl p-8 rounded-2xl border border-white/10 w-full max-w-sm text-center shadow-2xl transform scale-90 translate-y-4 transition-all duration-300 flex flex-col items-center">
+            <!-- Status Icon Container -->
+            <div id="status-alert-icon-container" class="w-16 h-16 rounded-full flex items-center justify-center mb-4 transition-all duration-500 scale-75 opacity-0"></div>
+            
+            <!-- Title & Message -->
+            <h3 id="status-alert-title" class="text-xl font-bold text-white mb-2 tracking-wide capitalize"></h3>
+            <p id="status-alert-message" class="text-slate-350 text-xs leading-relaxed mb-6 max-w-[280px]"></p>
+            
+            <!-- Actions Button -->
+            <button type="button" id="status-alert-btn" onclick="window.closeStatusAlert()" class="transition duration-300 shadow-lg"></button>
+        </div>
+    </div>
 </body>
 </html>

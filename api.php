@@ -2907,9 +2907,49 @@ switch ($action) {
 
     case 'system-reset':
         $user = requireRoles(['Super Admin']);
-        $default = getDefaultDB();
-        writeDB($default);
-        appendAudit($user['id'], $user['fullName'], $user['role'], 'System State Reset', 'Restored default settings, seed records, and schemas.');
+        $db = readDB();
+        
+        // 1. Keep core staff and lecturers (retaining Owner, Ops, Finance, Lecturer, Marketing Manager, Super Admin credentials)
+        $db['users'] = array_values(array_filter($db['users'], function($u) {
+            return isset($u['role']) && $u['role'] !== 'Student' && $u['role'] !== 'Marketers';
+        }));
+        
+        // 2. Clear all activity/transaction tables (courses, services, payments, transactions, etc.)
+        $tablesToClear = [
+            'courses', 'lessons', 'resources', 'enrollments', 'payments', 
+            'salaries', 'expenses', 'transactions', 'attendance', 
+            'certificates', 'assignments', 'submissions', 'tickets', 'announcements', 
+            'crmLeads', 'quizzes', 'logs', 'marketingStrategies', 'marketingTasks', 
+            'brandGuidelines', 'campaignPerformances', 'marketer_payouts', 
+            'session_logs', 'emails', 'services', 'service_purchases',
+            'calendar_events', 'withdrawal_requests'
+        ];
+        
+        foreach ($tablesToClear as $table) {
+            $db[$table] = [];
+        }
+        
+        // Reset wallet balances to their initial default values
+        $db['wallets'] = [
+            ["id" => "wlt-1", "name" => "Commercial Bank", "balance" => 1500000.00, "createdAt" => "2026-06-01T08:00:00Z"],
+            ["id" => "wlt-2", "name" => "Sampath Bank", "balance" => 750000.00, "createdAt" => "2026-06-01T08:00:00Z"],
+            ["id" => "wlt-3", "name" => "Petty Cash Wallet", "balance" => 25000.00, "createdAt" => "2026-06-01T08:00:00Z"]
+        ];
+        
+        // 3. Log this action anonymously as "System Administration" so it remains traceable but Super Admin stays anonymous
+        $db['logs'][] = [
+            "id" => "log-" . round(microtime(true) * 1000),
+            "userId" => "system",
+            "userName" => "System Administration",
+            "role" => "System",
+            "action" => "System Database Reset",
+            "details" => "Cleared all activities (Students, Marketers, Transactions, Courses, Services) while retaining core staff/lecturer credentials and system configuration.",
+            "ipAddress" => isset($_SERVER['HTTP_X_FORWARDED_FOR']) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : (isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '127.0.0.1'),
+            "browser" => isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : 'Agent Client Parser',
+            "time" => date('c')
+        ];
+        
+        writeDB($db);
         sendResponse(['success' => true]);
         break;
 

@@ -2159,11 +2159,11 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
     }
 
     function handleResetSystem() {
-        if (!confirm("Are you sure you want to reset system DB back to initial seed data?")) return;
+        if (!confirm("Are you sure you want to reset the system database? This will clear all transactions, students, marketers, courses, and services, but will retain all staff credentials and system settings.")) return;
         fetch('api.php?action=system-reset', { method: 'POST' })
         .then(res => res.json())
         .then(data => {
-            showStatusAlert('Database reset successful.', 'success', () => { window.location.reload(); });
+            showStatusAlert('System database reset successfully. Activities cleared.', 'success', () => { window.location.reload(); });
             window.location.reload();
         });
     }

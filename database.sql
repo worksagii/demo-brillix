@@ -1,6 +1,6 @@
 -- =========================================================
 -- Brillix Academy ERP Master MySQL Database Backup Dump
--- Generated At: 2026-06-18T21:14:37+00:00
+-- Generated At: 2026-06-23T12:49:53+00:00
 -- Target System compatibility: MySQL 5.7+ / 8.0+
 -- =========================================================
 
@@ -28,8 +28,8 @@ INSERT INTO `users` VALUES ('usr-admin', 'admin@brillix.com', 'admin', 'Super Ad
 INSERT INTO `users` VALUES ('usr-owner', 'owner@brillix.com', 'ownerr', 'Mrs. BAUWA GIHAN CARIYAGGGUYGYOUYG', 'Owner', 'Active', '+94 71 888 2233', 'Sri Lanka', NULL, NULL, '2026-01-02T09:30:00Z', NULL);
 INSERT INTO `users` VALUES ('usr-ops', 'ops@brillix.com', 'opss', 'Nisansala Pererar', 'Operations Manager', 'Active', '+94 72 444 5566', 'Sri Lanka', NULL, NULL, '2026-01-05T10:15:00Z', NULL);
 INSERT INTO `users` VALUES ('usr-lecturer', 'lecturer@brillix.com', 'lecturer', 'Prof. Rohan Silva', 'Lecturer', 'Active', '+94 77 555 1212', 'Sri Lanka', NULL, NULL, '2026-01-03T14:20:00Z', NULL);
-INSERT INTO `users` VALUES ('usr-marketer', 'marketer@brillix.com', 'kanishka', 'Kanishka Bandara', 'Marketing Team', 'Active', '+94 70 777 8899', 'Sri Lanka', NULL, NULL, '2026-01-10T09:00:00Z', NULL);
-INSERT INTO `users` VALUES ('usr-student', 'student@brillix.com', 'student', 'Sahan Gunathilake', 'Marketing Team', 'Active', '+94 75 222 3344', 'Sri Lanka', NULL, NULL, '2026-02-01T10:00:00Z', NULL);
+INSERT INTO `users` VALUES ('usr-marketer', 'marketer@brillix.com', 'kanishka', 'Kanishka Bandara', 'Marketers', 'Active', '+94 70 777 8899', 'Sri Lanka', NULL, NULL, '2026-01-10T09:00:00Z', NULL);
+INSERT INTO `users` VALUES ('usr-student', 'student@brillix.com', 'student', 'Sahan Gunathilake', 'Marketers', 'Active', '+94 75 222 3344', 'Sri Lanka', NULL, NULL, '2026-02-01T10:00:00Z', NULL);
 INSERT INTO `users` VALUES ('usr-finance', 'finance@brillix.com', 'finance', 'Ruwan Gunawardena', 'Accountant Manager', 'Active', '+94 76 999 8811', 'Sri Lanka', NULL, NULL, '2026-01-06T11:00:00Z', NULL);
 INSERT INTO `users` VALUES ('usr-mkt-manager', 'manager@brillix.com', 'manager', 'Amara Wijesinghe', 'Marketing Manager', 'Active', '+94 77 111 2233', 'Sri Lanka', NULL, NULL, '2026-01-12T09:00:00Z', NULL);
 INSERT INTO `users` VALUES ('usr-1781020809571', 'rohan@gmail.com', 'rohan123', 'Rohan Gunasekara', 'Student', 'Active', +94771234567, 'Sri Lanka', 'usr-marketer', 'Kanishka Bandara', '2026-06-09T16:00:09+00:00', NULL);
@@ -39,12 +39,12 @@ INSERT INTO `users` VALUES ('usr-1781238063375', 'teststudent1@example.com', 'te
 INSERT INTO `users` VALUES ('usr-1781453934631', 'pgayantha688@gmail.com', 'Thilanka', 'Sadun', 'Student', 'Active', +94720913709, 'Sri Lanka', 'usr-marketer', 'Kanishka Bandara', '2026-06-14T16:18:54+00:00', NULL);
 INSERT INTO `users` VALUES ('usr-1781455336588', 'pjjugayantha688@gmail.com', 'rdhrdhreurh', 'Pasan Gayantha', 'Student', 'Active', +94720913709, 'Sri Lanka', 'usr-marketer', 'Kanishka Bandara', '2026-06-14T16:42:16+00:00', NULL);
 INSERT INTO `users` VALUES ('usr-1781455526730', 'sspanda907@gmail.com', 'rhfhrd', 'chdgft', 'Student', 'Active', 54565445434, 'Sri Lanka', 'usr-marketer', 'Kanishka Bandara', '2026-06-14T16:45:26+00:00', NULL);
-INSERT INTO `users` VALUES ('usr-1781477926840', 'subagent@brillix.com', 'subagentmkt', 'Browser Subagent Marketer (Edited)', 'Marketing Team', 'Active', '', 'Sri Lanka', NULL, NULL, '2026-06-14T22:58:46+00:00', NULL);
+INSERT INTO `users` VALUES ('usr-1781477926840', 'subagent@brillix.com', 'subagentmkt', 'Browser Subagent Marketer (Edited)', 'Marketers', 'Active', '', 'Sri Lanka', NULL, NULL, '2026-06-14T22:58:46+00:00', NULL);
 INSERT INTO `users` VALUES ('usr-1781514562749', 'testseq@brillix.com', 'CRN 110', 'Test Sequential Student', 'Student', 'Active', 1234567, 'Sri Lanka', 'usr-marketer', 'Kanishka Bandara', '2026-06-15T09:09:22+00:00', NULL);
 INSERT INTO `users` VALUES ('usr-1781514936928', 'sakuraperera@gmail.com', 'CRN 111', 'sakura perera', 'Student', 'Active', 0702589654, 'Sri Lanka', 'usr-marketer', 'Kanishka Bandara', '2026-06-15T09:15:36+00:00', NULL);
-INSERT INTO `users` VALUES ('usr-1781515502135', 'chathurapriyadharshana688@gmail.com', 'MRN 112', 'Chathura Priyadharshana', 'Marketing Team', 'Active', 0781259327, 'Sri Lanka', 'usr-marketer', 'Kanishka Bandara', '2026-06-15T09:25:02+00:00', NULL);
+INSERT INTO `users` VALUES ('usr-1781515502135', 'chathurapriyadharshana688@gmail.com', 'MRN 112', 'Chathura Priyadharshana', 'Marketers', 'Active', 0781259327, 'Sri Lanka', 'usr-marketer', 'Kanishka Bandara', '2026-06-15T09:25:02+00:00', NULL);
 INSERT INTO `users` VALUES ('usr-1781522435546', 'SADUFHDHF@GMAIL.COM', 'CRN 112', 'SADUN DANUSHKA', 'Student', 'Active', 015485795, 'Sri Lanka', 'usr-1781515502135', 'Chathura Priyadharshana', '2026-06-15T11:20:35+00:00', NULL);
-INSERT INTO `users` VALUES ('usr-1781522688812', 'SADUFgggHDHF@GMAIL.COM', 'MRN 113', 'ELGJR', 'Marketing Team', 'Active', 015485795, 'Sri Lanka', 'usr-1781515502135', 'Chathura Priyadharshana', '2026-06-15T11:24:48+00:00', NULL);
+INSERT INTO `users` VALUES ('usr-1781522688812', 'SADUFgggHDHF@GMAIL.COM', 'MRN 113', 'ELGJR', 'Marketers', 'Active', 015485795, 'Sri Lanka', 'usr-1781515502135', 'Chathura Priyadharshana', '2026-06-15T11:24:48+00:00', NULL);
 INSERT INTO `users` VALUES ('usr-1781524858845', 'pgayantha6ppp88@gmail.com', 'CRN 113', 'Pasan Gayanthag', 'Student', 'Active', +947209137094, 'Sri Lanka', 'usr-mkt-manager', 'Amara Wijesinghe', '2026-06-15T12:00:58+00:00', NULL);
 INSERT INTO `users` VALUES ('usr-1781800275074', 'worksagii00@gmail.com', 'CRN 114', 'Work Sagii', 'Student', 'Active', +94766185627, 'Sri Lanka', 'usr-admin', 'Super Admin Brillix', '2026-06-18T16:31:15+00:00', NULL);
 

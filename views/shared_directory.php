@@ -10,7 +10,10 @@ if (!defined('DB_FILE')) {
 }
 
 $directoryUsers = array_filter($users, function($u) {
-    return in_array($u['role'], ['Student', 'Marketing Team']);
+    if ($u['role'] === 'Student') {
+        return isset($u['status']) && $u['status'] !== 'Pending Approval';
+    }
+    return $u['role'] === 'Marketers';
 });
 
 $allWithdrawalRequests = isset($db['withdrawal_requests']) ? $db['withdrawal_requests'] : [];
@@ -34,7 +37,7 @@ $allMarketingTasks = isset($db['marketingTasks']) ? $db['marketingTasks'] : [];
     <!-- Search Directory Header -->
     <div class="mb-4">
         <h2 class="text-xl md:text-2xl font-extrabold text-white font-sans">Institutional Directory Search</h2>
-        <p class="text-slate-400 text-xs mt-1 font-sans">Perform live search audits on all enrolled student candidates (CRNs) and affiliate marketing team accounts (MRNs).</p>
+        <p class="text-slate-400 text-xs mt-1 font-sans">Perform live search audits on all enrolled student candidates (CRNs) and affiliate marketer accounts (MRNs).</p>
     </div>
 
     <!-- Filters Pane -->
@@ -55,7 +58,7 @@ $allMarketingTasks = isset($db['marketingTasks']) ? $db['marketingTasks'] : [];
                 <select id="dir-role-filter" onchange="filterDirectory()" class="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1.5 text-white">
                     <option value="All">All Roles</option>
                     <option value="Student">Students</option>
-                    <option value="Marketing Team">Marketing Team</option>
+                    <option value="Marketers">Marketers</option>
                 </select>
             </div>
             <div class="w-full md:w-36">
@@ -381,7 +384,7 @@ $allMarketingTasks = isset($db['marketingTasks']) ? $db['marketingTasks'] : [];
             
             const roleBadge = u.role === 'Student' 
                 ? `<span class="px-2 py-0.5 bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[10px] rounded-md font-sans">Student</span>`
-                : `<span class="px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] rounded-md font-sans">Marketing Team</span>`;
+                : `<span class="px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] rounded-md font-sans">Marketers</span>`;
                 
             const statusBadge = u.status === 'Active'
                 ? `<span class="px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] rounded-md font-sans">Active</span>`
@@ -477,7 +480,7 @@ $allMarketingTasks = isset($db['marketingTasks']) ? $db['marketingTasks'] : [];
                     <td class="py-2.5 text-slate-200">${escapeHtml(p.courseTitle)}</td>
                     <td class="py-2.5">${escapeHtml(p.paymentMethod || 'Slip Upload')}</td>
                     <td class="py-2.5">
-                        <span class="px-1.5 py-0.5 rounded text-[9px] font-mono ${p.status === 'Approved' ? 'bg-emerald-500/10 text-emerald-450 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-500 border border-amber-500/20'}">${escapeHtml(p.status)}</span>
+                        <span class="px-1.5 py-0.5 rounded text-[9px] font-mono ${p.status === 'Approved' ? 'bg-emerald-500/10 text-emerald-450 border border-emerald-500/20' : (p.status === 'Rejected' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-amber-500/10 text-amber-500 border border-amber-500/20')}">${escapeHtml(p.status)}</span>
                     </td>
                     <td class="py-2.5 text-right font-mono font-bold text-slate-300">Rs. ${Number(p.amount).toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
                 `;
@@ -506,7 +509,7 @@ $allMarketingTasks = isset($db['marketingTasks']) ? $db['marketingTasks'] : [];
                 ticketsTbody.innerHTML = `<tr><td colspan="4" class="py-3 text-center text-slate-500">No support tickets filed.</td></tr>`;
             }
 
-        } else if (u.role === 'Marketing Team') {
+        } else if (u.role === 'Marketers') {
             document.getElementById('inspect-student-activity').classList.add('hidden');
             document.getElementById('inspect-marketer-activity').classList.remove('hidden');
             document.getElementById('inspect-tab-btn-affiliates').classList.remove('hidden');
@@ -547,7 +550,7 @@ $allMarketingTasks = isset($db['marketingTasks']) ? $db['marketingTasks'] : [];
                         ${escapeHtml(p.studentName)}
                         <span class="text-[9px] text-slate-500 block font-mono">Course: ${escapeHtml(p.courseTitle)}</span>
                     </td>
-                    <td class="py-2.5"><span class="px-1.5 py-0.5 rounded text-[9px] font-mono ${p.status === 'Paid' ? 'bg-emerald-500/10 text-emerald-450 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-500 border border-amber-500/20'}">${escapeHtml(p.status)}</span></td>
+                    <td class="py-2.5"><span class="px-1.5 py-0.5 rounded text-[9px] font-mono ${p.status === 'Paid' ? 'bg-emerald-500/10 text-emerald-450 border border-emerald-500/20' : (p.status === 'Rejected' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-amber-500/10 text-amber-500 border border-amber-500/20')}">${escapeHtml(p.status)}</span></td>
                     <td class="py-2.5 text-right font-mono font-bold text-slate-300">Rs. ${Number(p.amount).toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
                 `;
                 payoutsTbody.appendChild(tr);
@@ -566,7 +569,7 @@ $allMarketingTasks = isset($db['marketingTasks']) ? $db['marketingTasks'] : [];
                 tr.innerHTML = `
                     <td class="py-2.5 font-mono text-slate-450">${w.createdAt ? new Date(w.createdAt).toLocaleDateString() : '-'}</td>
                     <td class="py-2.5 text-slate-300 font-sans">${escapeHtml(w.bankName)} (${escapeHtml(w.bankAccountNumber)})</td>
-                    <td class="py-2.5"><span class="px-1.5 py-0.5 rounded text-[9px] font-mono ${w.status === 'Approved' ? 'bg-emerald-500/10 text-emerald-450 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-500 border border-amber-500/20'}">${escapeHtml(w.status)}</span></td>
+                    <td class="py-2.5"><span class="px-1.5 py-0.5 rounded text-[9px] font-mono ${w.status === 'Approved' ? 'bg-emerald-500/10 text-emerald-450 border border-emerald-500/20' : (w.status === 'Rejected' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-amber-500/10 text-amber-500 border border-amber-500/20')}">${escapeHtml(w.status)}</span></td>
                     <td class="py-2.5 text-right font-mono font-bold text-slate-300">Rs. ${Number(w.amount).toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
                 `;
                 withdrawalsTbody.appendChild(tr);

@@ -410,7 +410,8 @@ $mySessionLogs = array_filter($sessionLogs, function($l) use ($currentUser) {
                                     <th class="py-2.5">Course Offering</th>
                                     <th class="py-2.5">Lesson Topic</th>
                                     <th class="py-2.5">Worked Hours</th>
-                                    <th class="py-2.5 text-right font-mono">Students</th>
+                                    <th class="py-2.5 text-center font-mono">Students</th>
+                                    <th class="py-2.5 text-right">Status</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-800">
@@ -433,11 +434,22 @@ $mySessionLogs = array_filter($sessionLogs, function($l) use ($currentUser) {
                                         <td class="py-3 font-bold text-slate-200"><?= htmlspecialchars($courseTitle) ?></td>
                                         <td class="py-3 text-slate-350"><?= htmlspecialchars($log['lesson']) ?></td>
                                         <td class="py-3 font-mono text-slate-450"><?= htmlspecialchars($log['workedHours']) ?></td>
-                                        <td class="py-3 text-right font-mono font-bold text-slate-300"><?= htmlspecialchars($log['studentCount']) ?></td>
+                                        <td class="py-3 text-center font-mono font-bold text-slate-300"><?= htmlspecialchars($log['studentCount']) ?></td>
+                                        <td class="py-3 text-right">
+                                            <?php 
+                                            $st = isset($log['status']) ? $log['status'] : 'Approved';
+                                            if ($st === 'Pending'): ?>
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/10 text-amber-500 border border-amber-500/20">Pending Ops</span>
+                                            <?php elseif ($st === 'Approved'): ?>
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Approved (Rs. <?= number_format($log['approvedAmount'] ?? 0) ?>)</span>
+                                            <?php else: ?>
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20">Rejected</span>
+                                            <?php endif; ?>
+                                        </td>
                                     </tr>
                                 <?php endforeach; ?>
                                 <?php if (empty($sortedLogs)): ?>
-                                    <tr><td colspan="5" class="py-6 text-center text-slate-500">No session logs submitted yet. Use the form on the left to log.</td></tr>
+                                    <tr><td colspan="6" class="py-6 text-center text-slate-500">No session logs submitted yet. Use the form on the left to log.</td></tr>
                                 <?php endif; ?>
                             </tbody>
                         </table>
@@ -455,6 +467,7 @@ $mySessionLogs = array_filter($sessionLogs, function($l) use ($currentUser) {
     const tabBtns = document.querySelectorAll('.tab-btn');
 
     function switchTab(tabId) {
+        sessionStorage.setItem('active_tab_<?= strtolower(str_replace(' ', '_', $activeRole)) ?>', tabId);
         tabPanes.forEach(p => p.classList.add('hidden'));
         tabBtns.forEach(b => {
             b.classList.remove('bg-blue-600', 'text-white');
@@ -478,7 +491,7 @@ $mySessionLogs = array_filter($sessionLogs, function($l) use ($currentUser) {
     }
 
     // Default tab trigger
-    const defaultTab = "<?= $allowedFeatures[0] ?>";
+    const defaultTab = sessionStorage.getItem('active_tab_<?= strtolower(str_replace(' ', '_', $activeRole)) ?>') || "<?= $allowedFeatures[0] ?>";
     switchTab(defaultTab);
 
     // Calendar & Schedule JavaScript Code

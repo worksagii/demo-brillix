@@ -12,7 +12,7 @@ $allowedFeatures = isset($settings['roleFeatures']['Marketing Manager']) ? $sett
 
 // Filter marketers list
 $marketers = array_filter($users, function($u) { 
-    return isset($u['role']) && $u['role'] === 'Marketing Team'; 
+    return isset($u['role']) && $u['role'] === 'Marketers'; 
 });
 
 $myStudents = array_filter($users, function($u) use ($currentUser) {
@@ -114,6 +114,15 @@ if (count($campaignPerformances) > 0) {
             </button>
 
             <button 
+                onclick="switchTab('users')"
+                id="tab-btn-users"
+                class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+            >
+                <i data-lucide="users" class="w-4.5 h-4.5"></i>
+                <span>Institutional Accounts</span>
+            </button>
+
+            <button 
                 onclick="switchTab('directory')"
                 id="tab-btn-directory"
                 class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
@@ -193,6 +202,158 @@ if (count($campaignPerformances) > 0) {
         <!-- Tab: Search Directory -->
         <div id="tab-content-directory" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <?php require_once __DIR__ . '/shared_directory.php'; ?>
+        </div>
+
+        <!-- Tab: Users -->
+        <div id="tab-content-users" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="mb-6">
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Institutional Accounts Console</h1>
+                <p class="text-slate-400 text-sm mt-1">Manage affiliate marketer accounts and visual profiles.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- User list table -->
+                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
+                    <h3 class="font-bold text-sm mb-4 text-white">Registered Marketer Profiles</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                    <th class="py-2.5">Name / Email</th>
+                                    <th class="py-2.5">Authorized Role</th>
+                                    <th class="py-2.5">Account Status</th>
+                                    <th class="py-2.5 text-right">Audit Action</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                                <?php 
+                                $allowedRolesForMktMgr = ['Marketers'];
+                                $filteredMktMgrUsers = array_filter($users, function($u) use ($allowedRolesForMktMgr) {
+                                    return in_array($u['role'], $allowedRolesForMktMgr);
+                                });
+                                ?>
+                                <?php foreach ($filteredMktMgrUsers as $u): ?>
+                                    <tr class="hover:bg-slate-900/50 transition">
+                                        <td class="py-3 flex items-center gap-3">
+                                            <?php if (!empty($u['profileImage']) && (strpos($u['profileImage'], 'http') === 0 || strpos($u['profileImage'], '/') === 0 || strpos($u['profileImage'], 'data:') === 0 || strpos($u['profileImage'], 'uploads/') === 0)): ?>
+                                                <img src="<?= htmlspecialchars($u['profileImage']) ?>" class="w-8 h-8 rounded-full object-cover border border-slate-800" />
+                                            <?php else: ?>
+                                                <div class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-slate-450 text-[10px] uppercase">
+                                                    <?= strtoupper(substr($u['fullName'], 0, 1)) ?>
+                                                </div>
+                                            <?php endif; ?>
+                                            <div>
+                                                <span class="font-bold text-slate-200 block"><?= htmlspecialchars($u['fullName']) ?></span>
+                                                <span class="text-[10px] text-slate-500 font-mono block"><?= htmlspecialchars($u['email']) ?></span>
+                                            </div>
+                                        </td>
+                                        <td class="py-3 font-mono"><?= htmlspecialchars($u['role']) ?></td>
+                                        <td class="py-3">
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-mono <?= $u['status'] === 'Active' ? 'bg-[#10b981]/15 text-[#10b981]' : 'bg-rose-500/15 text-rose-400' ?>"><?= htmlspecialchars($u['status']) ?></span>
+                                        </td>
+                                        <td class="py-3 text-right">
+                                            <div class="flex gap-2 justify-end">
+                                                <button onclick="editUserAccount(<?= htmlspecialchars(json_encode($u)) ?>)" class="text-blue-400 font-semibold hover:underline">Edit</button>
+                                                <button onclick="deleteUserAccount('<?= $u['id'] ?>')" class="text-rose-400 font-semibold hover:underline">Delete</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                <?php if (empty($filteredMktMgrUsers)): ?>
+                                    <tr><td colspan="4" class="py-4 text-center text-slate-500">No marketer accounts managed under marketing manager console.</td></tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Add/edit user form -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 h-fit glass-panel text-xs">
+                    <h3 id="user-form-header" class="font-bold text-sm mb-4 border-b border-slate-805 pb-3">Register New Marketer</h3>
+                    <form onsubmit="handleUserSubmit(event)" class="space-y-4">
+                        <input type="hidden" id="user-edit-id" />
+                        <div>
+                            <label class="text-slate-400 block mb-1">Full Name</label>
+                            <input type="text" id="user-fullname" placeholder="Kanishka Bandara" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Email Address</label>
+                            <input type="email" id="user-email" placeholder="marketer@brillix.com" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div>
+                            <label id="user-username-label" class="text-slate-400 block mb-1">Username (Required)</label>
+                            <input type="text" id="user-username" placeholder="e.g. kanishka" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Session Passkey (Leave blank to keep current when editing)</label>
+                            <div class="relative flex items-center">
+                                <input type="password" id="user-password" placeholder="Choose strong passkey" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 pr-10 text-white" />
+                                <button type="button" onclick="togglePasswordVisibility('user-password', this)" class="absolute right-3 text-slate-500 hover:text-white transition focus:outline-none">
+                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Profile Image</label>
+                            <div class="flex items-center gap-3 bg-slate-900 p-2.5 border border-slate-800 rounded">
+                                <div class="relative w-10 h-10 shrink-0 rounded-full overflow-hidden border border-slate-800 bg-slate-950 flex items-center justify-center">
+                                    <img id="user-form-profile-img" src="" class="w-full h-full object-cover hidden" />
+                                    <div id="user-form-profile-placeholder" class="text-slate-500 font-bold text-sm">?</div>
+                                </div>
+                                <div class="flex-1">
+                                    <input type="file" id="user-form-profile-file" accept="image/*" class="hidden" onchange="uploadUserFormProfileImage(this)" />
+                                    <button type="button" onclick="document.getElementById('user-form-profile-file').click()" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-750 border border-slate-700 text-[10px] rounded text-slate-200 font-bold transition flex items-center gap-1">
+                                        <i data-lucide="upload" class="w-3 h-3 text-blue-400"></i>
+                                        <span>Choose Image</span>
+                                    </button>
+                                    <input type="hidden" id="user-profileimage-url" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-slate-400 block mb-1">Role Type</label>
+                                <select id="user-role" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white" required>
+                                    <option value="Marketers">Marketers</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Status</label>
+                                <select id="user-status" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white">
+                                    <option value="Active">Active</option>
+                                    <option value="Suspended">Suspended</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Marketer Bank Details Section -->
+                        <div id="mktmgr-marketer-bank-section" class="space-y-4 pt-2 border-t border-slate-800/40">
+                            <h4 class="font-bold text-slate-300 text-xs">Marketer Bank Details</h4>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Bank Name</label>
+                                <input type="text" id="user-bankname" placeholder="e.g. Commercial Bank" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Bank Branch</label>
+                                <input type="text" id="user-bankbranch" placeholder="e.g. Godakawela" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Bank Account Number</label>
+                                <input type="text" id="user-bankaccountnumber" placeholder="e.g. 10025489" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Bank Account Holder Name</label>
+                                <input type="text" id="user-bankaccountholder" placeholder="e.g. Kanishka Bandara" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2 pt-2 border-t border-slate-900">
+                            <button type="button" id="user-cancel-edit-btn" onclick="cancelUserEditing()" class="hidden flex-1 py-2 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-400 rounded transition font-sans font-bold text-center">Cancel</button>
+                            <button type="submit" id="user-submit-btn" class="flex-1 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded transition font-sans font-bold">Publish User</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
 
         <!-- Tab: Strategies -->
@@ -384,7 +545,12 @@ if (count($campaignPerformances) > 0) {
             <!-- Feedback Modal -->
             <div id="feedback-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
                 <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
-                    <h3 class="font-bold text-sm mb-2 text-white">Provide Task Review Feedback</h3>
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 shrink-0">
+                        <h3 class="font-bold text-sm text-white font-sans">Provide Task Review Feedback</h3>
+                        <button onclick="closeFeedbackModal()" type="button" class="text-slate-400 hover:text-white transition">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
                     <p class="text-slate-400 mb-4" id="feedback-task-title"></p>
                     
                     <form onsubmit="handleFeedbackSubmit(event)" class="space-y-4">
@@ -638,10 +804,18 @@ if (count($campaignPerformances) > 0) {
                     <div>
                         <label class="text-slate-400 block mb-1">Select Service</label>
                         <select id="mkt-reg-course" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
-                            <option value="">-- Choose Course --</option>
-                            <?php foreach ($courses as $c): ?>
-                                <option value="<?= htmlspecialchars($c['id']) ?>"><?= htmlspecialchars($c['title']) ?> (Rs. <?= number_format($c['price']) ?>)</option>
-                            <?php endforeach; ?>
+                            <option value="">-- Choose Course/Offering --</option>
+                            <optgroup label="Academy Courses" class="bg-slate-950 text-slate-330">
+                                <?php foreach ($courses as $c): ?>
+                                    <option value="<?= htmlspecialchars($c['id']) ?>"><?= htmlspecialchars($c['title']) ?> (Rs. <?= number_format($c['price']) ?>)</option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                            <optgroup label="Services & Telegram Groups" class="bg-slate-950 text-slate-330">
+                                <?php foreach ($services as $srv): ?>
+                                    <option value="<?= htmlspecialchars($srv['id']) ?>:One Month"><?= htmlspecialchars($srv['title']) ?> - One Month (Rs. <?= number_format($srv['price_one_month']) ?>)</option>
+                                    <option value="<?= htmlspecialchars($srv['id']) ?>:Lifetime"><?= htmlspecialchars($srv['title']) ?> - Lifetime (Rs. <?= number_format($srv['price_lifetime']) ?>)</option>
+                                <?php endforeach; ?>
+                            </optgroup>
                         </select>
                     </div>
                     <div>
@@ -684,25 +858,41 @@ if (count($campaignPerformances) > 0) {
                                 <th class="py-2.5">Student</th>
                                 <th class="py-2.5">Username</th>
                                 <th class="py-2.5">Mobile</th>
-                                <th class="py-2.5">Enrolled Course</th>
+                                <th class="py-2.5">Purchased Offerings</th>
                                 <th class="py-2.5">Payment Verification</th>
+                                <th class="py-2.5 text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-800">
                             <?php foreach ($myStudents as $s): 
-                                $studentCourse = 'No course selected';
-                                $paymentStatus = 'No payment logged';
+                                $enrolledItems = [];
                                 foreach ($enrollments as $e) {
                                     if ($e['studentId'] === $s['id']) {
                                         foreach ($courses as $c) {
                                             if ($c['id'] === $e['courseId']) {
-                                                $studentCourse = $c['title'];
+                                                $statusClass = $e['status'] === 'Active' ? 'text-emerald-450 font-semibold' : 'text-amber-500 font-semibold';
+                                                $enrolledItems[] = htmlspecialchars($c['title']) . ' (<span class="' . $statusClass . '">' . htmlspecialchars($e['status']) . '</span>)';
                                                 break;
                                             }
                                         }
-                                        break;
                                     }
                                 }
+                                if (isset($db['service_purchases'])) {
+                                    foreach ($db['service_purchases'] as $sp) {
+                                        if (isset($sp['buyerId']) && $sp['buyerId'] === $s['id']) {
+                                            foreach ($services as $srv) {
+                                                if ($srv['id'] === $sp['serviceId']) {
+                                                    $statusClass = $sp['status'] === 'Active' ? 'text-emerald-450 font-semibold' : 'text-amber-500 font-semibold';
+                                                    $enrolledItems[] = htmlspecialchars($srv['title']) . ' - ' . htmlspecialchars($sp['plan']) . ' (<span class="' . $statusClass . '">' . htmlspecialchars($sp['status']) . '</span>)';
+                                                    break;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                $studentOfferingsStr = empty($enrolledItems) ? 'No offering selected' : implode('<br/>', $enrolledItems);
+
+                                $paymentStatus = 'No payment logged';
                                 foreach ($payments as $pay) {
                                     if ($pay['studentId'] === $s['id']) {
                                         $paymentStatus = $pay['status'];
@@ -717,16 +907,21 @@ if (count($campaignPerformances) > 0) {
                                     </td>
                                     <td class="py-3 font-mono text-slate-400"><?= htmlspecialchars(isset($s['username']) ? $s['username'] : '-') ?></td>
                                     <td class="py-3 text-slate-400"><?= htmlspecialchars(isset($s['phone']) ? $s['phone'] : '-') ?></td>
-                                    <td class="py-3 text-slate-300"><?= htmlspecialchars($studentCourse) ?></td>
+                                    <td class="py-3 text-slate-355 leading-relaxed"><?= $studentOfferingsStr ?></td>
                                     <td class="py-3">
                                         <span class="px-2 py-0.5 rounded text-[10px] font-mono <?= $paymentStatus === 'Approved' ? 'bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/20' : ($paymentStatus === 'Pending' ? 'bg-amber-500/15 text-amber-400 border border-amber-500/20' : 'bg-rose-500/15 text-rose-400 border border-rose-500/20') ?>">
                                             <?= htmlspecialchars($paymentStatus) ?>
                                         </span>
                                     </td>
+                                    <td class="py-3 text-right">
+                                        <button onclick="openAddOfferingModal('<?= $s['id'] ?>', '<?= htmlspecialchars($s['fullName']) ?>', '<?= htmlspecialchars($s['username'] ?? '') ?>')" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded text-[10px] font-semibold tracking-wide inline-flex items-center gap-1 shadow-sm">
+                                            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Add Offering
+                                        </button>
+                                    </td>
                                 </tr>
                             <?php endforeach; ?>
                             <?php if (empty($myStudents)): ?>
-                                <tr><td colspan="5" class="py-4 text-center text-slate-500">You have not registered any student accounts yet.</td></tr>
+                                <tr><td colspan="6" class="py-4 text-center text-slate-500">You have not registered any student accounts yet.</td></tr>
                             <?php endif; ?>
                         </tbody>
                     </table>
@@ -803,7 +998,171 @@ if (count($campaignPerformances) > 0) {
     </div>
 </div>
 
+<!-- PURCHASE NEW OFFERING MODAL -->
+<div id="add-offering-modal" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 hidden">
+    <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-md glass-panel flex flex-col max-h-[90vh] text-slate-100 font-sans shadow-2xl relative">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 shrink-0">
+            <div class="flex items-center gap-2">
+                <i data-lucide="shopping-cart" class="w-5 h-5 text-blue-400"></i>
+                <h3 class="font-bold text-base text-white font-sans">Purchase New Offering</h3>
+            </div>
+            <button onclick="closeAddOfferingModal()" class="text-slate-400 hover:text-white transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form onsubmit="submitNewOfferingPurchase(event)" class="space-y-4 text-xs">
+            <input type="hidden" id="offering-student-id" />
+            <div>
+                <label class="text-slate-400 block mb-1">Student</label>
+                <input type="text" id="offering-student-name" class="w-full bg-slate-900/50 border border-slate-850 rounded px-2.5 py-2 text-slate-450 font-bold" readonly />
+            </div>
+
+            <div>
+                <label class="text-slate-400 block mb-1">Select Course or Service Offering</label>
+                <select id="offering-courseId" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
+                    <option value="">-- Choose Course/Offering --</option>
+                    <optgroup label="Academy Courses" class="bg-slate-950 text-slate-300">
+                        <?php foreach ($courses as $c): ?>
+                            <option value="<?= htmlspecialchars($c['id']) ?>"><?= htmlspecialchars($c['title']) ?> (Rs. <?= number_format($c['price']) ?>)</option>
+                        <?php endforeach; ?>
+                    </optgroup>
+                    <optgroup label="Services & Telegram Groups" class="bg-slate-950 text-slate-300">
+                        <?php foreach ($services as $srv): ?>
+                            <option value="<?= htmlspecialchars($srv['id']) ?>:One Month"><?= htmlspecialchars($srv['title']) ?> - One Month (Rs. <?= number_format($srv['price_one_month']) ?>)</option>
+                            <option value="<?= htmlspecialchars($srv['id']) ?>:Lifetime"><?= htmlspecialchars($srv['title']) ?> - Lifetime (Rs. <?= number_format($srv['price_lifetime']) ?>)</option>
+                        <?php endforeach; ?>
+                    </optgroup>
+                </select>
+            </div>
+
+            <div>
+                <label class="text-slate-400 block mb-1">Select Bank Account Paid To</label>
+                <select id="offering-bank" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
+                    <?php 
+                    $bankAccs = isset($settings['bankAccounts']) ? $settings['bankAccounts'] : [];
+                    if (empty($bankAccs)): ?>
+                        <option value="Commercial Bank">Commercial Bank</option>
+                    <?php else: 
+                        foreach ($bankAccs as $ba): ?>
+                            <option value="<?= htmlspecialchars($ba['bankName']) ?>"><?= htmlspecialchars($ba['bankName']) ?> - <?= htmlspecialchars($ba['accountNumber']) ?></option>
+                        <?php endforeach;
+                    endif; ?>
+                </select>
+            </div>
+
+            <div>
+                <label class="text-slate-400 block mb-1 font-mono">Upload Payment Slip</label>
+                <div class="flex items-center gap-2">
+                    <input type="file" id="offering-slip-file" accept="image/*,application/pdf" class="hidden" onchange="uploadOfferingSlip(this)" />
+                    <button type="button" onclick="document.getElementById('offering-slip-file').click()" class="px-4 py-2 bg-slate-800 border border-slate-700 text-white rounded text-xs font-semibold hover:bg-slate-750 transition flex items-center gap-2">
+                        <i data-lucide="upload" class="w-4.5 h-4.5"></i>
+                        <span>Select Slip File</span>
+                    </button>
+                    <span id="offering-slip-filename" class="text-slate-400 text-xs italic">No file selected</span>
+                    <input type="hidden" id="offering-slip-url" />
+                </div>
+            </div>
+
+            <div class="flex gap-2 justify-end pt-4 border-t border-slate-900">
+                <button type="button" onclick="closeAddOfferingModal()" class="px-4 py-2 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-400 rounded hover:text-white transition">Cancel</button>
+                <button type="submit" class="px-4 py-2 bg-blue-600 text-xs font-bold text-white rounded hover:opacity-90 transition font-sans font-bold">Submit Purchase</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
+    // Purchase New Offering modal routines
+    function openAddOfferingModal(studentId, fullName, username) {
+        document.getElementById('offering-student-id').value = studentId;
+        document.getElementById('offering-student-name').value = fullName + (username ? ' (' + username + ')' : '');
+        document.getElementById('offering-courseId').value = "";
+        document.getElementById('offering-slip-url').value = "";
+        document.getElementById('offering-slip-filename').innerText = "No file selected";
+        
+        document.getElementById('add-offering-modal').classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+    }
+
+    function closeAddOfferingModal() {
+        document.getElementById('add-offering-modal').classList.add('hidden');
+    }
+
+    function uploadOfferingSlip(input) {
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+        
+        const btn = input.nextElementSibling;
+        const label = document.getElementById('offering-slip-filename');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> <span>Uploading...</span>`;
+        if (window.lucide) lucide.createIcons();
+        btn.disabled = true;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const base64 = e.target.result;
+            fetch('api.php?action=upload', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: file.name, base64: base64 })
+            })
+            .then(res => res.json())
+            .then(data => {
+                btn.innerHTML = originalText;
+                if (window.lucide) lucide.createIcons();
+                btn.disabled = false;
+                
+                if (data.success) {
+                    document.getElementById('offering-slip-url').value = data.url;
+                    label.innerText = file.name;
+                    showStatusAlert('Payment slip uploaded successfully!', 'success');
+                } else {
+                    showStatusAlert('Upload failed: ' + (data.error || 'Unknown error'), 'error');
+                }
+            })
+            .catch(err => {
+                btn.innerHTML = originalText;
+                if (window.lucide) lucide.createIcons();
+                btn.disabled = false;
+                showStatusAlert('Connection error. Could not upload payment slip.', 'error');
+            });
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function submitNewOfferingPurchase(e) {
+        e.preventDefault();
+        const studentId = document.getElementById('offering-student-id').value;
+        const courseId = document.getElementById('offering-courseId').value;
+        const bankName = document.getElementById('offering-bank').value;
+        const slipUrl = document.getElementById('offering-slip-url').value;
+
+        if (!slipUrl) {
+            showStatusAlert('Please upload a payment slip to submit.', 'error');
+            return;
+        }
+
+        fetch('api.php?action=add-student-purchase', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ studentId, courseId, bankName, slipUrl })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showStatusAlert(data.error, 'error');
+            } else {
+                showStatusAlert('New offering purchase successfully logged and sent for audit!', 'success', () => {
+                    window.location.reload();
+                });
+            }
+        })
+        .catch(err => {
+            showStatusAlert('Failed to communicate with API server.', 'error');
+        });
+    }
     // Tab switcher
     const tabPanes = document.querySelectorAll('.tab-pane');
     const tabBtns = document.querySelectorAll('.tab-btn');
@@ -850,6 +1209,7 @@ if (count($campaignPerformances) > 0) {
     }
 
     function switchTab(tabId) {
+        sessionStorage.setItem('active_tab_<?= strtolower(str_replace(' ', '_', $activeRole)) ?>', tabId);
         tabPanes.forEach(p => p.classList.add('hidden'));
         tabBtns.forEach(b => {
             b.classList.remove('bg-blue-600', 'text-white');
@@ -874,7 +1234,8 @@ if (count($campaignPerformances) > 0) {
     }
 
     // Default tab
-    switchTab('strategies');
+    const defaultTab = sessionStorage.getItem('active_tab_<?= strtolower(str_replace(' ', '_', $activeRole)) ?>') || 'strategies';
+    switchTab(defaultTab);
 
     document.addEventListener('DOMContentLoaded', () => {
         generateStudentKey();
@@ -1249,5 +1610,205 @@ if (count($campaignPerformances) > 0) {
             .replace(/>/g, "&gt;")
             .replace(/"/g, "&quot;")
             .replace(/'/g, "&#039;");
+    }
+
+    // User Console handlers for Marketing Manager
+    function editUserAccount(u) {
+        document.getElementById('user-form-header').innerText = "Edit Marketer: " + u.fullName;
+        document.getElementById('user-edit-id').value = u.id;
+        document.getElementById('user-fullname').value = u.fullName;
+        document.getElementById('user-email').value = u.email;
+        document.getElementById('user-username').value = u.username || "";
+        document.getElementById('user-role').value = u.role;
+        document.getElementById('user-status').value = u.status;
+        document.getElementById('user-password').value = ""; // keep empty
+
+        const profileImageUrl = u.profileImage || "";
+        document.getElementById('user-profileimage-url').value = profileImageUrl;
+        const formImgEl = document.getElementById('user-form-profile-img');
+        const formPlaceholderEl = document.getElementById('user-form-profile-placeholder');
+        if (profileImageUrl) {
+            if (formImgEl) {
+                formImgEl.src = profileImageUrl;
+                formImgEl.classList.remove('hidden');
+            }
+            if (formPlaceholderEl) {
+                formPlaceholderEl.classList.add('hidden');
+            }
+        } else {
+            if (formImgEl) {
+                formImgEl.src = "";
+                formImgEl.classList.add('hidden');
+            }
+            if (formPlaceholderEl) {
+                formPlaceholderEl.classList.remove('hidden');
+                formPlaceholderEl.innerText = u.fullName ? u.fullName.charAt(0).toUpperCase() : "?";
+            }
+        }
+
+        const marketerBankSect = document.getElementById('mktmgr-marketer-bank-section');
+        if (marketerBankSect) marketerBankSect.classList.remove('hidden');
+        document.getElementById('user-bankname').value = u.bankName || "";
+        document.getElementById('user-bankbranch').value = u.bankBranch || "";
+        document.getElementById('user-bankaccountnumber').value = u.bankAccountNumber || "";
+        document.getElementById('user-bankaccountholder').value = u.bankAccountHolder || "";
+
+        document.getElementById('user-cancel-edit-btn').classList.remove('hidden');
+        document.getElementById('user-submit-btn').innerText = "Update User";
+    }
+
+    function cancelUserEditing() {
+        document.getElementById('user-form-header').innerText = "Register New Marketer";
+        document.getElementById('user-edit-id').value = "";
+        document.getElementById('user-fullname').value = "";
+        document.getElementById('user-email').value = "";
+        document.getElementById('user-username').value = "";
+        document.getElementById('user-password').value = "";
+
+        document.getElementById('user-profileimage-url').value = "";
+        const formImgEl = document.getElementById('user-form-profile-img');
+        const formPlaceholderEl = document.getElementById('user-form-profile-placeholder');
+        if (formImgEl) {
+            formImgEl.src = "";
+            formImgEl.classList.add('hidden');
+        }
+        if (formPlaceholderEl) {
+            formPlaceholderEl.classList.remove('hidden');
+            formPlaceholderEl.innerText = "?";
+        }
+
+        document.getElementById('user-bankname').value = "";
+        document.getElementById('user-bankbranch').value = "";
+        document.getElementById('user-bankaccountnumber').value = "";
+        document.getElementById('user-bankaccountholder').value = "";
+
+        document.getElementById('user-cancel-edit-btn').classList.add('hidden');
+        document.getElementById('user-submit-btn').innerText = "Publish User";
+    }
+
+    function uploadUserFormProfileImage(input) {
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+        
+        const btn = input.nextElementSibling;
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = `<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> <span>Uploading...</span>`;
+        if (window.lucide) lucide.createIcons();
+        btn.disabled = true;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const base64 = e.target.result;
+            fetch('api.php?action=upload', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: file.name, base64: base64 })
+            })
+            .then(res => res.json())
+            .then(data => {
+                btn.innerHTML = originalHtml;
+                if (window.lucide) lucide.createIcons();
+                btn.disabled = false;
+                
+                if (data.success) {
+                    document.getElementById('user-profileimage-url').value = data.url;
+                    
+                    const imgEl = document.getElementById('user-form-profile-img');
+                    const placeholderEl = document.getElementById('user-form-profile-placeholder');
+                    if (imgEl) {
+                        imgEl.src = data.url;
+                        imgEl.classList.remove('hidden');
+                    }
+                    if (placeholderEl) {
+                        placeholderEl.classList.add('hidden');
+                    }
+                } else {
+                    showStatusAlert('Upload failed: ' + (data.error || 'Unknown error'), 'error');
+                }
+            })
+            .catch(err => {
+                btn.innerHTML = originalHtml;
+                if (window.lucide) lucide.createIcons();
+                btn.disabled = false;
+                showStatusAlert('Connection error. Could not upload image.', 'error');
+            });
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function deleteUserAccount(id) {
+        if (!confirm("Are you sure you want to completely delete this user record?")) {
+            return;
+        }
+
+        fetch('api.php?action=users&id=' + id, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showStatusAlert(data.error, 'error');
+            } else {
+                showStatusAlert('User profile deleted.', 'success', () => { window.location.reload(); });
+            }
+        });
+    }
+
+    function handleUserSubmit(e) {
+        e.preventDefault();
+        const id = document.getElementById('user-edit-id').value;
+        const fullName = document.getElementById('user-fullname').value;
+        const email = document.getElementById('user-email').value;
+        const username = document.getElementById('user-username').value;
+        const password = document.getElementById('user-password').value;
+        const role = document.getElementById('user-role').value;
+        const status = document.getElementById('user-status').value;
+        const profileImage = document.getElementById('user-profileimage-url') ? document.getElementById('user-profileimage-url').value : '';
+        
+        const bankName = document.getElementById('user-bankname').value;
+        const bankBranch = document.getElementById('user-bankbranch').value;
+        const bankAccountNumber = document.getElementById('user-bankaccountnumber').value;
+        const bankAccountHolder = document.getElementById('user-bankaccountholder').value;
+
+        if (id && id !== '') {
+            // Edit PUT
+            const updatedFields = { fullName, email, username, role, status, bankName, bankBranch, bankAccountNumber, bankAccountHolder, profileImage };
+            if (password && password !== '') {
+                updatedFields.password = password;
+            }
+            fetch('api.php?action=users&id=' + id, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ updatedFields })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    showStatusAlert(data.error, 'error');
+                } else {
+                    showStatusAlert('User account updated successfully.', 'success', () => {
+                        window.location.reload();
+                    });
+                }
+            });
+        } else {
+            // Create POST
+            fetch('api.php?action=users', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fullName, email, username, password, role, status, bankName, bankBranch, bankAccountNumber, bankAccountHolder, profileImage })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    showStatusAlert(data.error, 'error');
+                } else {
+                    showStatusAlert('New user created successfully.', 'success', () => {
+                        window.location.reload();
+                    });
+                }
+            });
+        }
     }
 </script>

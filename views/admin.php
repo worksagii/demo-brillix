@@ -14,8 +14,8 @@ $expenses = isset($db['expenses']) ? $db['expenses'] : [];
 $transactions = isset($db['transactions']) ? $db['transactions'] : [];
 $isSuperAdmin = ($activeRole === 'Super Admin');
 $allowedFeatures = $isSuperAdmin 
-    ? ["users", "courses", "scheduler", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips"]
-    : (isset($settings['roleFeatures']['Owner']) ? $settings['roleFeatures']['Owner'] : ["users", "courses", "scheduler", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips"]);
+    ? ["users", "courses", "scheduler", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips", "services"]
+    : (isset($settings['roleFeatures']['Owner']) ? $settings['roleFeatures']['Owner'] : ["users", "courses", "scheduler", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips", "services"]);
 
 $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lecturer'; });
 
@@ -103,7 +103,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                     <option value="">&mdash; None (Admin Default) &mdash;</option>
                     <option value="Student" <?= $impersonatedRole === 'Student' ? 'selected' : '' ?>>View Student Dashboard</option>
                     <option value="Lecturer" <?= $impersonatedRole === 'Lecturer' ? 'selected' : '' ?>>View Lecturer Dashboard</option>
-                    <option value="Marketing Team" <?= $impersonatedRole === 'Marketing Team' ? 'selected' : '' ?>>View Marketer Dashboard</option>
+                    <option value="Marketers" <?= $impersonatedRole === 'Marketers' ? 'selected' : '' ?>>View Marketer Dashboard</option>
                     <option value="Marketing Manager" <?= $impersonatedRole === 'Marketing Manager' ? 'selected' : '' ?>>View Marketing Manager Dashboard</option>
                     <option value="Operations Manager" <?= $impersonatedRole === 'Operations Manager' ? 'selected' : '' ?>>View Operations Dashboard</option>
                     <option value="Accountant Manager" <?= $impersonatedRole === 'Accountant Manager' ? 'selected' : '' ?>>View Accountant/Finance Dashboard</option>
@@ -142,6 +142,17 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                 >
                     <i data-lucide="book-open" class="w-4.5 h-4.5"></i>
                     <span>Course Syllabus Hub</span>
+                </button>
+            <?php endif; ?>
+
+            <?php if (in_array("services", $allowedFeatures)): ?>
+                <button 
+                    onclick="switchTab('services')"
+                    id="tab-btn-services"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+                >
+                    <i data-lucide="grid" class="w-4.5 h-4.5"></i>
+                    <span>Services Hub</span>
                 </button>
             <?php endif; ?>
 
@@ -243,6 +254,11 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             <?php require_once __DIR__ . '/shared_directory.php'; ?>
         </div>
 
+        <!-- Tab: Services Hub -->
+        <div id="tab-content-services" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <?php require_once __DIR__ . '/services_hub.php'; ?>
+        </div>
+
         <!-- Tab: Users -->
         <div id="tab-content-users" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6 mb-6">
@@ -294,7 +310,9 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-800">
-                                <?php foreach ($users as $u): ?>
+                                <?php foreach ($users as $u): 
+                                    if ($u['role'] === 'Student') continue; // Do not show students in institutional accounts
+                                ?>
                                     <tr class="hover:bg-slate-900/50 transition">
                                         <td class="py-3 flex items-center gap-3">
                                             <?php if (!empty($u['profileImage']) && (strpos($u['profileImage'], 'http') === 0 || strpos($u['profileImage'], '/') === 0 || strpos($u['profileImage'], 'data:') === 0 || strpos($u['profileImage'], 'uploads/') === 0)): ?>
@@ -384,9 +402,17 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                                 <label class="text-slate-400 block mb-1">Select Service</label>
                                 <select id="user-course" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white">
                                     <option value="">-- Choose Course/Offering --</option>
-                                    <?php foreach ($courses as $c): ?>
-                                        <option value="<?= htmlspecialchars($c['id']) ?>"><?= htmlspecialchars($c['title']) ?> (Rs. <?= number_format($c['price']) ?>)</option>
-                                    <?php endforeach; ?>
+                                    <optgroup label="Academy Courses" class="bg-slate-950 text-slate-300">
+                                        <?php foreach ($courses as $c): ?>
+                                            <option value="<?= htmlspecialchars($c['id']) ?>"><?= htmlspecialchars($c['title']) ?> (Rs. <?= number_format($c['price']) ?>)</option>
+                                        <?php endforeach; ?>
+                                    </optgroup>
+                                    <optgroup label="Services & Telegram Groups" class="bg-slate-950 text-slate-300">
+                                        <?php foreach ($services as $srv): ?>
+                                            <option value="<?= htmlspecialchars($srv['id']) ?>:One Month"><?= htmlspecialchars($srv['title']) ?> - One Month (Rs. <?= number_format($srv['price_one_month']) ?>)</option>
+                                            <option value="<?= htmlspecialchars($srv['id']) ?>:Lifetime"><?= htmlspecialchars($srv['title']) ?> - Lifetime (Rs. <?= number_format($srv['price_lifetime']) ?>)</option>
+                                        <?php endforeach; ?>
+                                    </optgroup>
                                 </select>
                             </div>
                             <div>
@@ -420,11 +446,8 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                             <div>
                                 <label class="text-slate-400 block mb-1">Role Type</label>
                                 <select id="user-role" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white">
-                                    <?php if ($isSuperAdmin || $currentUser['role'] === 'Owner'): ?>
-                                        <option value="Student">Student</option>
-                                    <?php endif; ?>
                                     <option value="Lecturer">Lecturer</option>
-                                    <option value="Marketing Team">Marketing Team</option>
+                                    <option value="Marketers">Marketers</option>
                                     <option value="Marketing Manager">Marketing Manager</option>
                                     <option value="Operations Manager">Operations Manager</option>
                                     <option value="Accountant Manager">Accountant Manager</option>
@@ -1103,7 +1126,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             </div>
 
             <!-- Stats grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div class="grid grid-cols-1 sm:grid-cols-<?= in_array("slips", $allowedFeatures) ? '2' : '1' ?> gap-6">
                 <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex items-center justify-between glass-panel">
                     <div>
                         <span class="text-xs text-slate-400 block font-mono">TOTAL REVENUE (LKR)</span>
@@ -1111,6 +1134,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                     </div>
                     <i data-lucide="banknote" class="w-8 h-8 text-emerald-500"></i>
                 </div>
+                <?php if (in_array("slips", $allowedFeatures)): ?>
                 <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex items-center justify-between glass-panel">
                     <div>
                         <span class="text-xs text-slate-400 block font-mono">AWAITING VERIFY</span>
@@ -1118,6 +1142,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                     </div>
                     <i data-lucide="clock" class="w-8 h-8 text-amber-500"></i>
                 </div>
+                <?php endif; ?>
             </div>
 
             <!-- Revenue Chart -->
@@ -1167,7 +1192,12 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             <!-- Add Wallet Modal -->
             <div id="add-wallet-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
                 <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
-                    <h3 class="font-bold text-sm mb-4 text-white">Register Wallet/Bank Account</h3>
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 shrink-0">
+                        <h3 class="font-bold text-sm text-white">Register Wallet/Bank Account</h3>
+                        <button onclick="closeAddWalletModal()" type="button" class="text-slate-400 hover:text-white transition">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
                     
                     <form onsubmit="handleAddWallet(event)" class="space-y-4">
                         <div>
@@ -1188,6 +1218,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         </div>
 
         <!-- Tab: Slips Audit -->
+        <?php if (in_array("slips", $allowedFeatures)): ?>
         <div id="tab-content-slips" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Bank Slips Verification Desk</h1>
@@ -1359,6 +1390,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                 </div>
             </div>
         </div>
+        <?php endif; ?>
 
 
 
@@ -1443,6 +1475,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
     const tabBtns = document.querySelectorAll('.tab-btn');
 
     function switchTab(tabId) {
+        sessionStorage.setItem('active_tab_<?= strtolower(str_replace(' ', '_', $activeRole)) ?>', tabId);
         tabPanes.forEach(p => p.classList.add('hidden'));
         tabBtns.forEach(b => {
             b.classList.remove('bg-blue-600', 'text-white');
@@ -1602,7 +1635,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
     }
 
     // Default tab
-    const defaultTab = "<?= $allowedFeatures[0] ?>";
+    const defaultTab = sessionStorage.getItem('active_tab_<?= strtolower(str_replace(' ', '_', $activeRole)) ?>') || "<?= $allowedFeatures[0] ?>";
     switchTab(defaultTab);
 
     function updateUsernameLabelAndState() {
@@ -1648,7 +1681,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         }
 
         const marketerBankSect = document.getElementById('admin-marketer-bank-section');
-        if (roleVal === 'Marketing Team' || roleVal === 'Marketing Manager' || roleVal === 'Lecturer') {
+        if (roleVal === 'Marketers' || roleVal === 'Marketing Manager' || roleVal === 'Lecturer') {
             if (marketerBankSect) marketerBankSect.classList.remove('hidden');
         } else {
             if (marketerBankSect) marketerBankSect.classList.add('hidden');
@@ -1811,7 +1844,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         }
 
         const marketerBankSect = document.getElementById('admin-marketer-bank-section');
-        const isMarketer = (u.role === 'Marketing Team' || u.role === 'Marketing Manager' || u.role === 'Lecturer');
+        const isMarketer = (u.role === 'Marketers' || u.role === 'Marketing Manager' || u.role === 'Lecturer');
         if (isMarketer) {
             if (marketerBankSect) marketerBankSect.classList.remove('hidden');
             document.getElementById('user-bankname').value = u.bankName || "";
@@ -2455,7 +2488,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             if (data.error) {
                 showStatusAlert('Error: ' + data.error, 'error');
             } else {
-                showStatusAlert('Receipt slip rejected.', 'success', () => {
+                showStatusAlert('Receipt slip rejected.', 'reject', () => {
                     window.location.reload();
                 });
             }

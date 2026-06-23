@@ -27,6 +27,78 @@ if (!empty($rawBody)) {
 
 // Helpers
 function sendResponse($data, $statusCode = 200) {
+    $activeRole = getActiveRole();
+    if ($activeRole !== 'Super Admin') {
+        // Collect Super Admin user IDs from db
+        $superAdminIds = [];
+        $rawDb = readDB();
+        if (isset($rawDb['users'])) {
+            foreach ($rawDb['users'] as $u) {
+                if (isset($u['role']) && $u['role'] === 'Super Admin') {
+                    $superAdminIds[$u['id']] = true;
+                }
+            }
+        }
+        
+        // Define recursion helper
+        $filterSuperAdmin = function($val) use (&$filterSuperAdmin, $superAdminIds, $rawDb) {
+            if (!is_array($val)) {
+                return $val;
+            }
+            
+            // Check if this single item is Super Admin related
+            $isSuperAdminRecord = function($item) use ($superAdminIds) {
+                if (!is_array($item)) return false;
+                if (isset($item['role']) && $item['role'] === 'Super Admin') return true;
+                if (isset($item['id']) && isset($superAdminIds[$item['id']])) return true;
+                if (isset($item['userId']) && isset($superAdminIds[$item['userId']])) return true;
+                if (isset($item['lecturerId']) && isset($superAdminIds[$item['lecturerId']])) return true;
+                if (isset($item['studentId']) && isset($superAdminIds[$item['studentId']])) return true;
+                if (isset($item['marketerId']) && isset($superAdminIds[$item['marketerId']])) return true;
+                return false;
+            };
+
+            // Check if sequential list
+            $isList = false;
+            if (!empty($val)) {
+                $keys = array_keys($val);
+                $isList = ($keys === range(0, count($val) - 1));
+            }
+
+            if ($isList) {
+                $filteredList = [];
+                foreach ($val as $item) {
+                    if ($isSuperAdminRecord($item)) {
+                        continue;
+                    }
+                    $filteredList[] = $filterSuperAdmin($item);
+                }
+                return $filteredList;
+            } else {
+                if ($isSuperAdminRecord($val)) {
+                    return null;
+                }
+                // Mask names
+                $academyDisplayName = isset($rawDb['settings']['academyName']) ? $rawDb['settings']['academyName'] : "Brillix Academy";
+                if (isset($val['lecturerId']) && isset($superAdminIds[$val['lecturerId']])) {
+                    $val['lecturerName'] = $academyDisplayName;
+                }
+                if (isset($val['registeredById']) && isset($superAdminIds[$val['registeredById']])) {
+                    $val['registeredByName'] = $academyDisplayName;
+                }
+                // Recursively filter keys
+                foreach ($val as $key => $v) {
+                    if (is_array($v)) {
+                        $val[$key] = $filterSuperAdmin($v);
+                    }
+                }
+                return $val;
+            }
+        };
+
+        $data = $filterSuperAdmin($data);
+    }
+
     http_response_code($statusCode);
     echo json_encode($data);
     exit;
@@ -238,9 +310,17 @@ switch ($action) {
             $roleToCreate = isset($newUserFields['role']) ? $newUserFields['role'] : '';
 
             // Authorization:
-            if ($user['role'] === 'Marketing Team' || $user['role'] === 'Marketing Manager') {
+            if ($user['role'] === 'Marketers') {
                 if ($roleToCreate !== 'Student') {
                     sendError('Access denied: Marketers can only register Student accounts.', 403);
+                }
+            } else if ($user['role'] === 'Marketing Manager') {
+                if ($roleToCreate !== 'Student' && $roleToCreate !== 'Marketers') {
+                    sendError('Access denied: Marketing Managers can only register Student and Marketer (Marketers) accounts.', 403);
+                }
+            } else if ($user['role'] === 'Accountant Manager') {
+                if ($roleToCreate !== 'Lecturer' && $roleToCreate !== 'Marketers') {
+                    sendError('Access denied: Accountant Managers can only register Lecturer and Marketer (Marketers) accounts.', 403);
                 }
             } else if ($user['role'] === 'Super Admin' || $user['role'] === 'Owner') {
                 if ($roleToCreate === 'Super Admin' && $user['role'] !== 'Super Admin') {
@@ -251,7 +331,7 @@ switch ($action) {
                     sendError('Access denied: Student registration can only be done by Marketers and Super Admin.', 403);
                 }
             } else if ($user['role'] === 'Operations Manager') {
-                if (!in_array($roleToCreate, ['Marketing Manager', 'Marketing Team', 'Lecturer'])) {
+                if (!in_array($roleToCreate, ['Marketing Manager', 'Marketers', 'Lecturer'])) {
                     sendError('Access denied: Operations Manager can only register Lecturers, Marketers, and Marketing Managers.', 403);
                 }
             } else {
@@ -283,9 +363,9 @@ switch ($action) {
                 sendError('Username is required for all roles except Super Admin.');
             }
 
-            // Usernames for non-Student roles can only be created by Super Admin, Owner, and Operations Manager
+            // Usernames for non-Student roles can only be created by authorized staff
             if ($roleToCreate !== 'Student' && $roleToCreate !== 'Super Admin') {
-                if ($user['role'] !== 'Super Admin' && $user['role'] !== 'Owner' && $user['role'] !== 'Operations Manager') {
+                if ($user['role'] !== 'Super Admin' && $user['role'] !== 'Owner' && $user['role'] !== 'Operations Manager' && $user['role'] !== 'Marketing Manager' && $user['role'] !== 'Accountant Manager') {
                     sendError('Access denied: Usernames for other roles can only be created and managed by authorized staff.', 403);
                 }
             }
@@ -296,6 +376,17 @@ switch ($action) {
                 }
                 if (!empty($newUsername) && isset($u['username']) && strtolower($u['username']) === strtolower($newUsername)) {
                     sendError('Username is already taken by another account.');
+                }
+            }
+
+            if ($roleToCreate === 'Student') {
+                $courseId = isset($newUserFields['courseId']) ? trim($newUserFields['courseId']) : '';
+                $slipUrl = isset($newUserFields['slipUrl']) ? trim($newUserFields['slipUrl']) : '';
+                if (empty($courseId)) {
+                    sendError('A course or service selection is required to register a student.');
+                }
+                if (empty($slipUrl)) {
+                    sendError('A payment slip upload is required to register a student.');
                 }
             }
 
@@ -331,7 +422,7 @@ switch ($action) {
                 "password" => isset($newUserFields['password']) ? $newUserFields['password'] : 'pass123',
                 "fullName" => $newUserFields['fullName'],
                 "role" => $newUserFields['role'],
-                "status" => isset($newUserFields['status']) ? $newUserFields['status'] : 'Active',
+                "status" => ($newUserFields['role'] === 'Student') ? 'Pending Approval' : (isset($newUserFields['status']) ? $newUserFields['status'] : 'Active'),
                 "phone" => isset($newUserFields['phone']) ? $newUserFields['phone'] : '',
                 "nic" => isset($newUserFields['nic']) ? trim($newUserFields['nic']) : '',
                 "country" => isset($newUserFields['country']) ? $newUserFields['country'] : 'Sri Lanka',
@@ -350,48 +441,105 @@ switch ($action) {
             // If a course is selected and we are registering a Student
             if ($newUser['role'] === 'Student' && !empty($newUserFields['courseId'])) {
                 $courseId = $newUserFields['courseId'];
-                $courseTitle = '';
-                $coursePrice = 0;
-                foreach ($db['courses'] as $c) {
-                    if ($c['id'] === $courseId) {
-                        $courseTitle = $c['title'];
-                        $coursePrice = $c['price'];
-                        break;
+                if (strpos($courseId, ':') !== false) {
+                    list($serviceId, $plan) = explode(':', $courseId, 2);
+                    $serviceTitle = '';
+                    $servicePrice = 0.0;
+                    foreach ($db['services'] as $srv) {
+                        if ($srv['id'] === $serviceId) {
+                            $serviceTitle = $srv['title'];
+                            $servicePrice = ($plan === 'Lifetime') ? (float)$srv['price_lifetime'] : (float)$srv['price_one_month'];
+                            break;
+                        }
                     }
+                    
+                    $paymentDate = date('Y-m-d');
+                    $expireDate = ($plan === 'Lifetime') ? null : date('Y-m-d', strtotime('+1 month'));
+
+                    $slipUrl = isset($newUserFields['slipUrl']) ? $newUserFields['slipUrl'] : '';
+                    $selectedBankName = isset($newUserFields['bankName']) && !empty($newUserFields['bankName']) ? trim($newUserFields['bankName']) : 'Commercial Bank';
+
+                    $newPurchase = [
+                        "id" => "pur-" . round(microtime(true) * 1000),
+                        "serviceId" => $serviceId,
+                        "buyerId" => $newUser['id'],
+                        "buyerName" => $newUser['fullName'],
+                        "buyerEmail" => $newUser['email'],
+                        "buyerPhone" => $newUser['phone'] ?? '',
+                        "plan" => $plan,
+                        "paymentDate" => $paymentDate,
+                        "expireDate" => $expireDate,
+                        "amount" => $servicePrice,
+                        "status" => "Pending",
+                        "slipUrl" => $slipUrl,
+                        "bankName" => $selectedBankName
+                    ];
+                    
+                    if (!isset($db['service_purchases'])) {
+                        $db['service_purchases'] = [];
+                    }
+                    $db['service_purchases'][] = $newPurchase;
+
+                    // Add payment record for the service purchase so it goes to finance portal
+                    $db['payments'][] = [
+                        "id" => "pay-" . rand(10000, 99999),
+                        "studentId" => $newUser['id'],
+                        "studentName" => $newUser['fullName'],
+                        "studentEmail" => $newUser['email'],
+                        "courseId" => $courseId,
+                        "courseTitle" => $serviceTitle . " (" . $plan . ")",
+                        "amount" => $servicePrice,
+                        "paymentMethod" => "Slip Upload",
+                        "bankName" => $selectedBankName,
+                        "status" => "Pending",
+                        "createdAt" => date('c'),
+                        "paymentType" => "Service",
+                        "slipUrl" => $slipUrl
+                    ];
+                } else {
+                    $courseTitle = '';
+                    $coursePrice = 0;
+                    foreach ($db['courses'] as $c) {
+                        if ($c['id'] === $courseId) {
+                            $courseTitle = $c['title'];
+                            $coursePrice = $c['price'];
+                            break;
+                        }
+                    }
+
+                    // Add enrollment
+                    $db['enrollments'][] = [
+                        "id" => "enr-" . round(microtime(true) * 1000),
+                        "studentId" => $newUser['id'],
+                        "courseId" => $courseId,
+                        "progress" => 0,
+                        "joinedAt" => date('c'),
+                        "status" => "Pending"
+                    ];
+
+                    // Add payment record if slip is uploaded
+                    $slipUrl = isset($newUserFields['slipUrl']) ? $newUserFields['slipUrl'] : '';
+                    $selectedBankName = isset($newUserFields['bankName']) && !empty($newUserFields['bankName']) ? trim($newUserFields['bankName']) : 'Commercial Bank';
+                    $db['payments'][] = [
+                        "id" => "pay-" . rand(10000, 99999),
+                        "studentId" => $newUser['id'],
+                        "studentName" => $newUser['fullName'],
+                        "studentEmail" => $newUser['email'],
+                        "courseId" => $courseId,
+                        "courseTitle" => $courseTitle,
+                        "amount" => $coursePrice,
+                        "paymentMethod" => "Slip Upload",
+                        "bankName" => $selectedBankName,
+                        "status" => "Pending",
+                        "createdAt" => date('c'),
+                        "paymentType" => "Full",
+                        "slipUrl" => $slipUrl
+                    ];
                 }
-
-                // Add enrollment
-                $db['enrollments'][] = [
-                    "id" => "enr-" . round(microtime(true) * 1000),
-                    "studentId" => $newUser['id'],
-                    "courseId" => $courseId,
-                    "progress" => 0,
-                    "joinedAt" => date('c'),
-                    "status" => "Pending"
-                ];
-
-                // Add payment record if slip is uploaded
-                $slipUrl = isset($newUserFields['slipUrl']) ? $newUserFields['slipUrl'] : '';
-                $selectedBankName = isset($newUserFields['bankName']) && !empty($newUserFields['bankName']) ? trim($newUserFields['bankName']) : 'Commercial Bank';
-                $db['payments'][] = [
-                    "id" => "pay-" . rand(10000, 99999),
-                    "studentId" => $newUser['id'],
-                    "studentName" => $newUser['fullName'],
-                    "studentEmail" => $newUser['email'],
-                    "courseId" => $courseId,
-                    "courseTitle" => $courseTitle,
-                    "amount" => $coursePrice,
-                    "paymentMethod" => "Slip Upload",
-                    "bankName" => $selectedBankName,
-                    "status" => "Pending",
-                    "createdAt" => date('c'),
-                    "paymentType" => "Full",
-                    "slipUrl" => $slipUrl
-                ];
             }
 
             // Automated Credentials Email System
-            if ($newUser['role'] === 'Student' || $newUser['role'] === 'Marketing Team') {
+            if ($newUser['role'] === 'Student' || $newUser['role'] === 'Marketers') {
                 sendCredentialsEmail($newUser['email'], $newUser['fullName'], $newUser['role'], $newUser['username'], $newUser['password'], $db);
             }
 
@@ -403,7 +551,7 @@ switch ($action) {
             $targetId = isset($_GET['id']) ? $_GET['id'] : '';
             if (empty($targetId)) sendError('User target ID required.');
 
-            if ($user['role'] !== 'Super Admin' && $user['role'] !== 'Owner' && $user['role'] !== 'Operations Manager' && $user['id'] !== $targetId) {
+            if ($user['role'] !== 'Super Admin' && $user['role'] !== 'Owner' && $user['role'] !== 'Operations Manager' && $user['role'] !== 'Marketing Manager' && $user['role'] !== 'Accountant Manager' && $user['id'] !== $targetId) {
                 sendError('Access denied.', 403);
             }
 
@@ -423,11 +571,31 @@ switch ($action) {
 
             // Operations Manager can only edit students, lecturers, marketers, and marketing managers
             if ($user['role'] === 'Operations Manager' && $user['id'] !== $targetId) {
-                if (!in_array($targetUserRole, ['Marketing Manager', 'Marketing Team', 'Lecturer', 'Student'])) {
+                if (!in_array($targetUserRole, ['Marketing Manager', 'Marketers', 'Lecturer', 'Student'])) {
                     sendError('Access denied: Operations Manager cannot modify this user role.', 403);
                 }
-                if (!in_array($newRequestedRole, ['Marketing Manager', 'Marketing Team', 'Lecturer', 'Student'])) {
+                if (!in_array($newRequestedRole, ['Marketing Manager', 'Marketers', 'Lecturer', 'Student'])) {
                     sendError('Access denied: Operations Manager cannot assign this user role.', 403);
+                }
+            }
+
+            // Marketing Manager can only edit marketers (Marketers)
+            if ($user['role'] === 'Marketing Manager' && $user['id'] !== $targetId) {
+                if ($targetUserRole !== 'Marketers') {
+                    sendError('Access denied: Marketing Manager can only modify Marketer accounts.', 403);
+                }
+                if ($newRequestedRole !== 'Marketers') {
+                    sendError('Access denied: Marketing Manager can only assign Marketer role.', 403);
+                }
+            }
+
+            // Accountant Manager can only edit lecturers and marketers (Marketers)
+            if ($user['role'] === 'Accountant Manager' && $user['id'] !== $targetId) {
+                if (!in_array($targetUserRole, ['Lecturer', 'Marketers'])) {
+                    sendError('Access denied: Accountant Manager can only modify Lecturer and Marketer accounts.', 403);
+                }
+                if (!in_array($newRequestedRole, ['Lecturer', 'Marketers'])) {
+                    sendError('Access denied: Accountant Manager can only assign Lecturer and Marketer roles.', 403);
                 }
             }
 
@@ -438,12 +606,12 @@ switch ($action) {
                     if (isset($fields[$field]) && $fields[$field] !== $db['users'][$foundIndex][$field]) {
                         // Operations Manager specific rules
                         if ($user['role'] === 'Operations Manager') {
-                            // 1. Promotion of Student to Marketing Team
-                            if ($field === 'role' && $targetUserRole === 'Student' && $newRequestedRole === 'Marketing Team') {
+                            // 1. Promotion of Student to Marketers
+                            if ($field === 'role' && $targetUserRole === 'Student' && $newRequestedRole === 'Marketers') {
                                 continue; // Allowed
                             }
                             // 2. Full management of Lecturers, Marketers, and Marketing Managers
-                            if (in_array($targetUserRole, ['Marketing Manager', 'Marketing Team', 'Lecturer']) && in_array($newRequestedRole, ['Marketing Manager', 'Marketing Team', 'Lecturer'])) {
+                            if (in_array($targetUserRole, ['Marketing Manager', 'Marketers', 'Lecturer']) && in_array($newRequestedRole, ['Marketing Manager', 'Marketers', 'Lecturer'])) {
                                 if ($field === 'role' || $field === 'status') {
                                     continue; // Allowed to change role/status within these allowed roles
                                 }
@@ -474,9 +642,9 @@ switch ($action) {
                     sendError('Username is required for all roles except Super Admin.');
                 }
 
-                // Usernames for non-Student roles can only be edited/managed by Super Admin, Owner, or Operations Manager
+                // Usernames for non-Student roles can only be edited/managed by authorized staff
                 if ($newRequestedRole !== 'Student' && $newRequestedRole !== 'Super Admin') {
-                    if ($user['role'] !== 'Super Admin' && $user['role'] !== 'Owner' && $user['role'] !== 'Operations Manager') {
+                    if ($user['role'] !== 'Super Admin' && $user['role'] !== 'Owner' && $user['role'] !== 'Operations Manager' && $user['role'] !== 'Marketing Manager' && $user['role'] !== 'Accountant Manager') {
                         $oldUsername = isset($db['users'][$foundIndex]['username']) ? $db['users'][$foundIndex]['username'] : '';
                         if ($newUsername !== $oldUsername) {
                             sendError('Access denied: Usernames for other roles can only be managed and edited by authorized staff.', 403);
@@ -545,7 +713,7 @@ switch ($action) {
             appendAudit($user['id'], $user['fullName'], $user['role'], 'Account Modified', "Updated details for: {$db['users'][$foundIndex]['fullName']}");
             sendResponse(['success' => true, 'user' => $db['users'][$foundIndex]]);
         } elseif ($method === 'DELETE') {
-            requireRoles(['Super Admin', 'Owner', 'Operations Manager']);
+            requireRoles(['Super Admin', 'Owner', 'Operations Manager', 'Marketing Manager', 'Accountant Manager']);
             $targetId = isset($_GET['id']) ? $_GET['id'] : '';
             if (empty($targetId)) sendError('User target ID required.');
 
@@ -564,8 +732,22 @@ switch ($action) {
 
             // Restrict Operations Manager
             if ($user['role'] === 'Operations Manager') {
-                if (!in_array($targetUserRole, ['Marketing Manager', 'Marketing Team', 'Lecturer'])) {
+                if (!in_array($targetUserRole, ['Marketing Manager', 'Marketers', 'Lecturer'])) {
                     sendError('Access denied: Operations Manager can only delete Lecturers, Marketers, and Marketing Managers.', 403);
+                }
+            }
+
+            // Restrict Marketing Manager
+            if ($user['role'] === 'Marketing Manager') {
+                if ($targetUserRole !== 'Marketers') {
+                    sendError('Access denied: Marketing Manager can only delete Marketer accounts.', 403);
+                }
+            }
+
+            // Restrict Accountant Manager
+            if ($user['role'] === 'Accountant Manager') {
+                if (!in_array($targetUserRole, ['Lecturer', 'Marketers'])) {
+                    sendError('Access denied: Accountant Manager can only delete Lecturer and Marketer accounts.', 403);
                 }
             }
 
@@ -1027,7 +1209,7 @@ switch ($action) {
             sendResponse($record);
         } elseif ($method === 'PUT') {
             // Accountant Manager verifying bank slips
-            requireRoles(['Super Admin', 'Owner', 'Operations Manager', 'Accountant Manager']);
+            requireRoles(['Super Admin', 'Accountant Manager']);
             $payId = isset($_GET['id']) ? $_GET['id'] : '';
             if (empty($payId)) sendError('Payment ID required.');
 
@@ -1186,24 +1368,45 @@ switch ($action) {
                     }
                 }
 
-                $enrollFound = false;
-                foreach ($db['enrollments'] as $k => $e) {
-                    if ($e['studentId'] === $studentId && $e['courseId'] === $courseId) {
-                        $db['enrollments'][$k]['status'] = 'Active';
-                        $enrollFound = true;
+                // Activate Student User
+                foreach ($db['users'] as $k => $u) {
+                    if ($u['id'] === $studentId && $u['role'] === 'Student') {
+                        $db['users'][$k]['status'] = 'Active';
                         break;
                     }
                 }
 
-                if (!$enrollFound) {
-                    $db['enrollments'][] = [
-                        "id" => "enr-" . round(microtime(true) * 1000),
-                        "studentId" => $studentId,
-                        "courseId" => $courseId,
-                        "progress" => 0,
-                        "joinedAt" => date('c'),
-                        "status" => "Active"
-                    ];
+                if (strpos($courseId, ':') !== false) {
+                    // Activate service purchase
+                    if (isset($db['service_purchases'])) {
+                        foreach ($db['service_purchases'] as $spk => $sp) {
+                            if (isset($sp['buyerId']) && $sp['buyerId'] === $studentId && $sp['serviceId'] . ':' . $sp['plan'] === $courseId) {
+                                $db['service_purchases'][$spk]['status'] = 'Active';
+                                break;
+                            }
+                        }
+                    }
+                } else {
+                    // Activate course enrollment
+                    $enrollFound = false;
+                    foreach ($db['enrollments'] as $k => $e) {
+                        if ($e['studentId'] === $studentId && $e['courseId'] === $courseId) {
+                            $db['enrollments'][$k]['status'] = 'Active';
+                            $enrollFound = true;
+                            break;
+                        }
+                    }
+
+                    if (!$enrollFound) {
+                        $db['enrollments'][] = [
+                            "id" => "enr-" . round(microtime(true) * 1000),
+                            "studentId" => $studentId,
+                            "courseId" => $courseId,
+                            "progress" => 0,
+                            "joinedAt" => date('c'),
+                            "status" => "Active"
+                        ];
+                    }
                 }
 
 
@@ -1532,7 +1735,7 @@ switch ($action) {
                     $db['salaries'] = $newSalaries;
                 }
 
-                if ($requestItem['userRole'] === 'Marketing Team' || $requestItem['userRole'] === 'Marketing Manager') {
+                if ($requestItem['userRole'] === 'Marketers' || $requestItem['userRole'] === 'Marketing Manager') {
                     $userPayouts = [];
                     foreach ($db['marketer_payouts'] as $pidx => $pay) {
                         if ($pay['marketerId'] === $targetUserId && $pay['status'] === 'Pending') {
@@ -1741,11 +1944,11 @@ switch ($action) {
         break;
 
     case 'session-logs':
-        $user = requireRoles(['Super Admin', 'Owner', 'Lecturer']);
+        $user = requireRoles(['Super Admin', 'Owner', 'Lecturer', 'Operations Manager']);
         $db = readDB();
 
         if ($method === 'GET') {
-            if ($user['role'] === 'Super Admin' || $user['role'] === 'Owner') {
+            if ($user['role'] === 'Super Admin' || $user['role'] === 'Owner' || $user['role'] === 'Operations Manager') {
                 sendResponse($db['session_logs'] ?? []);
             } else {
                 $logs = array_filter($db['session_logs'] ?? [], function($l) use ($user) {
@@ -1763,6 +1966,8 @@ switch ($action) {
                 "lesson" => isset($input['lesson']) ? $input['lesson'] : '',
                 "workedHours" => isset($input['workedHours']) ? $input['workedHours'] : '',
                 "studentCount" => isset($input['studentCount']) ? (int)$input['studentCount'] : 0,
+                "status" => "Pending",
+                "approvedAmount" => null,
                 "createdAt" => date('c')
             ];
             
@@ -1774,6 +1979,85 @@ switch ($action) {
             
             appendAudit($user['id'], $user['fullName'], $user['role'], 'Lecturer Session Logged', "Logged lesson '{$newLog['lesson']}' under course ID {$newLog['courseId']} with {$newLog['studentCount']} students.");
             sendResponse(['success' => true, 'log' => $newLog]);
+        } elseif ($method === 'PUT') {
+            // Only Operations Manager / Admins can approve or reject
+            $user = requireRoles(['Super Admin', 'Owner', 'Operations Manager']);
+            $logId = isset($_GET['id']) ? $_GET['id'] : '';
+            $status = isset($input['status']) ? trim($input['status']) : ''; // Approved or Rejected
+            $approvedAmount = isset($input['approvedAmount']) ? (float)$input['approvedAmount'] : 0.00;
+
+            if (empty($logId) || !in_array($status, ['Approved', 'Rejected'])) {
+                sendError('Log ID and valid status (Approved or Rejected) are required.');
+            }
+
+            $foundIndex = -1;
+            if (isset($db['session_logs'])) {
+                foreach ($db['session_logs'] as $idx => $log) {
+                    if ($log['id'] === $logId) {
+                        $foundIndex = $idx;
+                        break;
+                    }
+                }
+            }
+
+            if ($foundIndex === -1) {
+                sendError('Session log record not found.', 404);
+            }
+
+            $log = $db['session_logs'][$foundIndex];
+            if (($log['status'] ?? 'Pending') !== 'Pending') {
+                sendError('Session log has already been audited.');
+            }
+
+            if ($status === 'Approved') {
+                if ($approvedAmount <= 0) {
+                    sendError('Approved payout amount must be greater than zero.');
+                }
+
+                // Update session log status
+                $db['session_logs'][$foundIndex]['status'] = 'Approved';
+                $db['session_logs'][$foundIndex]['approvedAmount'] = $approvedAmount;
+
+                // Find course title
+                $courseTitle = $log['courseId'];
+                if (isset($db['courses'])) {
+                    foreach ($db['courses'] as $c) {
+                        if ($c['id'] === $log['courseId']) {
+                            $courseTitle = $c['title'];
+                            break;
+                        }
+                    }
+                }
+
+                // Add pending salary for the accountant
+                if (!isset($db['salaries'])) {
+                    $db['salaries'] = [];
+                }
+                $db['salaries'][] = [
+                    "id" => "sal-se-log-" . $logId,
+                    "lecturerId" => $log['lecturerId'],
+                    "lecturerName" => $log['lecturerName'],
+                    "courseId" => $log['courseId'],
+                    "courseTitle" => $courseTitle,
+                    "studentId" => null,
+                    "studentName" => null,
+                    "amount" => $approvedAmount,
+                    "status" => "Pending",
+                    "createdAt" => date('c'),
+                    "paidAt" => null,
+                    "walletId" => null
+                ];
+
+                writeDB($db);
+                appendAudit($user['id'], $user['fullName'], $user['role'], 'Lecturer Session Approved', "Approved session '{$log['lesson']}' for {$log['lecturerName']} (Payout Rs. " . number_format($approvedAmount, 2) . ")");
+                sendResponse(['success' => true]);
+            } else {
+                // Reject
+                $db['session_logs'][$foundIndex]['status'] = 'Rejected';
+                writeDB($db);
+                appendAudit($user['id'], $user['fullName'], $user['role'], 'Lecturer Session Rejected', "Rejected session '{$log['lesson']}' for {$log['lecturerName']}");
+                sendResponse(['success' => true]);
+            }
         }
         break;
 
@@ -2121,7 +2405,7 @@ switch ($action) {
             appendAudit($user['id'], $user['fullName'], $user['role'], 'Marketing Task Assigned', "Assigned task '{$newTask['title']}' to {$newTask['marketerName']}");
             sendResponse(['success' => true, 'task' => $newTask]);
         } elseif ($method === 'PUT') {
-            requireRoles(['Super Admin', 'Marketing Manager', 'Marketing Team']);
+            requireRoles(['Super Admin', 'Marketing Manager', 'Marketers']);
             $id = isset($_GET['id']) ? $_GET['id'] : '';
             if (empty($id)) sendError('Task ID required.');
             
@@ -2136,7 +2420,7 @@ switch ($action) {
 
             $task = $db['marketingTasks'][$foundIndex];
             
-            if ($user['role'] === 'Marketing Team') {
+            if ($user['role'] === 'Marketers') {
                 if ($task['marketerId'] !== $user['id']) {
                     sendError('Access denied: You can only update your own assigned tasks.', 403);
                 }
@@ -2242,6 +2526,351 @@ switch ($action) {
         }
         break;
 
+    case 'services':
+        $user = requireAuth();
+        $db = readDB();
+        
+        if ($method === 'POST') {
+            requireRoles(['Super Admin', 'Owner', 'Operations Manager']);
+            $newService = [
+                "id" => "srv-" . round(microtime(true) * 1000),
+                "title" => isset($input['title']) ? trim($input['title']) : '',
+                "description" => isset($input['description']) ? trim($input['description']) : '',
+                "category" => isset($input['category']) ? trim($input['category']) : 'Telegram Groups',
+                "price_one_month" => isset($input['price_one_month']) ? (float)$input['price_one_month'] : 0.0,
+                "price_lifetime" => isset($input['price_lifetime']) ? (float)$input['price_lifetime'] : 0.0,
+                "createdAt" => date('c')
+            ];
+            
+            if (!isset($db['services'])) $db['services'] = [];
+            $db['services'][] = $newService;
+            writeDB($db);
+            
+            appendAudit($user['id'], $user['fullName'], $user['role'], 'Service Created', "Created service: {$newService['title']}");
+            sendResponse(['success' => true, 'service' => $newService]);
+        } elseif ($method === 'PUT') {
+            requireRoles(['Super Admin', 'Owner', 'Operations Manager']);
+            $id = isset($_GET['id']) ? $_GET['id'] : '';
+            if (empty($id)) sendError('Service ID required.');
+            
+            $foundIndex = -1;
+            foreach ($db['services'] as $idx => $s) {
+                if ($s['id'] === $id) {
+                    $foundIndex = $idx;
+                    break;
+                }
+            }
+            if ($foundIndex === -1) sendError('Service not found.', 404);
+            
+            if (isset($input['title'])) $db['services'][$foundIndex]['title'] = trim($input['title']);
+            if (isset($input['description'])) $db['services'][$foundIndex]['description'] = trim($input['description']);
+            if (isset($input['category'])) $db['services'][$foundIndex]['category'] = trim($input['category']);
+            if (isset($input['price_one_month'])) $db['services'][$foundIndex]['price_one_month'] = (float)$input['price_one_month'];
+            if (isset($input['price_lifetime'])) $db['services'][$foundIndex]['price_lifetime'] = (float)$input['price_lifetime'];
+            
+            writeDB($db);
+            sendResponse(['success' => true, 'service' => $db['services'][$foundIndex]]);
+        } elseif ($method === 'DELETE') {
+            requireRoles(['Super Admin', 'Owner', 'Operations Manager']);
+            $id = isset($_GET['id']) ? $_GET['id'] : '';
+            if (empty($id)) sendError('Service ID required.');
+            
+            $db['services'] = array_values(array_filter($db['services'], function($s) use ($id) { return $s['id'] !== $id; }));
+            writeDB($db);
+            sendResponse(['success' => true]);
+        } else {
+            sendResponse($db['services'] ?? []);
+        }
+        break;
+
+    case 'service-purchases':
+        $user = requireAuth();
+        $db = readDB();
+        
+        if ($method === 'POST') {
+            requireRoles(['Super Admin', 'Owner', 'Operations Manager']);
+            $plan = isset($input['plan']) ? trim($input['plan']) : 'One Month';
+            $paymentDate = isset($input['paymentDate']) ? trim($input['paymentDate']) : date('Y-m-d');
+            $expireDate = ($plan === 'Lifetime') ? null : (isset($input['expireDate']) ? trim($input['expireDate']) : date('Y-m-d', strtotime('+1 month')));
+            
+            // Prevent duplicate active registrations for same buyer (by email) + service
+            $buyerEmail = isset($input['buyerEmail']) ? strtolower(trim($input['buyerEmail'])) : '';
+            $serviceId  = isset($input['serviceId'])  ? trim($input['serviceId'])               : '';
+            if (!empty($buyerEmail) && !empty($serviceId)) {
+                foreach ($db['service_purchases'] ?? [] as $existingP) {
+                    if (
+                        $existingP['serviceId'] === $serviceId &&
+                        strtolower(trim($existingP['buyerEmail'])) === $buyerEmail
+                    ) {
+                        // 1. If buyer already has Lifetime plan, block all new registrations
+                        if ($existingP['plan'] === 'Lifetime') {
+                            sendError('This buyer already has an active Lifetime plan registered for this service.');
+                        }
+                        
+                        // 2. If buyer tries to register Lifetime plan, but has any active plan, block it.
+                        if ($plan === 'Lifetime') {
+                            $existingStatus = $existingP['status'] ?? 'Active';
+                            if ($existingP['plan'] === 'One Month' && !empty($existingP['expireDate'])) {
+                                if (strtotime($existingP['expireDate']) >= strtotime(date('Y-m-d'))) {
+                                    $existingStatus = 'Active';
+                                } else {
+                                    $existingStatus = 'Expired';
+                                }
+                            }
+                            if ($existingStatus === 'Active') {
+                                sendError('This buyer already has an active One Month plan registered for this service.');
+                            }
+                        }
+                        
+                        // 3. If buyer tries to register One Month plan, and already has an active One Month plan.
+                        if ($plan === 'One Month' && $existingP['plan'] === 'One Month') {
+                            $existingStatus = $existingP['status'] ?? 'Active';
+                            if (!empty($existingP['expireDate'])) {
+                                if (strtotime($existingP['expireDate']) >= strtotime(date('Y-m-d'))) {
+                                    $existingStatus = 'Active';
+                                } else {
+                                    $existingStatus = 'Expired';
+                                }
+                            }
+                            if ($existingStatus === 'Active') {
+                                sendError('This buyer already has an active One Month subscription for this service.');
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Check status based on dates
+            $status = 'Active';
+            if ($plan === 'One Month' && !empty($expireDate)) {
+                if (strtotime($expireDate) < strtotime(date('Y-m-d'))) {
+                    $status = 'Expired';
+                }
+            }
+
+            $newPurchase = [
+                "id" => "pur-" . round(microtime(true) * 1000),
+                "serviceId" => isset($input['serviceId']) ? trim($input['serviceId']) : '',
+                "buyerName" => isset($input['buyerName']) ? trim($input['buyerName']) : '',
+                "buyerEmail" => isset($input['buyerEmail']) ? trim($input['buyerEmail']) : '',
+                "buyerPhone" => isset($input['buyerPhone']) ? trim($input['buyerPhone']) : '',
+                "plan" => $plan,
+                "paymentDate" => $paymentDate,
+                "expireDate" => $expireDate,
+                "amount" => isset($input['amount']) ? (float)$input['amount'] : 0.0,
+                "status" => $status
+            ];
+            
+            if (!isset($db['service_purchases'])) $db['service_purchases'] = [];
+            $db['service_purchases'][] = $newPurchase;
+            writeDB($db);
+            
+            appendAudit($user['id'], $user['fullName'], $user['role'], 'Service Purchase Registered', "Registered buyer {$newPurchase['buyerName']} for service ID {$newPurchase['serviceId']}");
+            sendResponse(['success' => true, 'purchase' => $newPurchase]);
+        } elseif ($method === 'PUT') {
+            requireRoles(['Super Admin', 'Owner', 'Operations Manager']);
+            $id = isset($_GET['id']) ? $_GET['id'] : '';
+            if (empty($id)) sendError('Purchase ID required.');
+            
+            $foundIndex = -1;
+            foreach ($db['service_purchases'] as $idx => $p) {
+                if ($p['id'] === $id) {
+                    $foundIndex = $idx;
+                    break;
+                }
+            }
+            if ($foundIndex === -1) sendError('Purchase record not found.', 404);
+            
+            if (isset($input['buyerName'])) $db['service_purchases'][$foundIndex]['buyerName'] = trim($input['buyerName']);
+            if (isset($input['buyerEmail'])) $db['service_purchases'][$foundIndex]['buyerEmail'] = trim($input['buyerEmail']);
+            if (isset($input['buyerPhone'])) $db['service_purchases'][$foundIndex]['buyerPhone'] = trim($input['buyerPhone']);
+            if (isset($input['plan'])) $db['service_purchases'][$foundIndex]['plan'] = trim($input['plan']);
+            if (isset($input['paymentDate'])) $db['service_purchases'][$foundIndex]['paymentDate'] = trim($input['paymentDate']);
+            if (isset($input['amount'])) $db['service_purchases'][$foundIndex]['amount'] = (float)$input['amount'];
+            
+            // expire date handling
+            if (isset($input['expireDate'])) {
+                $db['service_purchases'][$foundIndex]['expireDate'] = $input['expireDate'] ? trim($input['expireDate']) : null;
+            }
+            
+            // Recalculate status based on expireDate
+            $plan = $db['service_purchases'][$foundIndex]['plan'];
+            $expDate = $db['service_purchases'][$foundIndex]['expireDate'];
+            $status = 'Active';
+            if ($plan === 'One Month' && !empty($expDate)) {
+                if (strtotime($expDate) < strtotime(date('Y-m-d'))) {
+                    $status = 'Expired';
+                }
+            }
+            $db['service_purchases'][$foundIndex]['status'] = $status;
+            
+            writeDB($db);
+            sendResponse(['success' => true, 'purchase' => $db['service_purchases'][$foundIndex]]);
+        } elseif ($method === 'DELETE') {
+            requireRoles(['Super Admin', 'Owner', 'Operations Manager']);
+            $id = isset($_GET['id']) ? $_GET['id'] : '';
+            if (empty($id)) sendError('Purchase ID required.');
+            
+            $db['service_purchases'] = array_values(array_filter($db['service_purchases'], function($p) use ($id) { return $p['id'] !== $id; }));
+            writeDB($db);
+            sendResponse(['success' => true]);
+        } else {
+            sendResponse($db['service_purchases'] ?? []);
+        }
+        break;
+
+    case 'add-student-purchase':
+        $user = requireAuth();
+        $db = readDB();
+
+        if ($method !== 'POST') {
+            sendError('Invalid request method.');
+        }
+
+        $studentId = isset($input['studentId']) ? trim($input['studentId']) : '';
+        $courseId = isset($input['courseId']) ? trim($input['courseId']) : '';
+        $slipUrl = isset($input['slipUrl']) ? trim($input['slipUrl']) : '';
+        $selectedBankName = isset($input['bankName']) && !empty($input['bankName']) ? trim($input['bankName']) : 'Commercial Bank';
+
+        if (empty($studentId) || empty($courseId) || empty($slipUrl)) {
+            sendError('Required fields: studentId, courseId, slipUrl.');
+        }
+
+        // Find student user
+        $studentUser = null;
+        foreach ($db['users'] as $u) {
+            if ($u['id'] === $studentId && $u['role'] === 'Student') {
+                $studentUser = $u;
+                break;
+            }
+        }
+        if (!$studentUser) {
+            sendError('Student account not found.', 404);
+        }
+
+        // Check permission
+        if ($user['role'] !== 'Super Admin' && $user['role'] !== 'Marketing Manager' && (!isset($studentUser['registeredById']) || $studentUser['registeredById'] !== $user['id'])) {
+            sendError('Access denied: You can only purchase offerings for students registered by you.', 403);
+        }
+
+        // Check for duplicate offerings
+        if (strpos($courseId, ':') !== false) {
+            list($serviceId, $plan) = explode(':', $courseId, 2);
+            if (isset($db['service_purchases'])) {
+                foreach ($db['service_purchases'] as $sp) {
+                    if (isset($sp['buyerId']) && $sp['buyerId'] === $studentId && $sp['serviceId'] === $serviceId) {
+                        if ($sp['status'] === 'Active' || $sp['status'] === 'Pending') {
+                            sendError('This student already has an active or pending subscription for this service.');
+                        }
+                    }
+                }
+            }
+        } else {
+            if (isset($db['enrollments'])) {
+                foreach ($db['enrollments'] as $e) {
+                    if ($e['studentId'] === $studentId && $e['courseId'] === $courseId) {
+                        if ($e['status'] === 'Active' || $e['status'] === 'Pending') {
+                            sendError('This student is already enrolled in this course (Active or Pending).');
+                        }
+                    }
+                }
+            }
+        }
+
+        // Create offering and pending payment
+        if (strpos($courseId, ':') !== false) {
+            list($serviceId, $plan) = explode(':', $courseId, 2);
+            $serviceTitle = '';
+            $servicePrice = 0.0;
+            foreach ($db['services'] as $srv) {
+                if ($srv['id'] === $serviceId) {
+                    $serviceTitle = $srv['title'];
+                    $servicePrice = ($plan === 'Lifetime') ? (float)$srv['price_lifetime'] : (float)$srv['price_one_month'];
+                    break;
+                }
+            }
+            
+            $paymentDate = date('Y-m-d');
+            $expireDate = ($plan === 'Lifetime') ? null : date('Y-m-d', strtotime('+1 month'));
+
+            $newPurchase = [
+                "id" => "pur-" . round(microtime(true) * 1000),
+                "serviceId" => $serviceId,
+                "buyerId" => $studentId,
+                "buyerName" => $studentUser['fullName'],
+                "buyerEmail" => $studentUser['email'],
+                "buyerPhone" => $studentUser['phone'] ?? '',
+                "plan" => $plan,
+                "paymentDate" => $paymentDate,
+                "expireDate" => $expireDate,
+                "amount" => $servicePrice,
+                "status" => "Pending",
+                "slipUrl" => $slipUrl,
+                "bankName" => $selectedBankName
+            ];
+            if (!isset($db['service_purchases'])) {
+                $db['service_purchases'] = [];
+            }
+            $db['service_purchases'][] = $newPurchase;
+
+            // Add payment record for finance portal approval
+            $db['payments'][] = [
+                "id" => "pay-" . rand(10000, 99999),
+                "studentId" => $studentId,
+                "studentName" => $studentUser['fullName'],
+                "studentEmail" => $studentUser['email'],
+                "courseId" => $courseId,
+                "courseTitle" => $serviceTitle . " (" . $plan . ")",
+                "amount" => $servicePrice,
+                "paymentMethod" => "Slip Upload",
+                "bankName" => $selectedBankName,
+                "status" => "Pending",
+                "createdAt" => date('c'),
+                "paymentType" => "Service",
+                "slipUrl" => $slipUrl
+            ];
+        } else {
+            $courseTitle = '';
+            $coursePrice = 0;
+            foreach ($db['courses'] as $c) {
+                if ($c['id'] === $courseId) {
+                    $courseTitle = $c['title'];
+                    $coursePrice = $c['price'];
+                    break;
+                }
+            }
+
+            $db['enrollments'][] = [
+                "id" => "enr-" . round(microtime(true) * 1000),
+                "studentId" => $studentId,
+                "courseId" => $courseId,
+                "progress" => 0,
+                "joinedAt" => date('c'),
+                "status" => "Pending"
+            ];
+
+            $db['payments'][] = [
+                "id" => "pay-" . rand(10000, 99999),
+                "studentId" => $studentId,
+                "studentName" => $studentUser['fullName'],
+                "studentEmail" => $studentUser['email'],
+                "courseId" => $courseId,
+                "courseTitle" => $courseTitle,
+                "amount" => $coursePrice,
+                "paymentMethod" => "Slip Upload",
+                "bankName" => $selectedBankName,
+                "status" => "Pending",
+                "createdAt" => date('c'),
+                "paymentType" => "Full",
+                "slipUrl" => $slipUrl
+            ];
+        }
+
+        writeDB($db);
+        appendAudit($user['id'], $user['fullName'], $user['role'], 'Student Purchase Added', "Marketer {$user['fullName']} added offering {$courseId} for student {$studentUser['fullName']}");
+        sendResponse(['success' => true]);
+        break;
+
     case 'logs-clear':
         $user = requireRoles(['Super Admin']);
         $db = readDB();
@@ -2265,7 +2894,7 @@ switch ($action) {
             'certificates', 'assignments', 'submissions', 'tickets', 'announcements', 
             'crmLeads', 'quizzes', 'logs', 'marketingStrategies', 'marketingTasks', 
             'brandGuidelines', 'campaignPerformances', 'marketer_payouts', 
-            'session_logs', 'emails'
+            'session_logs', 'emails', 'services', 'service_purchases'
         ];
         
         foreach ($tablesToClear as $table) {

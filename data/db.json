@@ -78,7 +78,7 @@
             "email": "marketer@brillix.com",
             "password": "marketer123",
             "fullName": "Kanishka Bandara",
-            "role": "Marketing Team",
+            "role": "Marketers",
             "status": "Active",
             "phone": "+94 70 777 8899",
             "country": "Sri Lanka",
@@ -100,7 +100,7 @@
             "email": "student@brillix.com",
             "password": "student123",
             "fullName": "Sahan Gunathilake",
-            "role": "Marketing Team",
+            "role": "Marketers",
             "status": "Active",
             "phone": "+94 75 222 3344",
             "country": "Sri Lanka",
@@ -243,7 +243,7 @@
             "username": "subagentmkt",
             "password": "pass123",
             "fullName": "Browser Subagent Marketer (Edited)",
-            "role": "Marketing Team",
+            "role": "Marketers",
             "status": "Active",
             "phone": "",
             "country": "Sri Lanka",
@@ -302,7 +302,7 @@
             "username": "MRN 112",
             "password": "CHATHURA123",
             "fullName": "Chathura Priyadharshana",
-            "role": "Marketing Team",
+            "role": "Marketers",
             "status": "Active",
             "phone": "0781259327",
             "nic": "200233710725",
@@ -342,7 +342,7 @@
             "username": "MRN 113",
             "password": "123",
             "fullName": "ELGJR",
-            "role": "Marketing Team",
+            "role": "Marketers",
             "status": "Active",
             "phone": "015485795",
             "nic": "FEW",
@@ -1225,12 +1225,6 @@
                 "grading",
                 "attendance"
             ],
-            "Marketing Team": [
-                "referrals",
-                "payouts",
-                "tasks",
-                "guidelines"
-            ],
             "Operations Manager": [
                 "enroll",
                 "tickets",
@@ -1243,7 +1237,8 @@
                 "users",
                 "whitelabel",
                 "theme-engine",
-                "scheduler"
+                "scheduler",
+                "services"
             ],
             "Owner": [
                 "users",
@@ -1255,7 +1250,8 @@
                 "revenues",
                 "slips",
                 "commissions",
-                "scheduler"
+                "scheduler",
+                "services"
             ],
             "Accountant Manager": [
                 "dashboard",
@@ -1263,6 +1259,12 @@
                 "salaries",
                 "wallets",
                 "reports"
+            ],
+            "Marketers": [
+                "referrals",
+                "payouts",
+                "tasks",
+                "guidelines"
             ]
         },
         "systemFont": "Inter"
@@ -4796,6 +4798,64 @@
             "processedAt": "2026-06-18T14:17:45+00:00",
             "processedBy": "usr-finance",
             "walletId": "wlt-3"
+        }
+    ],
+    "services": [
+        {
+            "id": "srv-tg-vip",
+            "title": "VIP Trading Signals & Market Operations",
+            "description": "Access high-frequency scalping opportunities, daily chart markups, and live market updates on Telegram.",
+            "category": "Telegram Groups",
+            "price_one_month": 6500,
+            "price_lifetime": 35000,
+            "createdAt": "2026-06-01T10:00:00Z"
+        },
+        {
+            "id": "srv-tg-mkt",
+            "title": "Growth Hackers Inner Circle",
+            "description": "Private networking and marketing automation strategies. Learn funnel hacking, scraping loops, and lead routing.",
+            "category": "Telegram Groups",
+            "price_one_month": 4500,
+            "price_lifetime": 20000,
+            "createdAt": "2026-06-02T11:00:00Z"
+        }
+    ],
+    "service_purchases": [
+        {
+            "id": "pur-1",
+            "serviceId": "srv-tg-vip",
+            "buyerName": "Sahan Gunathilake",
+            "buyerEmail": "student@brillix.com",
+            "buyerPhone": "+94 75 222 3344",
+            "plan": "One Month",
+            "paymentDate": "2026-06-17",
+            "expireDate": "2026-07-17",
+            "amount": 6500,
+            "status": "Active"
+        },
+        {
+            "id": "pur-2",
+            "serviceId": "srv-tg-vip",
+            "buyerName": "Duminda Rajapakse",
+            "buyerEmail": "duminda@gmail.com",
+            "buyerPhone": "+94 77 999 1122",
+            "plan": "One Month",
+            "paymentDate": "2026-05-13",
+            "expireDate": "2026-06-12",
+            "amount": 6500,
+            "status": "Expired"
+        },
+        {
+            "id": "pur-3",
+            "serviceId": "srv-tg-mkt",
+            "buyerName": "Kanishka Bandara",
+            "buyerEmail": "marketer@brillix.com",
+            "buyerPhone": "+94 70 777 8899",
+            "plan": "Lifetime",
+            "paymentDate": "2026-06-07",
+            "expireDate": null,
+            "amount": 20000,
+            "status": "Active"
         }
     ]
 }

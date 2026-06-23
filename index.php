@@ -32,6 +32,108 @@ if (!$currentUser) {
 $activeRole = getActiveRole();
 $impersonatedRole = getImpersonatedRole();
 
+// Determine if the current active session is Super Admin
+$isSuperAdmin = ($activeRole === 'Super Admin');
+
+if (!$isSuperAdmin) {
+    // Collect all Super Admin user IDs from the raw user list
+    $superAdminIds = [];
+    $rawUsersListForFilter = isset($db['users']) ? $db['users'] : [];
+    foreach ($rawUsersListForFilter as $u) {
+        if (isset($u['role']) && $u['role'] === 'Super Admin') {
+            $superAdminIds[$u['id']] = true;
+        }
+    }
+
+    // Filter all collections in $db itself
+    if (isset($db['users'])) {
+        $db['users'] = array_values(array_filter($db['users'], function($u) {
+            return isset($u['role']) && $u['role'] !== 'Super Admin';
+        }));
+    }
+
+    if (isset($db['logs'])) {
+        $db['logs'] = array_values(array_filter($db['logs'], function($log) {
+            return isset($log['role']) && $log['role'] !== 'Super Admin';
+        }));
+    }
+
+    if (isset($db['enrollments'])) {
+        $db['enrollments'] = array_values(array_filter($db['enrollments'], function($e) use ($superAdminIds) {
+            return !isset($superAdminIds[$e['studentId']]);
+        }));
+    }
+
+    if (isset($db['payments'])) {
+        $db['payments'] = array_values(array_filter($db['payments'], function($p) use ($superAdminIds) {
+            return !isset($superAdminIds[$p['studentId']]);
+        }));
+    }
+
+    if (isset($db['submissions'])) {
+        $db['submissions'] = array_values(array_filter($db['submissions'], function($s) use ($superAdminIds) {
+            return !isset($superAdminIds[$s['studentId']]);
+        }));
+    }
+
+    if (isset($db['attendance'])) {
+        $db['attendance'] = array_values(array_filter($db['attendance'], function($a) use ($superAdminIds) {
+            return !isset($superAdminIds[$a['studentId']]);
+        }));
+    }
+
+    if (isset($db['certificates'])) {
+        $db['certificates'] = array_values(array_filter($db['certificates'], function($c) use ($superAdminIds) {
+            return !isset($superAdminIds[$c['studentId']]);
+        }));
+    }
+
+    if (isset($db['salaries'])) {
+        $db['salaries'] = array_values(array_filter($db['salaries'], function($s) use ($superAdminIds) {
+            return !isset($superAdminIds[$s['lecturerId']]);
+        }));
+    }
+
+    if (isset($db['marketer_payouts'])) {
+        $db['marketer_payouts'] = array_values(array_filter($db['marketer_payouts'], function($p) use ($superAdminIds) {
+            return !isset($superAdminIds[$p['marketerId']]);
+        }));
+    }
+
+    if (isset($db['withdrawal_requests'])) {
+        $db['withdrawal_requests'] = array_values(array_filter($db['withdrawal_requests'], function($w) use ($superAdminIds) {
+            return !isset($superAdminIds[$w['userId']]);
+        }));
+    }
+
+    if (isset($db['service_purchases'])) {
+        $db['service_purchases'] = array_values(array_filter($db['service_purchases'], function($p) use ($superAdminIds) {
+            return !($p['buyerName'] === 'Super Admin Brillix' || (isset($p['buyerId']) && isset($superAdminIds[$p['buyerId']])));
+        }));
+    }
+
+    // Mask lecturer/registeredByName with Academy Name
+    $academyDisplayName = isset($settings['academyName']) ? $settings['academyName'] : "Brillix Academy";
+    
+    if (isset($db['courses'])) {
+        foreach ($db['courses'] as &$c) {
+            if (isset($c['lecturerId']) && isset($superAdminIds[$c['lecturerId']])) {
+                $c['lecturerName'] = $academyDisplayName;
+            }
+        }
+        unset($c);
+    }
+
+    if (isset($db['users'])) {
+        foreach ($db['users'] as &$u) {
+            if (isset($u['registeredById']) && isset($superAdminIds[$u['registeredById']])) {
+                $u['registeredByName'] = $academyDisplayName;
+            }
+        }
+        unset($u);
+    }
+}
+
 // Personal financial summary calculations for the logged-in user
 $userTotalIncome = 0.00;
 $userTotalWithdrawal = 0.00;
@@ -102,70 +204,8 @@ $marketingStrategies = isset($db['marketingStrategies']) ? $db['marketingStrateg
 $marketingTasks = isset($db['marketingTasks']) ? $db['marketingTasks'] : [];
 $brandGuidelines = isset($db['brandGuidelines']) ? $db['brandGuidelines'] : [];
 $campaignPerformances = isset($db['campaignPerformances']) ? $db['campaignPerformances'] : [];
-
-// Determine if the current active session is Super Admin
-$isSuperAdmin = ($activeRole === 'Super Admin');
-
-if (!$isSuperAdmin) {
-    // Collect all Super Admin user IDs from the raw user list
-    $superAdminIds = [];
-    foreach ($users as $u) {
-        if (isset($u['role']) && $u['role'] === 'Super Admin') {
-            $superAdminIds[$u['id']] = true;
-        }
-    }
-
-    // 1. Completely hide Super Admin profiles from other users
-    $users = array_filter($users, function($u) {
-        return isset($u['role']) && $u['role'] !== 'Super Admin';
-    });
-    $users = array_values($users);
-
-    // 2. Completely hide Super Admin audit logs from other users
-    $auditLogs = array_filter($auditLogs, function($log) {
-        return isset($log['role']) && $log['role'] !== 'Super Admin';
-    });
-    $auditLogs = array_values($auditLogs);
-
-    // 3. Completely hide Super Admin enrollments
-    $enrollments = array_filter($enrollments, function($e) use ($superAdminIds) {
-        return !isset($superAdminIds[$e['studentId']]);
-    });
-    $enrollments = array_values($enrollments);
-
-    // 4. Completely hide Super Admin payments
-    $payments = array_filter($payments, function($p) use ($superAdminIds) {
-        return !isset($superAdminIds[$p['studentId']]);
-    });
-    $payments = array_values($payments);
-
-    // 5. Completely hide Super Admin submissions
-    $submissions = array_filter($submissions, function($s) use ($superAdminIds) {
-        return !isset($superAdminIds[$s['studentId']]);
-    });
-    $submissions = array_values($submissions);
-
-    // 9. Completely hide Super Admin attendance records
-    $attendance = array_filter($attendance, function($a) use ($superAdminIds) {
-        return !isset($superAdminIds[$a['studentId']]);
-    });
-    $attendance = array_values($attendance);
-
-    // 10. Completely hide Super Admin certificates
-    $certificates = array_filter($certificates, function($c) use ($superAdminIds) {
-        return !isset($superAdminIds[$c['studentId']]);
-    });
-    $certificates = array_values($certificates);
-
-    // 11. Make Super Admin courses display the Academy's Name as lecturer to other roles
-    $academyDisplayName = isset($settings['academyName']) ? $settings['academyName'] : "Brillix Academy";
-    foreach ($courses as &$c) {
-        if (isset($c['lecturerId']) && isset($superAdminIds[$c['lecturerId']])) {
-            $c['lecturerName'] = $academyDisplayName;
-        }
-    }
-    unset($c);
-}
+$services = isset($db['services']) ? $db['services'] : [];
+$servicePurchases = isset($db['service_purchases']) ? $db['service_purchases'] : [];
 ?>
 <!doctype html>
 <html lang="en" class="max-w-full overflow-x-hidden">
@@ -327,7 +367,7 @@ if (!$isSuperAdmin) {
             case 'Lecturer':
                 require_once __DIR__ . '/views/lecturer.php';
                 break;
-            case 'Marketing Team':
+            case 'Marketers':
                 require_once __DIR__ . '/views/marketing.php';
                 break;
             case 'Marketing Manager':
@@ -401,6 +441,16 @@ if (!$isSuperAdmin) {
                 iconContainer.innerHTML = `
                     <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
                         <path class="animate-draw-path" stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                `;
+                btn.innerText = 'OK';
+                btn.className = 'px-12 py-2.5 bg-cyan-700/25 hover:bg-cyan-700/40 text-cyan-200 border border-cyan-500/20 font-bold rounded-full uppercase tracking-wider text-[11px] transition-all duration-300 shadow-md backdrop-blur-md cursor-pointer';
+            } else if (type === 'reject') {
+                titleEl.innerText = 'Rejected';
+                iconContainer.className = 'w-16 h-16 rounded-full bg-red-650 flex items-center justify-center mb-4 shadow-lg shadow-red-600/20 animate-pop-in';
+                iconContainer.innerHTML = `
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+                        <path class="animate-draw-path" stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 `;
                 btn.innerText = 'OK';
@@ -829,6 +879,9 @@ if (!$isSuperAdmin) {
         // Withdrawal requests JavaScript handlers
         function openWithdrawalRequestModal() {
             document.getElementById('withdrawal-request-modal').classList.remove('hidden');
+            if (window.lucide) {
+                lucide.createIcons();
+            }
         }
 
         function closeWithdrawalRequestModal() {
@@ -1062,5 +1115,12 @@ if (!$isSuperAdmin) {
             <button type="button" id="status-alert-btn" onclick="window.closeStatusAlert()" class="transition duration-300 shadow-lg"></button>
         </div>
     </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        });
+    </script>
 </body>
 </html>

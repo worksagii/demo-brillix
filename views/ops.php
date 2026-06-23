@@ -8,7 +8,7 @@ if (!defined('DB_FILE')) {
     exit;
 }
 
-$allowedFeatures = isset($settings['roleFeatures']['Operations Manager']) ? $settings['roleFeatures']['Operations Manager'] : ["enroll", "tickets", "announcements", "courses", "revenues", "slips", "marketer-commissions", "promote-students", "users", "whitelabel", "theme-engine", "scheduler"];
+$allowedFeatures = isset($settings['roleFeatures']['Operations Manager']) ? $settings['roleFeatures']['Operations Manager'] : ["enroll", "tickets", "announcements", "courses", "revenues", "slips", "marketer-commissions", "promote-students", "users", "whitelabel", "theme-engine", "scheduler", "services"];
 
 // Translations Mapping
 $translations = [
@@ -55,6 +55,7 @@ foreach ($payments as $p) {
 // Calculate payouts summaries
 $salaries = isset($db['salaries']) ? $db['salaries'] : [];
 $marketerPayouts = isset($db['marketer_payouts']) ? $db['marketer_payouts'] : [];
+$sessionLogs = isset($db['session_logs']) ? $db['session_logs'] : [];
 
 $totalPayoutsPaid = 0;
 $totalPayoutsPending = 0;
@@ -141,6 +142,17 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                 </button>
             <?php endif; ?>
 
+            <?php if (in_array("services", $allowedFeatures)): ?>
+                <button 
+                    onclick="switchTab('services')"
+                    id="tab-btn-services"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+                >
+                    <i data-lucide="grid" class="w-4.5 h-4.5"></i>
+                    <span>Services Hub</span>
+                </button>
+            <?php endif; ?>
+
             <?php if (in_array("scheduler", $allowedFeatures)): ?>
                 <button 
                     onclick="switchTab('scheduler')"
@@ -167,6 +179,20 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                     <?php endif; ?>
                 </button>
             <?php endif; ?>
+
+            <button 
+                onclick="switchTab('session-audit')"
+                id="tab-btn-session-audit"
+                class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+            >
+                <i data-lucide="check-circle" class="w-4.5 h-4.5"></i>
+                <span>Audit Session Logs</span>
+                <?php 
+                $pendingSessions = count(array_filter($sessionLogs, function($l) { return ($l['status'] ?? 'Pending') === 'Pending'; }));
+                if ($pendingSessions > 0): ?>
+                    <span class="ml-auto bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full" id="ops-pending-sessions-count"><?= $pendingSessions ?></span>
+                <?php endif; ?>
+            </button>
 
             <?php if (in_array("announcements", $allowedFeatures)): ?>
                 <button 
@@ -271,6 +297,11 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         <!-- Tab: Search Directory -->
         <div id="tab-content-directory" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <?php require_once __DIR__ . '/shared_directory.php'; ?>
+        </div>
+
+        <!-- Tab: Services Hub -->
+        <div id="tab-content-services" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <?php require_once __DIR__ . '/services_hub.php'; ?>
         </div>
 
         <!-- Tab: Enrollments / Manual Registrations -->
@@ -401,7 +432,12 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
             <!-- Progress Editor Modal -->
             <div id="progress-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
                 <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
-                    <h3 class="font-bold text-sm mb-2 text-white">Override Compliance Progress</h3>
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 shrink-0">
+                        <h3 class="font-bold text-sm text-white">Override Compliance Progress</h3>
+                        <button onclick="closeProgressModal()" type="button" class="text-slate-400 hover:text-white transition">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
                     <p class="text-slate-400 mb-4 font-mono">Overriding progress for student: <b id="prog-student-label" class="text-white"></b></p>
                     
                     <form onsubmit="handleProgressUpdateSubmit(event)" class="space-y-4">
@@ -675,6 +711,140 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
             </div>
         </div>
 
+        <!-- Tab: Lecturer Session Logs Audit Desk -->
+        <div id="tab-content-session-audit" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="mb-6">
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Lecturer Session Logs Audit Desk</h1>
+                <p class="text-slate-400 text-sm mt-1">Review session log metrics and disburse lecturer salary payments for class tracks.</p>
+            </div>
+
+            <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel">
+                <h3 class="font-bold text-sm mb-4 text-white">Pending Session Logs</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left font-sans">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                <th class="py-2.5">Lecturer</th>
+                                <th class="py-2.5">Date</th>
+                                <th class="py-2.5">Course Offer</th>
+                                <th class="py-2.5">Lesson/Topic</th>
+                                <th class="py-2.5 font-mono">Hours</th>
+                                <th class="py-2.5 text-center font-mono">Students</th>
+                                <th class="py-2.5 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800">
+                            <?php 
+                            $pendingLogs = array_filter($sessionLogs, function($l) {
+                                return ($l['status'] ?? 'Pending') === 'Pending';
+                            });
+                            foreach ($pendingLogs as $log): 
+                                $courseTitle = $log['courseId'];
+                                if (isset($courses)) {
+                                    foreach ($courses as $c) {
+                                        if ($c['id'] === $log['courseId']) {
+                                            $courseTitle = $c['title'];
+                                            break;
+                                        }
+                                    }
+                                }
+                            ?>
+                                <tr class="hover:bg-slate-900/50 transition">
+                                    <td class="py-3">
+                                        <span class="font-bold text-slate-200 block"><?= htmlspecialchars($log['lecturerName']) ?></span>
+                                        <span class="text-[10px] text-slate-500 block">ID: <?= htmlspecialchars($log['lecturerId']) ?></span>
+                                    </td>
+                                    <td class="py-3 font-mono text-slate-400"><?= htmlspecialchars($log['date']) ?></td>
+                                    <td class="py-3 font-semibold text-slate-200"><?= htmlspecialchars($courseTitle) ?></td>
+                                    <td class="py-3 text-slate-350"><?= htmlspecialchars($log['lesson']) ?></td>
+                                    <td class="py-3 font-mono text-slate-400"><?= htmlspecialchars($log['workedHours']) ?></td>
+                                    <td class="py-3 text-center font-mono text-slate-300 font-bold"><?= htmlspecialchars($log['studentCount']) ?></td>
+                                    <td class="py-3 text-right">
+                                        <div class="flex gap-2 justify-end">
+                                            <button 
+                                                onclick="openApproveSessionModal('<?= $log['id'] ?>', '<?= htmlspecialchars($log['lecturerName'], ENT_QUOTES) ?>', '<?= htmlspecialchars($log['lesson'], ENT_QUOTES) ?>')"
+                                                class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-slate-950 rounded text-xs font-semibold font-sans transition"
+                                            >
+                                                Approve
+                                            </button>
+                                            <button 
+                                                onclick="handleSessionRejection('<?= $log['id'] ?>')"
+                                                class="px-2.5 py-1 bg-rose-605 hover:bg-rose-500 text-white rounded text-xs font-semibold font-sans transition"
+                                            >
+                                                Reject
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                            <?php if (empty($pendingLogs)): ?>
+                                <tr><td colspan="7" class="py-8 text-center text-slate-500 font-medium">No pending lecturer session logs to audit.</td></tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Audit History Logs -->
+            <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel mt-6">
+                <h3 class="font-bold text-sm mb-4 text-white">Audited Session History</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left font-sans">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                <th class="py-2.5">Lecturer</th>
+                                <th class="py-2.5">Date</th>
+                                <th class="py-2.5">Course Offer</th>
+                                <th class="py-2.5">Lesson/Topic</th>
+                                <th class="py-2.5 font-mono">Hours</th>
+                                <th class="py-2.5 text-center font-mono">Students</th>
+                                <th class="py-2.5 text-right">Audit Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800">
+                            <?php 
+                            $auditedLogs = array_filter($sessionLogs, function($l) {
+                                return ($l['status'] ?? 'Pending') !== 'Pending';
+                            });
+                            usort($auditedLogs, function($a, $b) {
+                                return strcmp($b['createdAt'], $a['createdAt']);
+                            });
+                            foreach ($auditedLogs as $log): 
+                                $courseTitle = $log['courseId'];
+                                if (isset($courses)) {
+                                    foreach ($courses as $c) {
+                                        if ($c['id'] === $log['courseId']) {
+                                            $courseTitle = $c['title'];
+                                            break;
+                                        }
+                                    }
+                                }
+                            ?>
+                                <tr class="hover:bg-slate-900/50 transition">
+                                    <td class="py-3 font-bold text-slate-200"><?= htmlspecialchars($log['lecturerName']) ?></td>
+                                    <td class="py-3 font-mono text-slate-400"><?= htmlspecialchars($log['date']) ?></td>
+                                    <td class="py-3 font-semibold text-slate-200"><?= htmlspecialchars($courseTitle) ?></td>
+                                    <td class="py-3 text-slate-350"><?= htmlspecialchars($log['lesson']) ?></td>
+                                    <td class="py-3 font-mono text-slate-400"><?= htmlspecialchars($log['workedHours']) ?></td>
+                                    <td class="py-3 text-center font-mono text-slate-300"><?= htmlspecialchars($log['studentCount']) ?></td>
+                                    <td class="py-3 text-right">
+                                        <?php if ($log['status'] === 'Approved'): ?>
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Approved (Rs. <?= number_format($log['approvedAmount'] ?? 0) ?>)</span>
+                                        <?php else: ?>
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-500/10 text-rose-450 border border-rose-500/20">Rejected</span>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                            <?php if (empty($auditedLogs)): ?>
+                                <tr><td colspan="7" class="py-8 text-center text-slate-500 font-medium">No audited session logs history.</td></tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
         <!-- Tab: Announcements -->
         <div id="tab-content-announcements" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
@@ -714,7 +884,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                                 <option value="All">All Portal Users</option>
                                 <option value="Lecturer">Lecturers Faculty Only</option>
                                 <option value="Student">Students Only</option>
-                                <option value="Marketing Team">Marketing Team Affiliates Only</option>
+                                <option value="Marketers">Marketers Affiliates Only</option>
                             </select>
                         </div>
                         <div>
@@ -746,7 +916,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
             </div>
 
             <!-- Stats grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-6">
+            <div class="grid grid-cols-1 sm:grid-cols-<?= in_array("slips", $allowedFeatures) ? '4' : '3' ?> gap-6">
                 <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex items-center justify-between glass-panel">
                     <div>
                         <span class="text-xs text-slate-400 block font-mono">TOTAL REVENUE (LKR)</span>
@@ -754,6 +924,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                     </div>
                     <i data-lucide="banknote" class="w-8 h-8 text-emerald-500"></i>
                 </div>
+                <?php if (in_array("slips", $allowedFeatures)): ?>
                 <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex items-center justify-between glass-panel">
                     <div>
                         <span class="text-xs text-slate-400 block font-mono">AWAITING VERIFY</span>
@@ -761,6 +932,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                     </div>
                     <i data-lucide="clock" class="w-8 h-8 text-amber-500"></i>
                 </div>
+                <?php endif; ?>
                 <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex items-center justify-between glass-panel">
                     <div>
                         <span class="text-xs text-slate-400 block font-mono">TOTAL PAYOUTS PAID</span>
@@ -787,6 +959,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         </div>
 
         <!-- Tab: Slips Audit -->
+        <?php if (in_array("slips", $allowedFeatures)): ?>
         <div id="tab-content-slips" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Bank Slips Verification Desk</h1>
@@ -947,6 +1120,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                 </div>
             </div>
         </div>
+        <?php endif; ?>
 
         <!-- Tab: Marketer Commissions -->
         <div id="tab-content-marketer-commissions" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
@@ -1028,7 +1202,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         <div id="tab-content-promote-students" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Student Promotion Console</h1>
-                <p class="text-slate-400 text-sm mt-1">Convert dynamic student candidates into active marketing affiliates (Marketing Team role) and assign system credentials.</p>
+                <p class="text-slate-400 text-sm mt-1">Convert dynamic student candidates into active marketing affiliates (Marketers role) and assign system credentials.</p>
             </div>
 
             <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
@@ -1093,10 +1267,15 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
             <!-- Promote Student Modal -->
             <div id="promote-student-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
                 <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
-                    <h3 class="font-bold text-sm mb-2 text-white font-sans flex items-center gap-2">
-                        <i data-lucide="user-check" class="w-4 h-4 text-blue-400"></i>
-                        <span>Promote Student to Marketer</span>
-                    </h3>
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 shrink-0">
+                        <h3 class="font-bold text-sm text-white font-sans flex items-center gap-2">
+                            <i data-lucide="user-check" class="w-4 h-4 text-blue-400"></i>
+                            <span>Promote Student to Marketer</span>
+                        </h3>
+                        <button onclick="closePromoteModal()" type="button" class="text-slate-400 hover:text-white transition">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
                     <p class="text-slate-400 mb-4 font-sans" id="promote-student-desc"></p>
                     
                     <form onsubmit="handleConfirmPromotion(event)" class="space-y-4">
@@ -1146,7 +1325,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                             </thead>
                             <tbody class="divide-y divide-slate-800">
                                 <?php 
-                                $allowedRolesForOps = ['Marketing Manager', 'Marketing Team', 'Lecturer'];
+                                $allowedRolesForOps = ['Marketing Manager', 'Marketers', 'Lecturer'];
                                 $filteredOpsUsers = array_filter($users, function($u) use ($allowedRolesForOps) {
                                     return in_array($u['role'], $allowedRolesForOps);
                                 });
@@ -1234,7 +1413,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                                 <label class="text-slate-400 block mb-1">Role Type</label>
                                 <select id="user-role" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white" required>
                                     <option value="Lecturer">Lecturer</option>
-                                    <option value="Marketing Team">Marketing Team</option>
+                                    <option value="Marketers">Marketers</option>
                                     <option value="Marketing Manager">Marketing Manager</option>
                                 </select>
                             </div>
@@ -1561,6 +1740,38 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
             </div>
         </div>
 
+        <!-- Approve Session Log Modal -->
+        <div id="approve-session-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
+            <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 shrink-0">
+                    <h3 class="font-bold text-sm text-white font-sans flex items-center gap-2">
+                        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+                        <span>Approve Lecturer Session</span>
+                    </h3>
+                    <button onclick="closeApproveSessionModal()" type="button" class="text-slate-400 hover:text-white transition">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                
+                <p class="text-slate-400 mb-4 font-sans">
+                    Authorizing session log for <b id="approve-session-lecturer" class="text-white"></b>:
+                    <br/><span id="approve-session-lesson" class="text-[10px] text-slate-500 font-mono"></span>
+                </p>
+                
+                <form onsubmit="submitSessionApproval(event)" class="space-y-4">
+                    <input type="hidden" id="approve-session-log-id" />
+                    <div>
+                        <label class="text-slate-400 block mb-1 font-sans">Approved Payout Salary Amount (Rs.)</label>
+                        <input type="number" id="approve-session-amount" min="1" step="0.01" placeholder="e.g. 5000.00" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white font-mono text-sm focus:border-blue-500 focus:outline-none" required />
+                    </div>
+                    <div class="flex gap-2 justify-end pt-2">
+                        <button type="button" onclick="closeApproveSessionModal()" class="px-4 py-2 bg-slate-900 border border-slate-800 text-slate-400 rounded hover:text-white transition text-xs font-semibold">Cancel</button>
+                        <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-slate-950 text-xs font-bold rounded transition">Approve & Disburse</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
     </div>
 </div>
 
@@ -1573,6 +1784,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
     const tabBtns = document.querySelectorAll('.tab-btn');
 
     function switchTab(tabId) {
+        sessionStorage.setItem('active_tab_<?= strtolower(str_replace(' ', '_', $activeRole)) ?>', tabId);
         tabPanes.forEach(p => p.classList.add('hidden'));
         tabBtns.forEach(b => {
             b.classList.remove('bg-blue-600', 'text-white');
@@ -1774,7 +1986,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
 
     function promoteStudentToMarketer(studentId, studentName, currentUsername) {
         document.getElementById('promote-student-id').value = studentId;
-        document.getElementById('promote-student-desc').innerText = `Configure system credentials for student candidate "${studentName}" to promote them to Marketer (Marketing Team).`;
+        document.getElementById('promote-student-desc').innerText = `Configure system credentials for student candidate "${studentName}" to promote them to Marketer (Marketers).`;
         
         // Auto convert CRN to MRN
         let targetUsername = currentUsername || "";
@@ -1806,7 +2018,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ 
-                role: 'Marketing Team',
+                role: 'Marketers',
                 username: newUsername,
                 password: newPassword
             })
@@ -1828,7 +2040,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
     }
 
     // Default tab
-    const defaultTab = "<?= $allowedFeatures[0] ?>";
+    const defaultTab = sessionStorage.getItem('active_tab_<?= strtolower(str_replace(' ', '_', $activeRole)) ?>') || "<?= $allowedFeatures[0] ?>";
     switchTab(defaultTab);
 
     // Manual Enrollments
@@ -2245,7 +2457,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
             if (data.error) {
                 showStatusAlert('Error: ' + data.error, 'error');
             } else {
-                showStatusAlert('Receipt slip rejected.', 'success', () => {
+                showStatusAlert('Receipt slip rejected.', 'reject', () => {
                     window.location.reload();
                 });
             }
@@ -2348,7 +2560,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         }
 
         const marketerBankSect = document.getElementById('ops-marketer-bank-section');
-        const isMarketer = (u.role === 'Marketing Team' || u.role === 'Marketing Manager' || u.role === 'Lecturer');
+        const isMarketer = (u.role === 'Marketers' || u.role === 'Marketing Manager' || u.role === 'Lecturer');
         if (isMarketer) {
             if (marketerBankSect) marketerBankSect.classList.remove('hidden');
             document.getElementById('user-bankname').value = u.bankName || "";
@@ -2489,7 +2701,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
     if (document.getElementById('user-role')) {
         document.getElementById('user-role').addEventListener('change', function() {
             const marketerBankSect = document.getElementById('ops-marketer-bank-section');
-            if (this.value === 'Marketing Team' || this.value === 'Marketing Manager' || this.value === 'Lecturer') {
+            if (this.value === 'Marketers' || this.value === 'Marketing Manager' || this.value === 'Lecturer') {
                 if (marketerBankSect) marketerBankSect.classList.remove('hidden');
             } else {
                 if (marketerBankSect) marketerBankSect.classList.add('hidden');
@@ -2700,6 +2912,61 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
             });
         };
         reader.readAsDataURL(file);
+    }
+
+    // Session Log Audit functions
+    function openApproveSessionModal(logId, lecturerName, lesson) {
+        document.getElementById('approve-session-modal').classList.remove('hidden');
+        document.getElementById('approve-session-log-id').value = logId;
+        document.getElementById('approve-session-lecturer').innerText = lecturerName;
+        document.getElementById('approve-session-lesson').innerText = lesson;
+        document.getElementById('approve-session-amount').value = '';
+    }
+
+    function closeApproveSessionModal() {
+        document.getElementById('approve-session-modal').classList.add('hidden');
+    }
+
+    function submitSessionApproval(e) {
+        e.preventDefault();
+        const logId = document.getElementById('approve-session-log-id').value;
+        const approvedAmount = document.getElementById('approve-session-amount').value;
+
+        fetch('api.php?action=session-logs&id=' + logId, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'Approved', approvedAmount })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showStatusAlert('Session approved and salary log generated!', 'success', () => {
+                    window.location.reload();
+                });
+            } else {
+                showStatusAlert('Error approving session: ' + data.error, 'error');
+            }
+        });
+    }
+
+    function handleSessionRejection(logId) {
+        if (!confirm('Are you sure you want to reject this lecturer session log?')) return;
+
+        fetch('api.php?action=session-logs&id=' + logId, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'Rejected' })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showStatusAlert('Session log has been rejected.', 'success', () => {
+                    window.location.reload();
+                });
+            } else {
+                showStatusAlert('Error rejecting session: ' + data.error, 'error');
+            }
+        });
     }
 
 </script>

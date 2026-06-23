@@ -1,6 +1,6 @@
 <?php
 /**
- * views/marketing.php - Marketing Team Dashboard template
+ * views/marketing.php - Marketers Dashboard template
  */
 
 if (!defined('DB_FILE')) {
@@ -254,9 +254,17 @@ foreach ($myStudents as $s) {
                         <label class="text-slate-400 block mb-1">Select Service</label>
                         <select id="mkt-reg-course" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
                             <option value="">-- Choose Course/Offering --</option>
-                            <?php foreach ($courses as $c): ?>
-                                <option value="<?= htmlspecialchars($c['id']) ?>"><?= htmlspecialchars($c['title']) ?> (Rs. <?= number_format($c['price']) ?>)</option>
-                            <?php endforeach; ?>
+                            <optgroup label="Academy Courses" class="bg-slate-950 text-slate-300">
+                                <?php foreach ($courses as $c): ?>
+                                    <option value="<?= htmlspecialchars($c['id']) ?>"><?= htmlspecialchars($c['title']) ?> (Rs. <?= number_format($c['price']) ?>)</option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                            <optgroup label="Services & Telegram Groups" class="bg-slate-950 text-slate-300">
+                                <?php foreach ($services as $srv): ?>
+                                    <option value="<?= htmlspecialchars($srv['id']) ?>:One Month"><?= htmlspecialchars($srv['title']) ?> - One Month (Rs. <?= number_format($srv['price_one_month']) ?>)</option>
+                                    <option value="<?= htmlspecialchars($srv['id']) ?>:Lifetime"><?= htmlspecialchars($srv['title']) ?> - Lifetime (Rs. <?= number_format($srv['price_lifetime']) ?>)</option>
+                                <?php endforeach; ?>
+                            </optgroup>
                         </select>
                     </div>
                     <div>
@@ -313,24 +321,39 @@ foreach ($myStudents as $s) {
                                 <th class="py-2.5">Student</th>
                                 <th class="py-2.5">Username</th>
                                 <th class="py-2.5">Mobile</th>
-                                <th class="py-2.5">Enrolled Course</th>
+                                <th class="py-2.5">Purchased Offerings</th>
                                 <th class="py-2.5">Payment Verification</th>
+                                <th class="py-2.5 text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-800">
                             <?php foreach ($pendingStudents as $s): 
-                                $studentCourse = 'No course selected';
+                                $enrolledItems = [];
                                 foreach ($enrollments as $e) {
                                     if ($e['studentId'] === $s['id']) {
                                         foreach ($courses as $c) {
                                             if ($c['id'] === $e['courseId']) {
-                                                $studentCourse = $c['title'];
+                                                $statusClass = $e['status'] === 'Active' ? 'text-emerald-450 font-semibold' : 'text-amber-500 font-semibold';
+                                                $enrolledItems[] = htmlspecialchars($c['title']) . ' (<span class="' . $statusClass . '">' . htmlspecialchars($e['status']) . '</span>)';
                                                 break;
                                             }
                                         }
-                                        break;
                                     }
                                 }
+                                if (isset($db['service_purchases'])) {
+                                    foreach ($db['service_purchases'] as $sp) {
+                                        if (isset($sp['buyerId']) && $sp['buyerId'] === $s['id']) {
+                                            foreach ($services as $srv) {
+                                                if ($srv['id'] === $sp['serviceId']) {
+                                                    $statusClass = $sp['status'] === 'Active' ? 'text-emerald-450 font-semibold' : 'text-amber-500 font-semibold';
+                                                    $enrolledItems[] = htmlspecialchars($srv['title']) . ' - ' . htmlspecialchars($sp['plan']) . ' (<span class="' . $statusClass . '">' . htmlspecialchars($sp['status']) . '</span>)';
+                                                    break;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                $studentOfferingsStr = empty($enrolledItems) ? 'No offering selected' : implode('<br/>', $enrolledItems);
                             ?>
                                 <tr class="hover:bg-slate-900/50 transition">
                                     <td class="py-3">
@@ -339,16 +362,21 @@ foreach ($myStudents as $s) {
                                     </td>
                                     <td class="py-3 font-mono text-slate-400"><?= htmlspecialchars(isset($s['username']) ? $s['username'] : '-') ?></td>
                                     <td class="py-3 text-slate-400"><?= htmlspecialchars(isset($s['phone']) ? $s['phone'] : '-') ?></td>
-                                    <td class="py-3 text-slate-300"><?= htmlspecialchars($studentCourse) ?></td>
+                                    <td class="py-3 text-slate-350 leading-relaxed"><?= $studentOfferingsStr ?></td>
                                     <td class="py-3">
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-amber-500/15 text-amber-400 border border-amber-500/20">
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono <?= ($s['paymentStatus'] ?? 'Pending') === 'Rejected' ? 'bg-rose-500/15 text-rose-400 border border-rose-500/20' : 'bg-amber-500/15 text-amber-400 border border-amber-500/20' ?>">
                                             <?= htmlspecialchars($s['paymentStatus'] ?? 'Pending') ?>
                                         </span>
+                                    </td>
+                                    <td class="py-3 text-right">
+                                        <button onclick="openAddOfferingModal('<?= $s['id'] ?>', '<?= htmlspecialchars($s['fullName']) ?>', '<?= htmlspecialchars($s['username'] ?? '') ?>')" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded text-[10px] font-semibold tracking-wide inline-flex items-center gap-1 shadow-sm">
+                                            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Add Offering
+                                        </button>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
                             <?php if (empty($pendingStudents)): ?>
-                                <tr><td colspan="5" class="py-4 text-center text-slate-500">No pending student payouts found.</td></tr>
+                                <tr><td colspan="6" class="py-4 text-center text-slate-500">No pending student payouts found.</td></tr>
                             <?php endif; ?>
                         </tbody>
                     </table>
@@ -372,24 +400,39 @@ foreach ($myStudents as $s) {
                                 <th class="py-2.5">Student</th>
                                 <th class="py-2.5">Username</th>
                                 <th class="py-2.5">Mobile</th>
-                                <th class="py-2.5">Enrolled Course</th>
+                                <th class="py-2.5">Purchased Offerings</th>
                                 <th class="py-2.5">Payment Verification</th>
+                                <th class="py-2.5 text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-800">
                             <?php foreach ($approvedStudents as $s): 
-                                $studentCourse = 'No course selected';
+                                $enrolledItems = [];
                                 foreach ($enrollments as $e) {
                                     if ($e['studentId'] === $s['id']) {
                                         foreach ($courses as $c) {
                                             if ($c['id'] === $e['courseId']) {
-                                                $studentCourse = $c['title'];
+                                                $statusClass = $e['status'] === 'Active' ? 'text-emerald-450 font-semibold' : 'text-amber-500 font-semibold';
+                                                $enrolledItems[] = htmlspecialchars($c['title']) . ' (<span class="' . $statusClass . '">' . htmlspecialchars($e['status']) . '</span>)';
                                                 break;
                                             }
                                         }
-                                        break;
                                     }
                                 }
+                                if (isset($db['service_purchases'])) {
+                                    foreach ($db['service_purchases'] as $sp) {
+                                        if (isset($sp['buyerId']) && $sp['buyerId'] === $s['id']) {
+                                            foreach ($services as $srv) {
+                                                if ($srv['id'] === $sp['serviceId']) {
+                                                    $statusClass = $sp['status'] === 'Active' ? 'text-emerald-450 font-semibold' : 'text-amber-500 font-semibold';
+                                                    $enrolledItems[] = htmlspecialchars($srv['title']) . ' - ' . htmlspecialchars($sp['plan']) . ' (<span class="' . $statusClass . '">' . htmlspecialchars($sp['status']) . '</span>)';
+                                                    break;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                $studentOfferingsStr = empty($enrolledItems) ? 'No offering selected' : implode('<br/>', $enrolledItems);
                             ?>
                                 <tr class="hover:bg-slate-900/50 transition">
                                     <td class="py-3">
@@ -398,16 +441,21 @@ foreach ($myStudents as $s) {
                                     </td>
                                     <td class="py-3 font-mono text-slate-400"><?= htmlspecialchars(isset($s['username']) ? $s['username'] : '-') ?></td>
                                     <td class="py-3 text-slate-400"><?= htmlspecialchars(isset($s['phone']) ? $s['phone'] : '-') ?></td>
-                                    <td class="py-3 text-slate-300"><?= htmlspecialchars($studentCourse) ?></td>
+                                    <td class="py-3 text-slate-350 leading-relaxed"><?= $studentOfferingsStr ?></td>
                                     <td class="py-3">
                                         <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/20">
                                             Approved
                                         </span>
                                     </td>
+                                    <td class="py-3 text-right">
+                                        <button onclick="openAddOfferingModal('<?= $s['id'] ?>', '<?= htmlspecialchars($s['fullName']) ?>', '<?= htmlspecialchars($s['username'] ?? '') ?>')" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded text-[10px] font-semibold tracking-wide inline-flex items-center gap-1 shadow-sm">
+                                            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Add Offering
+                                        </button>
+                                    </td>
                                 </tr>
                             <?php endforeach; ?>
                             <?php if (empty($approvedStudents)): ?>
-                                <tr><td colspan="5" class="py-4 text-center text-slate-500">No approved student accounts registered yet.</td></tr>
+                                <tr><td colspan="6" class="py-4 text-center text-slate-500">No approved student accounts registered yet.</td></tr>
                             <?php endif; ?>
                         </tbody>
                     </table>
@@ -418,12 +466,177 @@ foreach ($myStudents as $s) {
     </div>
 </div>
 
+<!-- PURCHASE NEW OFFERING MODAL -->
+<div id="add-offering-modal" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 hidden">
+    <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-md glass-panel flex flex-col max-h-[90vh] text-slate-100 font-sans shadow-2xl relative">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 shrink-0">
+            <div class="flex items-center gap-2">
+                <i data-lucide="shopping-cart" class="w-5 h-5 text-blue-400"></i>
+                <h3 class="font-bold text-base text-white font-sans">Purchase New Offering</h3>
+            </div>
+            <button onclick="closeAddOfferingModal()" class="text-slate-400 hover:text-white transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form onsubmit="submitNewOfferingPurchase(event)" class="space-y-4 text-xs">
+            <input type="hidden" id="offering-student-id" />
+            <div>
+                <label class="text-slate-400 block mb-1">Student</label>
+                <input type="text" id="offering-student-name" class="w-full bg-slate-900/50 border border-slate-850 rounded px-2.5 py-2 text-slate-450 font-bold" readonly />
+            </div>
+
+            <div>
+                <label class="text-slate-400 block mb-1">Select Course or Service Offering</label>
+                <select id="offering-courseId" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
+                    <option value="">-- Choose Course/Offering --</option>
+                    <optgroup label="Academy Courses" class="bg-slate-950 text-slate-300">
+                        <?php foreach ($courses as $c): ?>
+                            <option value="<?= htmlspecialchars($c['id']) ?>"><?= htmlspecialchars($c['title']) ?> (Rs. <?= number_format($c['price']) ?>)</option>
+                        <?php endforeach; ?>
+                    </optgroup>
+                    <optgroup label="Services & Telegram Groups" class="bg-slate-950 text-slate-300">
+                        <?php foreach ($services as $srv): ?>
+                            <option value="<?= htmlspecialchars($srv['id']) ?>:One Month"><?= htmlspecialchars($srv['title']) ?> - One Month (Rs. <?= number_format($srv['price_one_month']) ?>)</option>
+                            <option value="<?= htmlspecialchars($srv['id']) ?>:Lifetime"><?= htmlspecialchars($srv['title']) ?> - Lifetime (Rs. <?= number_format($srv['price_lifetime']) ?>)</option>
+                        <?php endforeach; ?>
+                    </optgroup>
+                </select>
+            </div>
+
+            <div>
+                <label class="text-slate-400 block mb-1">Select Bank Account Paid To</label>
+                <select id="offering-bank" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required>
+                    <?php 
+                    $bankAccs = isset($settings['bankAccounts']) ? $settings['bankAccounts'] : [];
+                    if (empty($bankAccs)): ?>
+                        <option value="Commercial Bank">Commercial Bank</option>
+                    <?php else: 
+                        foreach ($bankAccs as $ba): ?>
+                            <option value="<?= htmlspecialchars($ba['bankName']) ?>"><?= htmlspecialchars($ba['bankName']) ?> - <?= htmlspecialchars($ba['accountNumber']) ?></option>
+                        <?php endforeach;
+                    endif; ?>
+                </select>
+            </div>
+
+            <div>
+                <label class="text-slate-400 block mb-1 font-mono">Upload Payment Slip</label>
+                <div class="flex items-center gap-2">
+                    <input type="file" id="offering-slip-file" accept="image/*,application/pdf" class="hidden" onchange="uploadOfferingSlip(this)" />
+                    <button type="button" onclick="document.getElementById('offering-slip-file').click()" class="px-4 py-2 bg-slate-800 border border-slate-700 text-white rounded text-xs font-semibold hover:bg-slate-750 transition flex items-center gap-2">
+                        <i data-lucide="upload" class="w-4.5 h-4.5"></i>
+                        <span>Select Slip File</span>
+                    </button>
+                    <span id="offering-slip-filename" class="text-slate-400 text-xs italic">No file selected</span>
+                    <input type="hidden" id="offering-slip-url" />
+                </div>
+            </div>
+
+            <div class="flex gap-2 justify-end pt-4 border-t border-slate-900">
+                <button type="button" onclick="closeAddOfferingModal()" class="px-4 py-2 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-400 rounded hover:text-white transition">Cancel</button>
+                <button type="submit" class="px-4 py-2 bg-blue-600 text-xs font-bold text-white rounded hover:opacity-90 transition font-sans">Submit Purchase</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
+    // Purchase New Offering modal routines
+    function openAddOfferingModal(studentId, fullName, username) {
+        document.getElementById('offering-student-id').value = studentId;
+        document.getElementById('offering-student-name').value = fullName + (username ? ' (' + username + ')' : '');
+        document.getElementById('offering-courseId').value = "";
+        document.getElementById('offering-slip-url').value = "";
+        document.getElementById('offering-slip-filename').innerText = "No file selected";
+        
+        document.getElementById('add-offering-modal').classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+    }
+
+    function closeAddOfferingModal() {
+        document.getElementById('add-offering-modal').classList.add('hidden');
+    }
+
+    function uploadOfferingSlip(input) {
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+        
+        const btn = input.nextElementSibling;
+        const label = document.getElementById('offering-slip-filename');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> <span>Uploading...</span>`;
+        if (window.lucide) lucide.createIcons();
+        btn.disabled = true;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const base64 = e.target.result;
+            fetch('api.php?action=upload', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: file.name, base64: base64 })
+            })
+            .then(res => res.json())
+            .then(data => {
+                btn.innerHTML = originalText;
+                if (window.lucide) lucide.createIcons();
+                btn.disabled = false;
+                
+                if (data.success) {
+                    document.getElementById('offering-slip-url').value = data.url;
+                    label.innerText = file.name;
+                    showStatusAlert('Payment slip uploaded successfully!', 'success');
+                } else {
+                    showStatusAlert('Upload failed: ' + (data.error || 'Unknown error'), 'error');
+                }
+            })
+            .catch(err => {
+                btn.innerHTML = originalText;
+                if (window.lucide) lucide.createIcons();
+                btn.disabled = false;
+                showStatusAlert('Connection error. Could not upload payment slip.', 'error');
+            });
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function submitNewOfferingPurchase(e) {
+        e.preventDefault();
+        const studentId = document.getElementById('offering-student-id').value;
+        const courseId = document.getElementById('offering-courseId').value;
+        const bankName = document.getElementById('offering-bank').value;
+        const slipUrl = document.getElementById('offering-slip-url').value;
+
+        if (!slipUrl) {
+            showStatusAlert('Please upload a payment slip to submit.', 'error');
+            return;
+        }
+
+        fetch('api.php?action=add-student-purchase', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ studentId, courseId, bankName, slipUrl })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showStatusAlert(data.error, 'error');
+            } else {
+                showStatusAlert('New offering purchase successfully logged and sent for audit!', 'success', () => {
+                    window.location.reload();
+                });
+            }
+        })
+        .catch(err => {
+            showStatusAlert('Failed to communicate with API server.', 'error');
+        });
+    }
     // Tab switcher
     const tabPanes = document.querySelectorAll('.tab-pane');
     const tabBtns = document.querySelectorAll('.tab-btn');
 
     function switchTab(tabId) {
+        sessionStorage.setItem('active_tab_<?= strtolower(str_replace(' ', '_', $activeRole)) ?>', tabId);
         tabPanes.forEach(p => p.classList.add('hidden'));
         tabBtns.forEach(b => {
             b.classList.remove('bg-blue-600', 'text-white');
@@ -496,7 +709,8 @@ foreach ($myStudents as $s) {
 
     // Document Ready Initializers
     document.addEventListener('DOMContentLoaded', () => {
-        switchTab('dashboard');
+        const savedTab = sessionStorage.getItem('active_tab_<?= strtolower(str_replace(' ', '_', $activeRole)) ?>') || 'dashboard';
+        switchTab(savedTab);
         generateStudentKey();
         populateStudentUsername();
         renderChart('weekly');

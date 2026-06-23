@@ -81,7 +81,7 @@ foreach ($salaries as $sal) {
 // Marketer commission summaries
 $marketerBalances = [];
 foreach ($users as $u) {
-    if (isset($u['role']) && $u['role'] === 'Marketing Team') {
+    if (isset($u['role']) && $u['role'] === 'Marketers') {
         $marketerBalances[$u['id']] = [
             "id" => $u['id'],
             "name" => $u['fullName'],
@@ -216,6 +216,24 @@ if (empty($chartLabels)) {
                     <span class="ml-auto bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full"><?= $pendingSlipsCount ?></span>
                 <?php endif; ?>
             </button>
+
+            <button 
+                onclick="switchTab('users')"
+                id="tab-btn-users"
+                class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+            >
+                <i data-lucide="users" class="w-4.5 h-4.5"></i>
+                <span>Institutional Accounts</span>
+            </button>
+
+            <button 
+                onclick="switchTab('directory')"
+                id="tab-btn-directory"
+                class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+            >
+                <i data-lucide="search" class="w-4.5 h-4.5"></i>
+                <span>Search Directory</span>
+            </button>
         </nav>
 
         <div class="hidden md:block mt-auto pt-6 border-t border-slate-800 text-center">
@@ -226,6 +244,164 @@ if (empty($chartLabels)) {
     <!-- Main Content Panel -->
     <div class="flex-1 min-w-0 overflow-y-auto bg-slate-900">
         
+        <!-- Tab: Search Directory -->
+        <div id="tab-content-directory" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <?php require_once __DIR__ . '/shared_directory.php'; ?>
+        </div>
+
+        <!-- Tab: Users -->
+        <div id="tab-content-users" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="mb-6">
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Institutional Accounts Console</h1>
+                <p class="text-slate-400 text-sm mt-1">Manage institutional lecturer and marketer accounts and visual profiles.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- User list table -->
+                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
+                    <h3 class="font-bold text-sm mb-4 text-white">Registered Academic & Marketing Profiles</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                    <th class="py-2.5">Name / Email</th>
+                                    <th class="py-2.5">Authorized Role</th>
+                                    <th class="py-2.5">Account Status</th>
+                                    <th class="py-2.5 text-right">Audit Action</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                                <?php 
+                                $allowedRolesForFinance = ['Lecturer', 'Marketers'];
+                                $filteredFinanceUsers = array_filter($users, function($u) use ($allowedRolesForFinance) {
+                                    return in_array($u['role'], $allowedRolesForFinance);
+                                });
+                                ?>
+                                <?php foreach ($filteredFinanceUsers as $u): ?>
+                                    <tr class="hover:bg-slate-900/50 transition">
+                                        <td class="py-3 flex items-center gap-3">
+                                            <?php if (!empty($u['profileImage']) && (strpos($u['profileImage'], 'http') === 0 || strpos($u['profileImage'], '/') === 0 || strpos($u['profileImage'], 'data:') === 0 || strpos($u['profileImage'], 'uploads/') === 0)): ?>
+                                                <img src="<?= htmlspecialchars($u['profileImage']) ?>" class="w-8 h-8 rounded-full object-cover border border-slate-800" />
+                                            <?php else: ?>
+                                                <div class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-slate-450 text-[10px] uppercase">
+                                                    <?= strtoupper(substr($u['fullName'], 0, 1)) ?>
+                                                </div>
+                                            <?php endif; ?>
+                                            <div>
+                                                <span class="font-bold text-slate-200 block"><?= htmlspecialchars($u['fullName']) ?></span>
+                                                <span class="text-[10px] text-slate-500 font-mono block"><?= htmlspecialchars($u['email']) ?></span>
+                                            </div>
+                                        </td>
+                                        <td class="py-3 font-mono"><?= htmlspecialchars($u['role']) ?></td>
+                                        <td class="py-3">
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-mono <?= $u['status'] === 'Active' ? 'bg-[#10b981]/15 text-[#10b981]' : 'bg-rose-500/15 text-rose-400' ?>"><?= htmlspecialchars($u['status']) ?></span>
+                                        </td>
+                                        <td class="py-3 text-right">
+                                            <div class="flex gap-2 justify-end">
+                                                <button onclick="editUserAccount(<?= htmlspecialchars(json_encode($u)) ?>)" class="text-blue-400 font-semibold hover:underline">Edit</button>
+                                                <button onclick="deleteUserAccount('<?= $u['id'] ?>')" class="text-rose-400 font-semibold hover:underline">Delete</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                <?php if (empty($filteredFinanceUsers)): ?>
+                                    <tr><td colspan="4" class="py-4 text-center text-slate-500">No lecturer or marketer accounts managed under finance console.</td></tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Add/edit user form -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 h-fit glass-panel text-xs">
+                    <h3 id="user-form-header" class="font-bold text-sm mb-4 border-b border-slate-805 pb-3">Register New Account</h3>
+                    <form onsubmit="handleUserSubmit(event)" class="space-y-4">
+                        <input type="hidden" id="user-edit-id" />
+                        <div>
+                            <label class="text-slate-400 block mb-1">Full Name</label>
+                            <input type="text" id="user-fullname" placeholder="Rohan Silva" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Email Address</label>
+                            <input type="email" id="user-email" placeholder="lecturer@brillix.com" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div>
+                            <label id="user-username-label" class="text-slate-400 block mb-1">Username (Required)</label>
+                            <input type="text" id="user-username" placeholder="e.g. rohan" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Session Passkey (Leave blank to keep current when editing)</label>
+                            <div class="relative flex items-center">
+                                <input type="password" id="user-password" placeholder="Choose strong passkey" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 pr-10 text-white" />
+                                <button type="button" onclick="togglePasswordVisibility('user-password', this)" class="absolute right-3 text-slate-500 hover:text-white transition focus:outline-none">
+                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Profile Image</label>
+                            <div class="flex items-center gap-3 bg-slate-900 p-2.5 border border-slate-800 rounded">
+                                <div class="relative w-10 h-10 shrink-0 rounded-full overflow-hidden border border-slate-800 bg-slate-950 flex items-center justify-center">
+                                    <img id="user-form-profile-img" src="" class="w-full h-full object-cover hidden" />
+                                    <div id="user-form-profile-placeholder" class="text-slate-500 font-bold text-sm">?</div>
+                                </div>
+                                <div class="flex-1">
+                                    <input type="file" id="user-form-profile-file" accept="image/*" class="hidden" onchange="uploadUserFormProfileImage(this)" />
+                                    <button type="button" onclick="document.getElementById('user-form-profile-file').click()" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-750 border border-slate-700 text-[10px] rounded text-slate-200 font-bold transition flex items-center gap-1">
+                                        <i data-lucide="upload" class="w-3 h-3 text-blue-400"></i>
+                                        <span>Choose Image</span>
+                                    </button>
+                                    <input type="hidden" id="user-profileimage-url" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-slate-400 block mb-1">Role Type</label>
+                                <select id="user-role" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white" required>
+                                    <option value="Lecturer">Lecturer</option>
+                                    <option value="Marketers">Marketers</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Status</label>
+                                <select id="user-status" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white">
+                                    <option value="Active">Active</option>
+                                    <option value="Suspended">Suspended</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Marketer Bank Details Section -->
+                        <div id="finance-marketer-bank-section" class="hidden space-y-4 pt-2 border-t border-slate-800/40">
+                            <h4 class="font-bold text-slate-300 text-xs">Lecturer/Marketer Bank Details</h4>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Bank Name</label>
+                                <input type="text" id="user-bankname" placeholder="e.g. Commercial Bank" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Bank Branch</label>
+                                <input type="text" id="user-bankbranch" placeholder="e.g. Colombo Fort" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Bank Account Number</label>
+                                <input type="text" id="user-bankaccountnumber" placeholder="e.g. 987654321" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Bank Account Holder Name</label>
+                                <input type="text" id="user-bankaccountholder" placeholder="e.g. Rohan Silva" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2 pt-2 border-t border-slate-900">
+                            <button type="button" id="user-cancel-edit-btn" onclick="cancelUserEditing()" class="hidden flex-1 py-2 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-400 rounded transition font-sans font-bold text-center">Cancel</button>
+                            <button type="submit" id="user-submit-btn" class="flex-1 py-2 bg-[#10b981] hover:opacity-90 text-slate-950 font-black rounded transition font-sans">Publish User</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
         <!-- Tab: Dashboard -->
         <div id="tab-content-dashboard" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6 mb-6">
@@ -676,7 +852,12 @@ if (empty($chartLabels)) {
             <!-- Pay Lecturer Salary Modal -->
             <div id="pay-salary-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
                 <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
-                    <h3 class="font-bold text-sm mb-2 text-white">Disburse Lecturer Commission Payout</h3>
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 shrink-0">
+                        <h3 class="font-bold text-sm text-white">Disburse Lecturer Commission Payout</h3>
+                        <button onclick="closePayLecturerModal()" type="button" class="text-slate-400 hover:text-white transition">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
                     <p class="text-slate-400 mb-4" id="pay-lecturer-desc"></p>
                     
                     <form onsubmit="handlePayLecturer(event)" class="space-y-4">
@@ -701,7 +882,12 @@ if (empty($chartLabels)) {
             <!-- Pay Marketer Commission Modal -->
             <div id="pay-marketer-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
                 <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
-                    <h3 class="font-bold text-sm mb-2 text-white font-sans">Disburse Marketer Commission Payout</h3>
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 shrink-0">
+                        <h3 class="font-bold text-sm text-white font-sans">Disburse Marketer Commission Payout</h3>
+                        <button onclick="closePayMarketerModal()" type="button" class="text-slate-400 hover:text-white transition">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
                     <p class="text-slate-400 mb-4 font-sans" id="pay-marketer-desc"></p>
                     
                     <form onsubmit="handlePayMarketer(event)" class="space-y-4">
@@ -726,7 +912,12 @@ if (empty($chartLabels)) {
             <!-- Settle Withdrawal Request Modal -->
             <div id="settle-withdrawal-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
                 <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
-                    <h3 class="font-bold text-sm mb-2 text-white font-sans">Settle Payout Withdrawal Request</h3>
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 shrink-0">
+                        <h3 class="font-bold text-sm text-white font-sans">Settle Payout Withdrawal Request</h3>
+                        <button onclick="closeSettleWithdrawalModal()" type="button" class="text-slate-400 hover:text-white transition">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
                     <p class="text-slate-400 mb-4 font-sans" id="settle-wreq-desc"></p>
                     
                     <form onsubmit="handleSettleWithdrawalSubmit(event)" class="space-y-4">
@@ -787,7 +978,12 @@ if (empty($chartLabels)) {
             <!-- Add Wallet Modal -->
             <div id="add-wallet-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
                 <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
-                    <h3 class="font-bold text-sm mb-4 text-white">Register Wallet/Bank Account</h3>
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 shrink-0">
+                        <h3 class="font-bold text-sm text-white">Register Wallet/Bank Account</h3>
+                        <button onclick="closeAddWalletModal()" type="button" class="text-slate-400 hover:text-white transition">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
                     
                     <form onsubmit="handleAddWallet(event)" class="space-y-4">
                         <div>
@@ -1061,7 +1257,12 @@ if (empty($chartLabels)) {
         <!-- Record Expense Modal -->
         <div id="expense-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
             <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
-                <h3 class="font-bold text-sm mb-4 text-white">Record Academy Expense</h3>
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 shrink-0">
+                    <h3 class="font-bold text-sm text-white">Record Academy Expense</h3>
+                    <button onclick="closeRecordExpenseModal()" type="button" class="text-slate-400 hover:text-white transition">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
                 
                 <form onsubmit="handleRecordExpense(event)" class="space-y-4">
                     <div>
@@ -1102,7 +1303,12 @@ if (empty($chartLabels)) {
         <!-- Transfer Modal -->
         <div id="transfer-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
             <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
-                <h3 class="font-bold text-sm mb-4 text-white">Transfer Cash Between Accounts</h3>
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 shrink-0">
+                    <h3 class="font-bold text-sm text-white">Transfer Cash Between Accounts</h3>
+                    <button onclick="closeTransferModal()" type="button" class="text-slate-400 hover:text-white transition">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
                 
                 <form onsubmit="handleTransfer(event)" class="space-y-4">
                     <div>
@@ -1147,6 +1353,7 @@ if (empty($chartLabels)) {
     const tabBtns = document.querySelectorAll('.tab-btn');
 
     function switchTab(tabId) {
+        sessionStorage.setItem('active_tab_<?= strtolower(str_replace(' ', '_', $activeRole)) ?>', tabId);
         tabPanes.forEach(p => p.classList.add('hidden'));
         tabBtns.forEach(b => {
             b.classList.remove('bg-emerald-600', 'text-slate-950', 'font-black');
@@ -1166,7 +1373,8 @@ if (empty($chartLabels)) {
     }
 
     // Default tab
-    switchTab('dashboard');
+    const defaultTab = sessionStorage.getItem('active_tab_<?= strtolower(str_replace(' ', '_', $activeRole)) ?>') || 'dashboard';
+    switchTab(defaultTab);
 
     // Chart.js cash flows render
     const chartLabels = <?= json_encode($chartLabels) ?>;
@@ -1613,7 +1821,7 @@ if (empty($chartLabels)) {
             if (data.error) {
                 showStatusAlert('Error: ' + data.error, 'error');
             } else {
-                showStatusAlert('Receipt slip rejected.', 'success', () => {
+                showStatusAlert('Receipt slip rejected.', 'reject', () => {
                     window.location.reload();
                 });
             }
@@ -1676,7 +1884,7 @@ if (empty($chartLabels)) {
             if (data.error) {
                 showStatusAlert('Rejection failed: ' + data.error, 'error');
             } else {
-                showStatusAlert('Withdrawal request rejected.', 'success', () => {
+                showStatusAlert('Withdrawal request rejected.', 'reject', () => {
                     window.location.reload();
                 });
             }
@@ -1695,5 +1903,216 @@ if (empty($chartLabels)) {
             .replace(/>/g, "&gt;")
             .replace(/"/g, "&quot;")
             .replace(/'/g, "&#039;");
+    }
+
+    // User Console handlers for Accountant Manager
+    function editUserAccount(u) {
+        document.getElementById('user-form-header').innerText = "Edit Account: " + u.fullName;
+        document.getElementById('user-edit-id').value = u.id;
+        document.getElementById('user-fullname').value = u.fullName;
+        document.getElementById('user-email').value = u.email;
+        document.getElementById('user-username').value = u.username || "";
+        document.getElementById('user-role').value = u.role;
+        document.getElementById('user-status').value = u.status;
+        document.getElementById('user-password').value = ""; // keep empty
+
+        const profileImageUrl = u.profileImage || "";
+        document.getElementById('user-profileimage-url').value = profileImageUrl;
+        const formImgEl = document.getElementById('user-form-profile-img');
+        const formPlaceholderEl = document.getElementById('user-form-profile-placeholder');
+        if (profileImageUrl) {
+            if (formImgEl) {
+                formImgEl.src = profileImageUrl;
+                formImgEl.classList.remove('hidden');
+            }
+            if (formPlaceholderEl) {
+                formPlaceholderEl.classList.add('hidden');
+            }
+        } else {
+            if (formImgEl) {
+                formImgEl.src = "";
+                formImgEl.classList.add('hidden');
+            }
+            if (formPlaceholderEl) {
+                formPlaceholderEl.classList.remove('hidden');
+                formPlaceholderEl.innerText = u.fullName ? u.fullName.charAt(0).toUpperCase() : "?";
+            }
+        }
+
+        const bankSect = document.getElementById('finance-marketer-bank-section');
+        if (bankSect) bankSect.classList.remove('hidden');
+        document.getElementById('user-bankname').value = u.bankName || "";
+        document.getElementById('user-bankbranch').value = u.bankBranch || "";
+        document.getElementById('user-bankaccountnumber').value = u.bankAccountNumber || "";
+        document.getElementById('user-bankaccountholder').value = u.bankAccountHolder || "";
+
+        document.getElementById('user-cancel-edit-btn').classList.remove('hidden');
+        document.getElementById('user-submit-btn').innerText = "Update User";
+    }
+
+    function cancelUserEditing() {
+        document.getElementById('user-form-header').innerText = "Register New Account";
+        document.getElementById('user-edit-id').value = "";
+        document.getElementById('user-fullname').value = "";
+        document.getElementById('user-email').value = "";
+        document.getElementById('user-username').value = "";
+        document.getElementById('user-password').value = "";
+
+        document.getElementById('user-profileimage-url').value = "";
+        const formImgEl = document.getElementById('user-form-profile-img');
+        const formPlaceholderEl = document.getElementById('user-form-profile-placeholder');
+        if (formImgEl) {
+            formImgEl.src = "";
+            formImgEl.classList.add('hidden');
+        }
+        if (formPlaceholderEl) {
+            formPlaceholderEl.classList.remove('hidden');
+            formPlaceholderEl.innerText = "?";
+        }
+
+        document.getElementById('user-bankname').value = "";
+        document.getElementById('user-bankbranch').value = "";
+        document.getElementById('user-bankaccountnumber').value = "";
+        document.getElementById('user-bankaccountholder').value = "";
+
+        document.getElementById('user-cancel-edit-btn').classList.add('hidden');
+        document.getElementById('user-submit-btn').innerText = "Publish User";
+    }
+
+    function uploadUserFormProfileImage(input) {
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+        
+        const btn = input.nextElementSibling;
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = `<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> <span>Uploading...</span>`;
+        if (window.lucide) lucide.createIcons();
+        btn.disabled = true;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const base64 = e.target.result;
+            fetch('api.php?action=upload', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: file.name, base64: base64 })
+            })
+            .then(res => res.json())
+            .then(data => {
+                btn.innerHTML = originalHtml;
+                if (window.lucide) lucide.createIcons();
+                btn.disabled = false;
+                
+                if (data.success) {
+                    document.getElementById('user-profileimage-url').value = data.url;
+                    
+                    const imgEl = document.getElementById('user-form-profile-img');
+                    const placeholderEl = document.getElementById('user-form-profile-placeholder');
+                    if (imgEl) {
+                        imgEl.src = data.url;
+                        imgEl.classList.remove('hidden');
+                    }
+                    if (placeholderEl) {
+                        placeholderEl.classList.add('hidden');
+                    }
+                } else {
+                    showStatusAlert('Upload failed: ' + (data.error || 'Unknown error'), 'error');
+                }
+            })
+            .catch(err => {
+                btn.innerHTML = originalHtml;
+                if (window.lucide) lucide.createIcons();
+                btn.disabled = false;
+                showStatusAlert('Connection error. Could not upload image.', 'error');
+            });
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function deleteUserAccount(id) {
+        if (!confirm("Are you sure you want to completely delete this user record?")) {
+            return;
+        }
+
+        fetch('api.php?action=users&id=' + id, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showStatusAlert(data.error, 'error');
+            } else {
+                showStatusAlert('User profile deleted.', 'success', () => { window.location.reload(); });
+            }
+        });
+    }
+
+    function handleUserSubmit(e) {
+        e.preventDefault();
+        const id = document.getElementById('user-edit-id').value;
+        const fullName = document.getElementById('user-fullname').value;
+        const email = document.getElementById('user-email').value;
+        const username = document.getElementById('user-username').value;
+        const password = document.getElementById('user-password').value;
+        const role = document.getElementById('user-role').value;
+        const status = document.getElementById('user-status').value;
+        const profileImage = document.getElementById('user-profileimage-url') ? document.getElementById('user-profileimage-url').value : '';
+        
+        const bankName = document.getElementById('user-bankname').value;
+        const bankBranch = document.getElementById('user-bankbranch').value;
+        const bankAccountNumber = document.getElementById('user-bankaccountnumber').value;
+        const bankAccountHolder = document.getElementById('user-bankaccountholder').value;
+
+        if (id && id !== '') {
+            // Edit PUT
+            const updatedFields = { fullName, email, username, role, status, bankName, bankBranch, bankAccountNumber, bankAccountHolder, profileImage };
+            if (password && password !== '') {
+                updatedFields.password = password;
+            }
+            fetch('api.php?action=users&id=' + id, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ updatedFields })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    showStatusAlert(data.error, 'error');
+                } else {
+                    showStatusAlert('User account updated successfully.', 'success', () => {
+                        window.location.reload();
+                    });
+                }
+            });
+        } else {
+            // Create POST
+            fetch('api.php?action=users', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fullName, email, username, password, role, status, bankName, bankBranch, bankAccountNumber, bankAccountHolder, profileImage })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    showStatusAlert(data.error, 'error');
+                } else {
+                    showStatusAlert('New user created successfully.', 'success', () => {
+                        window.location.reload();
+                    });
+                }
+            });
+        }
+    }
+
+    if (document.getElementById('user-role')) {
+        document.getElementById('user-role').addEventListener('change', function() {
+            const bankSect = document.getElementById('finance-marketer-bank-section');
+            if (this.value === 'Marketers' || this.value === 'Lecturer') {
+                if (bankSect) bankSect.classList.remove('hidden');
+            } else {
+                if (bankSect) bankSect.classList.add('hidden');
+            }
+        });
     }
 </script>

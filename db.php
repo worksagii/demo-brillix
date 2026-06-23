@@ -80,7 +80,7 @@ function getDefaultDB() {
                 "username" => "marketer",
                 "password" => "marketer123",
                 "fullName" => "Kanishka Bandara",
-                "role" => "Marketing Team",
+                "role" => "Marketers",
                 "status" => "Active",
                 "phone" => "+94 70 777 8899",
                 "country" => "Sri Lanka",
@@ -342,11 +342,11 @@ function getDefaultDB() {
             "roleFeatures" => [
                 "Student" => ["courses", "assignments", "quizzes", "billing", "help"],
                 "Lecturer" => ["courses", "assignments", "grading", "attendance"],
-                "Marketing Team" => ["tasks", "guidelines"],
-                "Operations Manager" => ["enroll", "tickets", "announcements", "courses", "revenues", "slips", "whitelabel", "theme-engine", "scheduler"],
+                "Marketers" => ["tasks", "guidelines"],
+                "Operations Manager" => ["enroll", "tickets", "announcements", "courses", "revenues", "slips", "whitelabel", "theme-engine", "scheduler", "services"],
                 "Accountant Manager" => ["dashboard", "transactions", "salaries", "wallets", "reports"],
                 "Marketing Manager" => ["strategies", "tasks", "guidelines", "performance"],
-                "Owner" => ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips", "scheduler"]
+                "Owner" => ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips", "scheduler", "services"]
             ]
         ],
         "quizzes" => [
@@ -423,7 +423,65 @@ function getDefaultDB() {
         "marketer_payouts" => [],
         "session_logs" => [],
         "emails" => [],
-        "calendar_events" => []
+        "calendar_events" => [],
+        "services" => [
+            [
+                "id" => "srv-tg-vip",
+                "title" => "VIP Trading Signals & Market Operations",
+                "description" => "Access high-frequency scalping opportunities, daily chart markups, and live market updates on Telegram.",
+                "category" => "Telegram Groups",
+                "price_one_month" => 6500.00,
+                "price_lifetime" => 35000.00,
+                "createdAt" => "2026-06-01T10:00:00Z"
+            ],
+            [
+                "id" => "srv-tg-mkt",
+                "title" => "Growth Hackers Inner Circle",
+                "description" => "Private networking and marketing automation strategies. Learn funnel hacking, scraping loops, and lead routing.",
+                "category" => "Telegram Groups",
+                "price_one_month" => 4500.00,
+                "price_lifetime" => 20000.00,
+                "createdAt" => "2026-06-02T11:00:00Z"
+            ]
+        ],
+        "service_purchases" => [
+            [
+                "id" => "pur-1",
+                "serviceId" => "srv-tg-vip",
+                "buyerName" => "Sahan Gunathilake",
+                "buyerEmail" => "student@brillix.com",
+                "buyerPhone" => "+94 75 222 3344",
+                "plan" => "One Month",
+                "paymentDate" => "2026-06-17",
+                "expireDate" => "2026-07-17",
+                "amount" => 6500.00,
+                "status" => "Active"
+            ],
+            [
+                "id" => "pur-2",
+                "serviceId" => "srv-tg-vip",
+                "buyerName" => "Duminda Rajapakse",
+                "buyerEmail" => "duminda@gmail.com",
+                "buyerPhone" => "+94 77 999 1122",
+                "plan" => "One Month",
+                "paymentDate" => "2026-05-13",
+                "expireDate" => "2026-06-12",
+                "amount" => 6500.00,
+                "status" => "Expired"
+            ],
+            [
+                "id" => "pur-3",
+                "serviceId" => "srv-tg-mkt",
+                "buyerName" => "Kanishka Bandara",
+                "buyerEmail" => "marketer@brillix.com",
+                "buyerPhone" => "+94 70 777 8899",
+                "plan" => "Lifetime",
+                "paymentDate" => "2026-06-07",
+                "expireDate" => null,
+                "amount" => 20000.00,
+                "status" => "Active"
+            ]
+        ]
     ];
 }
 
@@ -444,7 +502,7 @@ function readDB() {
     // Auto-migrate and seed new marketing and financial schemas if missing
     $defaults = getDefaultDB();
     $modified = false;
-    foreach (['marketingStrategies', 'marketingTasks', 'brandGuidelines', 'campaignPerformances', 'wallets', 'salaries', 'expenses', 'transactions', 'marketer_payouts', 'session_logs', 'emails', 'calendar_events', 'withdrawal_requests'] as $table) {
+    foreach (['marketingStrategies', 'marketingTasks', 'brandGuidelines', 'campaignPerformances', 'wallets', 'salaries', 'expenses', 'transactions', 'marketer_payouts', 'session_logs', 'emails', 'calendar_events', 'withdrawal_requests', 'services', 'service_purchases'] as $table) {
         if (!isset($data[$table])) {
             $data[$table] = $defaults[$table];
             $modified = true;
@@ -471,6 +529,10 @@ function readDB() {
                 $data['users'][$idx]['role'] = 'Accountant Manager';
                 $modified = true;
             }
+            if (isset($u['role']) && $u['role'] === 'Marketing Team') {
+                $data['users'][$idx]['role'] = 'Marketers';
+                $modified = true;
+            }
         }
     }
     // Upgrade settings roleFeatures mapping from Finance Team to Accountant Manager
@@ -479,7 +541,13 @@ function readDB() {
         unset($data['settings']['roleFeatures']['Finance Team']);
         $modified = true;
     }
-    // Upgrade Operations Manager features to include whitelabel, theme-engine, and scheduler
+    // Upgrade settings roleFeatures mapping from Marketing Team to Marketers
+    if (isset($data['settings']['roleFeatures']['Marketing Team'])) {
+        $data['settings']['roleFeatures']['Marketers'] = $data['settings']['roleFeatures']['Marketing Team'];
+        unset($data['settings']['roleFeatures']['Marketing Team']);
+        $modified = true;
+    }
+    // Upgrade Operations Manager features to include whitelabel, theme-engine, scheduler, and services
     if (isset($data['settings']['roleFeatures']['Operations Manager'])) {
         if (!in_array('whitelabel', $data['settings']['roleFeatures']['Operations Manager'])) {
             $data['settings']['roleFeatures']['Operations Manager'][] = 'whitelabel';
@@ -493,11 +561,19 @@ function readDB() {
             $data['settings']['roleFeatures']['Operations Manager'][] = 'scheduler';
             $modified = true;
         }
+        if (!in_array('services', $data['settings']['roleFeatures']['Operations Manager'])) {
+            $data['settings']['roleFeatures']['Operations Manager'][] = 'services';
+            $modified = true;
+        }
     }
-    // Upgrade Owner features to include scheduler
+    // Upgrade Owner features to include scheduler and services
     if (isset($data['settings']['roleFeatures']['Owner'])) {
         if (!in_array('scheduler', $data['settings']['roleFeatures']['Owner'])) {
             $data['settings']['roleFeatures']['Owner'][] = 'scheduler';
+            $modified = true;
+        }
+        if (!in_array('services', $data['settings']['roleFeatures']['Owner'])) {
+            $data['settings']['roleFeatures']['Owner'][] = 'services';
             $modified = true;
         }
     }

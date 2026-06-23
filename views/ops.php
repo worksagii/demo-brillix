@@ -100,6 +100,28 @@ if (empty($chartLabels)) {
 
 // Filter student list
 $studentUsers = array_filter($users, function($u) { return $u['role'] === 'Student'; });
+$promotableStudents = array_filter($users, function($u) use ($payments) {
+    if ($u['role'] !== 'Student' || $u['status'] !== 'Active') {
+        return false;
+    }
+    $myPayments = array_filter($payments, function($p) use ($u) {
+        return $p['studentId'] === $u['id'];
+    });
+    if (empty($myPayments)) {
+        return false;
+    }
+    $hasApproved = false;
+    foreach ($myPayments as $p) {
+        $status = $p['status'] ?? '';
+        if ($status === 'Pending' || $status === 'Rejected') {
+            return false;
+        }
+        if ($status === 'Approved') {
+            $hasApproved = true;
+        }
+    }
+    return $hasApproved;
+});
 $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lecturer'; });
 
 ?>
@@ -520,12 +542,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                         </div>
                         <div>
                             <label class="text-slate-400 block mb-1">Category Domain</label>
-                            <select id="course-category-f" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white">
-                                <option value="Software Engineering">Software Engineering</option>
-                                <option value="Information Systems">Information Systems</option>
-                                <option value="Digital Marketing">Digital Marketing</option>
-                                <option value="Commerce & Accounting">Commerce & Accounting</option>
-                            </select>
+                            <input type="text" id="course-category-f" placeholder="e.g. Crypto Trading, Digital Marketing..." class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
                         </div>
                         <div>
                             <label class="text-slate-400 block mb-1">Syllabus Instructor</label>
@@ -1127,15 +1144,15 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         <!-- Tab: Marketer Commissions -->
         <div id="tab-content-marketer-commissions" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
-                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Marketer Course Commissions</h1>
-                <p class="text-slate-400 text-sm mt-1">Configure manual LKR commission payouts earned by affiliate marketers for each course enrollment.</p>
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">Marketer Course & Service Commissions</h1>
+                <p class="text-slate-400 text-sm mt-1">Configure manual LKR commission payouts earned by affiliate marketers for each course enrollment and service subscription.</p>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <!-- Course List with Commission Info -->
+                <!-- Course & Service List with Commission Info -->
                 <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
                     <h3 class="font-bold text-sm mb-4 text-white">Course Commissions Registry</h3>
-                    <div class="space-y-3">
+                    <div class="space-y-3 mb-8">
                         <?php foreach ($courses as $c): 
                             $comm = isset($c['marketerCommission']) ? (float)$c['marketerCommission'] : 0.0;
                         ?>
@@ -1165,6 +1182,49 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                             <p class="text-slate-500 italic text-center py-4">No courses registered in the system.</p>
                         <?php endif; ?>
                     </div>
+
+                    <h3 class="font-bold text-sm mb-4 text-white border-t border-slate-800 pt-6">Service Commissions Registry</h3>
+                    <div class="space-y-3">
+                        <?php foreach ($services as $srv): 
+                            $commOneMonth = isset($srv['marketerCommission_one_month']) ? (float)$srv['marketerCommission_one_month'] : 0.0;
+                            $commLifetime = isset($srv['marketerCommission_lifetime']) ? (float)$srv['marketerCommission_lifetime'] : 0.0;
+                        ?>
+                            <div class="p-4 bg-slate-900 rounded-lg border border-slate-800 hover:border-slate-750 transition flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-xs">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 bg-blue-950 border border-blue-800 text-blue-400 rounded flex items-center justify-center shrink-0">
+                                        <i data-lucide="message-square" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-sm text-slate-100"><?= htmlspecialchars($srv['title']) ?></h4>
+                                        <p class="text-slate-400 font-mono">
+                                            1 Month: Rs. <?= number_format($srv['price_one_month'], 2) ?> | 
+                                            Lifetime: Rs. <?= number_format($srv['price_lifetime'], 2) ?>
+                                        </p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
+                                    <div class="text-right">
+                                        <span class="text-[10px] text-slate-500 block uppercase font-mono">Marketer Commission</span>
+                                        <span class="text-[11px] font-semibold font-mono text-emerald-450 block">
+                                            1 Mo: Rs. <?= number_format($commOneMonth, 2) ?>
+                                        </span>
+                                        <span class="text-[11px] font-semibold font-mono text-emerald-400 block">
+                                            Life: Rs. <?= number_format($commLifetime, 2) ?>
+                                        </span>
+                                    </div>
+                                    <button 
+                                        onclick='openServiceCommissionEditor(<?= htmlspecialchars(json_encode($srv), ENT_QUOTES, 'UTF-8') ?>)'
+                                        class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded text-xs font-semibold transition shrink-0"
+                                    >
+                                        Edit Rate
+                                    </button>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                        <?php if (empty($services)): ?>
+                            <p class="text-slate-500 italic text-center py-4">No services registered in the system.</p>
+                        <?php endif; ?>
+                    </div>
                 </div>
 
                 <!-- Update Commission Form -->
@@ -1173,23 +1233,38 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                     
                     <div id="commission-editor-select-prompt" class="p-6 text-center text-slate-500 border border-dashed border-slate-850 rounded-lg">
                         <i data-lucide="percent" class="w-8 h-8 mx-auto text-slate-700 mb-2"></i>
-                        <p>Select a course on the left to configure its marketer commission.</p>
+                        <p>Select a course or service on the left to configure its marketer commission.</p>
                     </div>
 
                     <form id="commission-editor-form" onsubmit="handleCommissionSubmit(event)" class="space-y-4 hidden">
                         <input type="hidden" id="comm-course-id" />
                         <div>
-                            <label class="text-slate-400 block mb-1">Course Title</label>
+                            <label class="text-slate-400 block mb-1">Offering Title</label>
                             <input type="text" id="comm-course-title" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white opacity-60" readonly />
                         </div>
-                        <div>
+                        <div id="course-price-container">
                             <label class="text-slate-400 block mb-1">Course Price (LKR)</label>
                             <input type="text" id="comm-course-price" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white opacity-60" readonly />
                         </div>
-                        <div>
+                        <div id="course-commission-container">
                             <label class="text-slate-400 block mb-1">Marketer Commission Payout (LKR)</label>
-                            <input type="number" id="comm-marketer-amount" placeholder="e.g. 2500" class="w-full bg-slate-900 border border-slate-855 rounded px-2.5 py-2 text-white font-mono text-sm" required min="0" />
+                            <input type="number" id="comm-marketer-amount" placeholder="e.g. 2500" class="w-full bg-slate-900 border border-slate-855 rounded px-2.5 py-2 text-white font-mono text-sm" min="0" />
                             <p class="text-slate-500 text-[10px] mt-1">Specify the manual flat cash commission (in LKR) awarded to the marketer upon successful student payment verification.</p>
+                        </div>
+
+                        <!-- Service commission inputs -->
+                        <div id="service-commission-container" class="hidden space-y-4">
+                            <div>
+                                <div class="text-slate-400 block mb-1">One Month Price: <span id="lbl-srv-price-1mo" class="text-slate-300 font-mono"></span></div>
+                                <label class="text-slate-400 block mb-1">One Month Marketer Commission (LKR)</label>
+                                <input type="number" id="comm-srv-marketer-1mo" placeholder="e.g. 1000" class="w-full bg-slate-900 border border-slate-855 rounded px-2.5 py-2 text-white font-mono text-sm" min="0" />
+                            </div>
+                            <div>
+                                <div class="text-slate-400 block mb-1">Lifetime Price: <span id="lbl-srv-price-life" class="text-slate-300 font-mono"></span></div>
+                                <label class="text-slate-400 block mb-1">Lifetime Marketer Commission (LKR)</label>
+                                <input type="number" id="comm-srv-marketer-life" placeholder="e.g. 3000" class="w-full bg-slate-900 border border-slate-855 rounded px-2.5 py-2 text-white font-mono text-sm" min="0" />
+                            </div>
+                            <p class="text-slate-500 text-[10px] mt-1">Specify the manual flat cash commission (in LKR) awarded to the marketer for each subscription plan.</p>
                         </div>
 
                         <div class="flex gap-2 pt-2">
@@ -1221,7 +1296,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-800">
-                            <?php foreach ($studentUsers as $stu): 
+                            <?php foreach ($promotableStudents as $stu): 
                                 $attMkt = 'None';
                                 if (isset($stu['registeredByName'])) {
                                     $attMkt = $stu['registeredByName'];
@@ -1258,7 +1333,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
-                            <?php if (empty($studentUsers)): ?>
+                            <?php if (empty($promotableStudents)): ?>
                                 <tr><td colspan="5" class="py-4 text-center text-slate-500">No student profiles found.</td></tr>
                             <?php endif; ?>
                         </tbody>
@@ -1378,7 +1453,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                         </div>
                         <div>
                             <label class="text-slate-400 block mb-1">Email Address</label>
-                            <input type="email" id="user-email" placeholder="staff@brillix.com" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                            <input type="email" id="user-email" placeholder="staff@academyerp.com" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
                         </div>
                         <div>
                             <label id="user-username-label" class="text-slate-400 block mb-1">Username (Required)</label>
@@ -1512,7 +1587,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                 <!-- Locales / yields -->
                 <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel space-y-4">
                     <h3 class="font-bold text-sm text-slate-200">Locales & Commission Yields</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                             <label class="text-slate-400 block mb-1">Default Country Region</label>
                             <input type="text" id="sett-country" value="<?= htmlspecialchars(isset($settings['country']) ? $settings['country'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
@@ -1524,14 +1599,6 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                         <div>
                             <label class="text-slate-400 block mb-1">Currency Symbol</label>
                             <input type="text" id="sett-symbol" value="<?= htmlspecialchars(isset($settings['currencySymbol']) ? $settings['currencySymbol'] : '') ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
-                        </div>
-                        <div>
-                            <label class="text-slate-400 block mb-1">System Language Mode</label>
-                            <select id="sett-lang" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white">
-                                <option value="English" <?= $activeLang === 'English' ? 'selected' : '' ?>>English</option>
-                                <option value="Sinhalese (Sri Lanka)" <?= $activeLang === 'Sinhalese (Sri Lanka)' ? 'selected' : '' ?>>Sinhalese</option>
-                                <option value="Tamil (Sri Lanka)" <?= $activeLang === 'Tamil (Sri Lanka)' ? 'selected' : '' ?>>Tamil</option>
-                            </select>
                         </div>
                     </div>
 
@@ -1953,6 +2020,41 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         document.getElementById('comm-course-price').value = "Rs. " + Number(course.price).toLocaleString();
         document.getElementById('comm-marketer-amount').value = course.marketerCommission || 0;
 
+        // Adjust fields visibility
+        document.getElementById('course-price-container').classList.remove('hidden');
+        document.getElementById('course-commission-container').classList.remove('hidden');
+        document.getElementById('service-commission-container').classList.add('hidden');
+
+        // Set required fields
+        document.getElementById('comm-marketer-amount').required = true;
+        document.getElementById('comm-srv-marketer-1mo').required = false;
+        document.getElementById('comm-srv-marketer-life').required = false;
+
+        document.getElementById('commission-editor-select-prompt').classList.add('hidden');
+        document.getElementById('commission-editor-form').classList.remove('hidden');
+    }
+
+    function openServiceCommissionEditor(service) {
+        document.getElementById('commission-form-header').innerText = "Configure: " + service.title;
+        document.getElementById('comm-course-id').value = service.id;
+        document.getElementById('comm-course-title').value = service.title;
+
+        document.getElementById('lbl-srv-price-1mo').innerText = "Rs. " + Number(service.price_one_month).toLocaleString();
+        document.getElementById('lbl-srv-price-life').innerText = "Rs. " + Number(service.price_lifetime).toLocaleString();
+
+        document.getElementById('comm-srv-marketer-1mo').value = service.marketerCommission_one_month || 0;
+        document.getElementById('comm-srv-marketer-life').value = service.marketerCommission_lifetime || 0;
+
+        // Adjust fields visibility
+        document.getElementById('course-price-container').classList.add('hidden');
+        document.getElementById('course-commission-container').classList.add('hidden');
+        document.getElementById('service-commission-container').classList.remove('hidden');
+
+        // Set required fields
+        document.getElementById('comm-marketer-amount').required = false;
+        document.getElementById('comm-srv-marketer-1mo').required = true;
+        document.getElementById('comm-srv-marketer-life').required = true;
+
         document.getElementById('commission-editor-select-prompt').classList.add('hidden');
         document.getElementById('commission-editor-form').classList.remove('hidden');
     }
@@ -1963,6 +2065,8 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         document.getElementById('comm-course-title').value = "";
         document.getElementById('comm-course-price').value = "";
         document.getElementById('comm-marketer-amount').value = "";
+        document.getElementById('comm-srv-marketer-1mo').value = "";
+        document.getElementById('comm-srv-marketer-life').value = "";
 
         document.getElementById('commission-editor-select-prompt').classList.remove('hidden');
         document.getElementById('commission-editor-form').classList.add('hidden');
@@ -1970,20 +2074,38 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
 
     function handleCommissionSubmit(e) {
         e.preventDefault();
-        const courseId = document.getElementById('comm-course-id').value;
-        const marketerCommission = document.getElementById('comm-marketer-amount').value;
+        const targetId = document.getElementById('comm-course-id').value;
+        if (!targetId) return;
 
-        if (!courseId) return;
+        if (targetId.startsWith('srv-')) {
+            const commOneMonth = document.getElementById('comm-srv-marketer-1mo').value;
+            const commLifetime = document.getElementById('comm-srv-marketer-life').value;
 
-        fetch('api.php?action=courses&id=' + courseId, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ marketerCommission: parseFloat(marketerCommission) })
-        })
-        .then(res => res.json())
-        .then(data => {
-            showStatusAlert('Marketer commission configured successfully!', 'success', () => { window.location.reload(); });
-        });
+            fetch('api.php?action=services&id=' + targetId, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    marketerCommission_one_month: parseFloat(commOneMonth),
+                    marketerCommission_lifetime: parseFloat(commLifetime)
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                showStatusAlert('Marketer service commissions configured successfully!', 'success', () => { window.location.reload(); });
+            });
+        } else {
+            const marketerCommission = document.getElementById('comm-marketer-amount').value;
+
+            fetch('api.php?action=courses&id=' + targetId, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ marketerCommission: parseFloat(marketerCommission) })
+            })
+            .then(res => res.json())
+            .then(data => {
+                showStatusAlert('Marketer course commission configured successfully!', 'success', () => { window.location.reload(); });
+            });
+        }
     }
 
     function promoteStudentToMarketer(studentId, studentName, currentUsername) {
@@ -2733,7 +2855,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         const country = document.getElementById('sett-country').value;
         const currency = document.getElementById('sett-currency').value;
         const currencySymbol = document.getElementById('sett-symbol').value;
-        const language = document.getElementById('sett-lang').value;
+        const language = '<?= $activeLang ?>';
         const systemFont = document.getElementById('sett-font').value;
         const commissionPercentageMarketer = document.getElementById('sett-comm-marketer').value;
         const commissionPercentageStudent = document.getElementById('sett-comm-student').value;

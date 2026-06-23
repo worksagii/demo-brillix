@@ -278,7 +278,7 @@ if (count($campaignPerformances) > 0) {
                         </div>
                         <div>
                             <label class="text-slate-400 block mb-1">Email Address</label>
-                            <input type="email" id="user-email" placeholder="marketer@brillix.com" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                            <input type="email" id="user-email" placeholder="marketer@academyerp.com" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
                         </div>
                         <div>
                             <label id="user-username-label" class="text-slate-400 block mb-1">Username (Required)</label>
@@ -846,7 +846,7 @@ if (count($campaignPerformances) > 0) {
         <div id="tab-content-my-students" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">My Registered Students</h1>
-                <p class="text-slate-400 text-sm mt-1">A real-time overview of the students you have registered under Brillix Academy, including their course enrollment and payment audit statuses.</p>
+                <p class="text-slate-400 text-sm mt-1">A real-time overview of the students you have registered under Academy ERP, including their course enrollment and payment audit statuses.</p>
             </div>
 
             <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">

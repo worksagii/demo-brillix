@@ -17,7 +17,7 @@ function escapeSqlVal($val) {
 
 function generateMySQLDump($db) {
     $sql = "-- =========================================================\n";
-    $sql .= "-- Brillix Academy ERP Master MySQL Database Backup Dump\n";
+    $sql .= "-- Academy ERP Master MySQL Database Backup Dump\n";
     $sql .= "-- Generated At: " . date('c') . "\n";
     $sql .= "-- Target System compatibility: MySQL 5.7+ / 8.0+\n";
     $sql .= "-- =========================================================\n\n";
@@ -350,7 +350,7 @@ function outputZipBackup($db) {
     $zip->addFromString('database_backup.sql', generateMySQLDump($db));
 
     // 3. README
-    $readme = "# Brillix ERP Administrative Backup Archive\n\n";
+    $readme = "# Academy ERP Administrative Backup Archive\n\n";
     $readme .= "## Metadata\n";
     $readme .= "- **Date Generated**: " . date('r') . "\n";
     $readme .= "- **Total Users Accounted**: " . count(isset($db['users']) ? $db['users'] : []) . "\n";
@@ -370,7 +370,7 @@ function outputZipBackup($db) {
     $timeStr = date('H-i-s');
     header('Content-Type: application/zip');
     header('Content-Length: ' . filesize($filename));
-    header('Content-Disposition: attachment; filename="brillix_backup_bundle_' . $dateStr . '_' . $timeStr . '.zip"');
+    header('Content-Disposition: attachment; filename="academy_erp_backup_bundle_' . $dateStr . '_' . $timeStr . '.zip"');
     
     // Clean buffers
     ob_clean();

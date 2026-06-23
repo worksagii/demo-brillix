@@ -79,7 +79,7 @@ function sendResponse($data, $statusCode = 200) {
                     return null;
                 }
                 // Mask names
-                $academyDisplayName = isset($rawDb['settings']['academyName']) ? $rawDb['settings']['academyName'] : "Brillix Academy";
+                $academyDisplayName = isset($rawDb['settings']['academyName']) ? $rawDb['settings']['academyName'] : "Academy ERP";
                 if (isset($val['lecturerId']) && isset($superAdminIds[$val['lecturerId']])) {
                     $val['lecturerName'] = $academyDisplayName;
                 }
@@ -108,6 +108,16 @@ function sendError($message, $statusCode = 400) {
     sendResponse(['error' => $message], $statusCode);
 }
 
+function generateRandomPassword($length = 10) {
+    $chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    $password = '';
+    $max = strlen($chars) - 1;
+    for ($i = 0; $i < $length; $i++) {
+        $password .= $chars[random_int(0, $max)];
+    }
+    return $password;
+}
+
 function requireAuth() {
     $user = getCurrentUser();
     if (!$user) {
@@ -125,7 +135,7 @@ function requireRoles($roles) {
 }
 
 function sendCredentialsEmail($email, $fullName, $role, $username, $password, &$db) {
-    $subject = "Welcome to Brillix Academy - Your Credentials";
+    $subject = "Welcome to Academy ERP - Your Credentials";
     
     // Resolve dynamic system link
     $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443) ? "https://" : "http://";
@@ -139,7 +149,7 @@ function sendCredentialsEmail($email, $fullName, $role, $username, $password, &$
     $systemLink = $protocol . $host . $uri . "index.php";
 
     $message = "Hello " . $fullName . ",\n\n";
-    $message .= "Your " . $role . " account has been successfully created in the Brillix Academy ERP.\n\n";
+    $message .= "Your " . $role . " account has been successfully created in the Academy ERP.\n\n";
     $message .= "Here are your login credentials:\n";
     $message .= "----------------------------------------\n";
     $message .= "System Portal: " . $systemLink . "\n";
@@ -147,11 +157,11 @@ function sendCredentialsEmail($email, $fullName, $role, $username, $password, &$
     $message .= "Personal Key:  " . $password . "\n";
     $message .= "----------------------------------------\n\n";
     $message .= "Please use these details to access your portal.\n\n";
-    $message .= "Best Regards,\nBrillix Academy Administration";
+    $message .= "Best Regards,\nAcademy ERP Administration";
 
     // Set headers
-    $headers = "From: no-reply@brillixacademy.com\r\n";
-    $headers .= "Reply-To: support@brillixacademy.com\r\n";
+    $headers = "From: no-reply@academyerp.com\r\n";
+    $headers .= "Reply-To: support@academyerp.com\r\n";
     $headers .= "X-Mailer: PHP/" . phpversion();
 
     // 1. Try to send via standard PHP mail
@@ -342,20 +352,34 @@ switch ($action) {
             $newEmail = isset($newUserFields['email']) ? trim($newUserFields['email']) : '';
             $newUsername = isset($newUserFields['username']) ? trim($newUserFields['username']) : '';
 
-            // Auto-generate student username sequentially (starting from CRN 110)
+            // Auto-generate student username sequentially (CRN, globally unique across ALL users)
+            // CRITICAL FIX: Scan ALL users regardless of role.
+            // When a student is promoted to Marketer, their username changes CRN → MRN,
+            // but the numeric slot is permanently consumed. We must scan:
+            //   1. CRN xxx usernames (current students)
+            //   2. MRN xxx usernames (promoted students whose number was originally a CRN)
+            //   3. The crnId field (immutable record of the original CRN assignment)
             if ($roleToCreate === 'Student') {
-                $maxStudentNum = 109;
+                $usedCrnNums = [];
                 foreach ($db['users'] as $u) {
-                    if (isset($u['role']) && $u['role'] === 'Student' && isset($u['username'])) {
-                        if (preg_match('/^CRN\s*(\d+)$/i', trim($u['username']), $matches)) {
-                            $num = (int)$matches[1];
-                            if ($num > $maxStudentNum) {
-                                $maxStudentNum = $num;
-                            }
-                        }
+                    if (isset($u['status']) && $u['status'] === 'Rejected') {
+                        continue;
+                    }
+                    // Scan CRN usernames
+                    if (isset($u['username']) && preg_match('/^(?:CRN|MRN)\s*(\d+)$/i', trim($u['username']), $m)) {
+                        $usedCrnNums[] = (int)$m[1];
+                    }
+                    // Scan crnId field (authoritative permanent record)
+                    if (isset($u['crnId']) && preg_match('/^(\d+)$/', trim((string)$u['crnId']), $m)) {
+                        $usedCrnNums[] = (int)$m[1];
                     }
                 }
-                $newUsername = 'CRN ' . ($maxStudentNum + 1);
+                // Gap-filling logic to find the lowest available CRN starting from 110
+                $candidate = 110;
+                while (in_array($candidate, $usedCrnNums)) {
+                    $candidate++;
+                }
+                $newUsername = 'CRN ' . $candidate;
             }
 
             // Username is required for all roles except Super Admin
@@ -415,11 +439,17 @@ switch ($action) {
             $suffix = rand(100, 999);
             $cleanName = preg_replace('/\s+/', '', $newUserFields['fullName']);
             
+            // Extract CRN number for permanent traceability (immutable after promotion)
+            $assignedCrnNum = null;
+            if ($roleToCreate === 'Student' && preg_match('/^CRN\s*(\d+)$/i', $newUsername, $crnMatch)) {
+                $assignedCrnNum = (int)$crnMatch[1];
+            }
+            
             $newUser = [
                 "id" => $rawId,
                 "email" => $newEmail,
                 "username" => $newUsername,
-                "password" => isset($newUserFields['password']) ? $newUserFields['password'] : 'pass123',
+                "password" => (!isset($newUserFields['password']) || trim($newUserFields['password']) === '') ? generateRandomPassword() : $newUserFields['password'],
                 "fullName" => $newUserFields['fullName'],
                 "role" => $newUserFields['role'],
                 "status" => ($newUserFields['role'] === 'Student') ? 'Pending Approval' : (isset($newUserFields['status']) ? $newUserFields['status'] : 'Active'),
@@ -433,7 +463,11 @@ switch ($action) {
                 "bankName" => isset($newUserFields['bankName']) ? trim($newUserFields['bankName']) : '',
                 "bankBranch" => isset($newUserFields['bankBranch']) ? trim($newUserFields['bankBranch']) : '',
                 "bankAccountNumber" => isset($newUserFields['bankAccountNumber']) ? trim($newUserFields['bankAccountNumber']) : '',
-                "bankAccountHolder" => isset($newUserFields['bankAccountHolder']) ? trim($newUserFields['bankAccountHolder']) : ''
+                "bankAccountHolder" => isset($newUserFields['bankAccountHolder']) ? trim($newUserFields['bankAccountHolder']) : '',
+                // IMMUTABLE: crnId stores the numeric CRN assigned at registration.
+                // This field is NEVER changed, even if the user is promoted (CRN → MRN).
+                // It is used by the global ID counter to permanently reserve the slot.
+                "crnId" => $assignedCrnNum
             ];
 
             $db['users'][] = $newUser;
@@ -762,6 +796,30 @@ switch ($action) {
             $db['users'] = array_values(array_filter($db['users'], function($u) use ($targetId) {
                 return $u['id'] !== $targetId;
             }));
+
+            // Clean up related student records to prevent ghost entries
+            if ($targetUserRole === 'Student') {
+                if (isset($db['payments'])) {
+                    $db['payments'] = array_values(array_filter($db['payments'], function($p) use ($targetId) {
+                        return $p['studentId'] !== $targetId;
+                    }));
+                }
+                if (isset($db['enrollments'])) {
+                    $db['enrollments'] = array_values(array_filter($db['enrollments'], function($e) use ($targetId) {
+                        return $e['studentId'] !== $targetId;
+                    }));
+                }
+                if (isset($db['service_purchases'])) {
+                    $db['service_purchases'] = array_values(array_filter($db['service_purchases'], function($sp) use ($targetId) {
+                        return $sp['buyerId'] !== $targetId;
+                    }));
+                }
+                if (isset($db['marketer_payouts'])) {
+                    $db['marketer_payouts'] = array_values(array_filter($db['marketer_payouts'], function($mp) use ($targetId) {
+                        return $mp['studentId'] !== $targetId;
+                    }));
+                }
+            }
 
             writeDB($db);
 
@@ -1209,7 +1267,7 @@ switch ($action) {
             sendResponse($record);
         } elseif ($method === 'PUT') {
             // Accountant Manager verifying bank slips
-            requireRoles(['Super Admin', 'Accountant Manager']);
+            requireRoles(['Accountant Manager']);
             $payId = isset($_GET['id']) ? $_GET['id'] : '';
             if (empty($payId)) sendError('Payment ID required.');
 
@@ -1331,25 +1389,39 @@ switch ($action) {
                         $db['marketer_payouts'] = [];
                     }
 
-                    // Enforce "marketer can earn commission for at most one course sale per student"
+                    // Enforce "marketer can earn commission for at most one of the same course/service sale per student"
                     $alreadyEarned = false;
                     foreach ($db['marketer_payouts'] as $mp) {
-                        if ($mp['marketerId'] === $mktId && $mp['studentId'] === $studentId && $mp['amount'] > 0) {
+                        if ($mp['marketerId'] === $mktId && $mp['studentId'] === $studentId && $mp['courseId'] === $courseId && $mp['amount'] > 0) {
                             $alreadyEarned = true;
                             break;
                         }
                     }
 
                     if (!$alreadyEarned) {
-                        // Lookup course to get manual marketer commission
-                        $courseComm = 0.0;
-                        foreach ($db['courses'] as $crs) {
-                            if ($crs['id'] === $courseId) {
-                                $courseComm = isset($crs['marketerCommission']) ? (float)$crs['marketerCommission'] : 0.0;
-                                break;
+                        $marketerShare = 0.0;
+                        if (strpos($courseId, ':') !== false) {
+                            // Service purchase: format is serviceId:plan
+                            list($serviceId, $plan) = explode(':', $courseId, 2);
+                            foreach ($db['services'] as $srv) {
+                                if ($srv['id'] === $serviceId) {
+                                    if ($plan === 'Lifetime') {
+                                        $marketerShare = isset($srv['marketerCommission_lifetime']) ? (float)$srv['marketerCommission_lifetime'] : 0.0;
+                                    } else {
+                                        $marketerShare = isset($srv['marketerCommission_one_month']) ? (float)$srv['marketerCommission_one_month'] : 0.0;
+                                    }
+                                    break;
+                                }
+                            }
+                        } else {
+                            // Course enrollment
+                            foreach ($db['courses'] as $crs) {
+                                if ($crs['id'] === $courseId) {
+                                    $marketerShare = isset($crs['marketerCommission']) ? (float)$crs['marketerCommission'] : 0.0;
+                                    break;
+                                }
                             }
                         }
-                        $marketerShare = $courseComm;
 
                         $db['marketer_payouts'][] = [
                             "id" => "mktpay-" . round(microtime(true) * 1000) . "-" . rand(10, 99),
@@ -1421,7 +1493,43 @@ switch ($action) {
                         }
                     }
                 } else {
-                    $db['payments'][$foundIndex]['status'] = 'Rejected';
+                    // ── HARD-DELETE CASCADE ON PAYMENT REJECTION ──────────────────────────
+                    // Completely purge the student and all their associated records so that
+                    // their email and CRN are fully freed up for re-registration.
+                    $studentId = isset($pay['studentId']) ? $pay['studentId'] : '';
+
+                    // 1. Remove the payment record itself
+                    unset($db['payments'][$foundIndex]);
+                    $db['payments'] = array_values($db['payments']);
+
+                    if (!empty($studentId)) {
+                        // 2. Hard-delete the student user record
+                        $db['users'] = array_values(array_filter($db['users'], function($u) use ($studentId) {
+                            return $u['id'] !== $studentId;
+                        }));
+
+                        // 3. Delete all enrollments tied to this student
+                        if (isset($db['enrollments'])) {
+                            $db['enrollments'] = array_values(array_filter($db['enrollments'], function($e) use ($studentId) {
+                                return $e['studentId'] !== $studentId;
+                            }));
+                        }
+
+                        // 4. Delete all service purchases tied to this student
+                        if (isset($db['service_purchases'])) {
+                            $db['service_purchases'] = array_values(array_filter($db['service_purchases'], function($sp) use ($studentId) {
+                                return !isset($sp['buyerId']) || $sp['buyerId'] !== $studentId;
+                            }));
+                        }
+
+                        // 5. Delete any pending marketer payout records tied to this student
+                        if (isset($db['marketer_payouts'])) {
+                            $db['marketer_payouts'] = array_values(array_filter($db['marketer_payouts'], function($mp) use ($studentId) {
+                                return !isset($mp['studentId']) || $mp['studentId'] !== $studentId;
+                            }));
+                        }
+                    }
+                    // ── END CASCADE DELETE ─────────────────────────────────────────────────
                 }
 
                 appendAudit($user['id'], $user['fullName'], $user['role'], 'Payment Slip Rejected', "Rejected payment ID {$pay['id']}");
@@ -2334,7 +2442,7 @@ switch ($action) {
                             "courseTitle" => $course['title'],
                             "uniqueId" => $uniqueCertId,
                             "issuedAt" => date('c'),
-                            "qrCodeContent" => "https://brillixacademy.com/verify/$uniqueCertId"
+                            "qrCodeContent" => "https://academyerp.com/verify/$uniqueCertId"
                         ];
                     }
                 }
@@ -2567,6 +2675,8 @@ switch ($action) {
             if (isset($input['category'])) $db['services'][$foundIndex]['category'] = trim($input['category']);
             if (isset($input['price_one_month'])) $db['services'][$foundIndex]['price_one_month'] = (float)$input['price_one_month'];
             if (isset($input['price_lifetime'])) $db['services'][$foundIndex]['price_lifetime'] = (float)$input['price_lifetime'];
+            if (isset($input['marketerCommission_one_month'])) $db['services'][$foundIndex]['marketerCommission_one_month'] = (float)$input['marketerCommission_one_month'];
+            if (isset($input['marketerCommission_lifetime'])) $db['services'][$foundIndex]['marketerCommission_lifetime'] = (float)$input['marketerCommission_lifetime'];
             
             writeDB($db);
             sendResponse(['success' => true, 'service' => $db['services'][$foundIndex]]);
@@ -2890,6 +3000,15 @@ switch ($action) {
             return isset($u['role']) && $u['role'] !== 'Student' && $u['role'] !== 'Marketers';
         }));
         
+        // Reset staff profile images and bank details to clean values
+        foreach ($db['users'] as $k => $u) {
+            $db['users'][$k]['profileImage'] = '';
+            $db['users'][$k]['bankName'] = '';
+            $db['users'][$k]['bankBranch'] = '';
+            $db['users'][$k]['bankAccountNumber'] = '';
+            $db['users'][$k]['bankAccountHolder'] = '';
+        }
+        
         // 2. Clear all activity/transaction tables (courses, services, payments, transactions, etc.)
         $tablesToClear = [
             'courses', 'lessons', 'resources', 'enrollments', 'payments', 
@@ -2911,15 +3030,45 @@ switch ($action) {
             ["id" => "wlt-2", "name" => "Sampath Bank", "balance" => 750000.00, "createdAt" => "2026-06-01T08:00:00Z"],
             ["id" => "wlt-3", "name" => "Petty Cash Wallet", "balance" => 25000.00, "createdAt" => "2026-06-01T08:00:00Z"]
         ];
+
+        // 3. Reset branding and academy settings to clean defaults for resale
+        if (isset($db['settings'])) {
+            $db['settings']['academyName'] = 'Academy ERP';
+            $db['settings']['academyLogo'] = '';
+            $db['settings']['academyDescription'] = '';
+            $db['settings']['contactEmail'] = '';
+            $db['settings']['contactPhone'] = '';
+            $db['settings']['websiteUrl'] = '';
+            $db['settings']['bankAccounts'] = [];
+            
+            if (isset($db['settings']['certificateTemplate'])) {
+                $db['settings']['certificateTemplate']['headerText'] = 'ACADEMY CERTIFICATE OF EXCELLENCE';
+            }
+            if (isset($db['settings']['invoiceTemplate'])) {
+                $db['settings']['invoiceTemplate']['headerNotes'] = 'Academy ERP - Automated Institutional Invoice';
+                $db['settings']['invoiceTemplate']['footerNotes'] = 'Thank you for partnering with us. For any billing support, query options are accessible via the portal support tickets.';
+                $db['settings']['invoiceTemplate']['termsAndConditions'] = 'All course registrations remain subject to regular payments terms. Verified slips are logged and audited.';
+            }
+        }
+
+        // 4. Clear all uploaded files inside the uploads directory
+        if (defined('UPLOADS_DIR') && is_dir(UPLOADS_DIR)) {
+            $files = glob(UPLOADS_DIR . '/*');
+            foreach ($files as $file) {
+                if (is_file($file)) {
+                    @unlink($file);
+                }
+            }
+        }
         
-        // 3. Log this action anonymously as "System Administration" so it remains traceable but Super Admin stays anonymous
+        // 5. Log this action anonymously as "System Administration" so it remains traceable but Super Admin stays anonymous
         $db['logs'][] = [
             "id" => "log-" . round(microtime(true) * 1000),
             "userId" => "system",
             "userName" => "System Administration",
             "role" => "System",
             "action" => "System Database Reset",
-            "details" => "Cleared all activities (Students, Marketers, Transactions, Courses, Services) while retaining core staff/lecturer credentials and system configuration.",
+            "details" => "Cleared all activities, staff branding/assets, and customized settings to prepare a clean system for resale.",
             "ipAddress" => isset($_SERVER['HTTP_X_FORWARDED_FOR']) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : (isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '127.0.0.1'),
             "browser" => isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : 'Agent Client Parser',
             "time" => date('c')

@@ -237,15 +237,7 @@ foreach ($myStudents as $s) {
                         <label class="text-slate-400 block mb-1">Correspondence Email Address</label>
                         <input type="email" id="mkt-reg-email" placeholder="student@gmail.com" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
                     </div>
-                    <div>
-                        <label class="text-slate-400 block mb-1">Personal Key (Auto-Generated)</label>
-                        <div class="relative flex items-center">
-                            <input type="password" id="mkt-reg-password" placeholder="Auto-generated passkey" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 pr-10 text-white" readonly required />
-                            <button type="button" onclick="togglePasswordVisibility('mkt-reg-password', this)" class="absolute right-3 text-slate-500 hover:text-white transition focus:outline-none">
-                                <i data-lucide="eye" class="w-4 h-4"></i>
-                            </button>
-                        </div>
-                    </div>
+
                     <div>
                         <label class="text-slate-400 block mb-1">Country Region</label>
                         <input type="text" id="mkt-reg-country" value="Sri Lanka" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
@@ -768,7 +760,7 @@ foreach ($myStudents as $s) {
         const phone = document.getElementById('mkt-reg-phone').value;
         const nic = document.getElementById('mkt-reg-nic').value;
         const email = document.getElementById('mkt-reg-email').value;
-        const password = document.getElementById('mkt-reg-password').value;
+        const password = document.getElementById('mkt-reg-password') ? document.getElementById('mkt-reg-password').value : '';
         const country = document.getElementById('mkt-reg-country').value;
         const courseId = document.getElementById('mkt-reg-course').value;
         const addedBy = document.getElementById('mkt-reg-addedby').value;

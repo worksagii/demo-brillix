@@ -64,7 +64,7 @@ $studentsListForServices = array_filter($users, function($u) {
                         </span>
                         <div>
                             <h4 class="font-bold text-base text-slate-100 group-hover:text-blue-400 transition-colors mt-2"><?= htmlspecialchars($srv['title']) ?></h4>
-                            <p class="text-slate-400 text-xs mt-2 leading-relaxed mb-4"><?= htmlspecialchars($srv['description'] ?? 'No description.') ?></p>
+                            <p class="text-slate-400 text-xs mt-2 leading-relaxed mb-4 whitespace-pre-line"><?= nl2br(htmlspecialchars($srv['description'] ?? 'No description.')) ?></p>
                             
                             <div class="grid grid-cols-2 gap-2 border-t border-slate-800/60 pt-3.5 mt-3 text-xs">
                                 <div>
@@ -265,7 +265,7 @@ $studentsListForServices = array_filter($users, function($u) {
                 </div>
                 <div>
                     <label class="text-slate-400 block mb-1">Email Address</label>
-                    <input type="email" id="buyer-form-email" placeholder="student@brillix.com" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                    <input type="email" id="buyer-form-email" placeholder="student@academyerp.com" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
                 </div>
                 <div>
                     <label class="text-slate-400 block mb-1">Contact Phone</label>

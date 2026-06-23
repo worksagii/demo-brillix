@@ -14,7 +14,7 @@ $expenses = isset($db['expenses']) ? $db['expenses'] : [];
 $transactions = isset($db['transactions']) ? $db['transactions'] : [];
 $isSuperAdmin = ($activeRole === 'Super Admin');
 $allowedFeatures = $isSuperAdmin 
-    ? ["users", "courses", "scheduler", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips", "services"]
+    ? ["users", "courses", "scheduler", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "services"]
     : (isset($settings['roleFeatures']['Owner']) ? $settings['roleFeatures']['Owner'] : ["users", "courses", "scheduler", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "services"]);
 
 if ($currentUser['role'] === 'Owner') {
@@ -362,7 +362,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                         </div>
                         <div>
                             <label class="text-slate-400 block mb-1">Email Address</label>
-                            <input type="email" id="user-email" placeholder="student@brillix.com" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                            <input type="email" id="user-email" placeholder="student@academyerp.com" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
                         </div>
                         <div>
                             <label class="text-slate-400 block mb-1">NIC (National Identity Card)</label>
@@ -553,12 +553,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                         </div>
                         <div>
                             <label class="text-slate-400 block mb-1">Category Domain</label>
-                            <select id="course-category-f" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white">
-                                <option value="Software Engineering">Software Engineering</option>
-                                <option value="Information Systems">Information Systems</option>
-                                <option value="Digital Marketing">Digital Marketing</option>
-                                <option value="Commerce & Accounting">Commerce & Accounting</option>
-                            </select>
+                            <input type="text" id="course-category-f" placeholder="e.g. Crypto Trading, Digital Marketing..." class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
                         </div>
                         <div>
                             <label class="text-slate-400 block mb-1">Syllabus Instructor</label>
@@ -2025,11 +2020,11 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
     }
 
     function handleResetSystem() {
-        if (!confirm("Are you sure you want to reset the system database? This will clear all transactions, students, marketers, courses, and services, but will retain all staff credentials and system settings.")) return;
+        if (!confirm("Are you sure you want to reset the system database? This will clean and reset the system for resale, clearing all transactions, courses, services, student and marketer profiles, uploaded files/slips, and customized branding details, while preserving core staff credentials.")) return;
         fetch('api.php?action=system-reset', { method: 'POST' })
         .then(res => res.json())
         .then(data => {
-            showStatusAlert('System database reset successfully. Activities cleared.', 'success', () => { window.location.reload(); });
+            showStatusAlert('System database reset successfully. Branding and files cleared for resale.', 'success', () => { window.location.reload(); });
             window.location.reload();
         });
     }

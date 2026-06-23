@@ -13,7 +13,26 @@ if (!defined('DB_FILE')) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : "Brillix Academy") ?> - Portal Authenticator</title>
+    <title><?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : "Academy ERP") ?> - Portal Authenticator</title>
+    
+    <!-- PWA Manifest & Mobile Styling Meta Tags -->
+    <link rel="manifest" href="manifest.json?v=2">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Academy ERP">
+    <link rel="apple-touch-icon" href="assets/logo.png">
+    
+    <!-- PWA Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('Service Worker registered successfully', reg.scope))
+                    .catch(err => console.error('Service Worker registration failed', err));
+            });
+        }
+    </script>
+
     <!-- Tailwind CSS Local -->
     <script src="assets/js/tailwind.js"></script>
     <!-- Lucide Icons Local Script -->
@@ -56,7 +75,7 @@ if (!defined('DB_FILE')) {
                         <i data-lucide="graduation-cap" class="text-[var(--primary-brand)] w-9 h-9"></i>
                     <?php endif; ?>
                     <div>
-                        <h1 class="font-extrabold text-white text-lg tracking-tight"><?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : "Brillix Academy") ?></h1>
+                        <h1 class="font-extrabold text-white text-lg tracking-tight"><?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : "Academy ERP") ?></h1>
                         <span class="text-[9px] font-mono tracking-widest text-[#10b981] uppercase">&bull; Certified ERP Core</span>
                     </div>
                 </div>
@@ -72,7 +91,7 @@ if (!defined('DB_FILE')) {
             </div>
 
             <div class="relative z-10 text-[10px] text-slate-500 font-mono">
-                &copy; <?= date('Y') ?> <?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : "Brillix Academy") ?>. All rights reserved.
+                &copy; <?= date('Y') ?> <?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : "Academy ERP") ?>. All rights reserved.
             </div>
         </div>
 
@@ -89,7 +108,7 @@ if (!defined('DB_FILE')) {
                         <?php else: ?>
                             <i data-lucide="graduation-cap" class="text-[var(--primary-brand)] w-8 h-8"></i>
                         <?php endif; ?>
-                        <span class="font-extrabold text-white text-md tracking-tight"><?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : "Brillix ERP") ?></span>
+                        <span class="font-extrabold text-white text-md tracking-tight"><?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : "Academy ERP") ?></span>
                     </div>
 
                     <h2 id="auth-title" class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">
@@ -164,7 +183,7 @@ if (!defined('DB_FILE')) {
             setTimeout(() => {
                 const emailInput = document.getElementById('login-email');
                 const passwordInput = document.getElementById('login-password');
-                if (emailInput && emailInput.value === 'student@brillix.com') {
+                if (emailInput && emailInput.value === 'student@academyerp.com') {
                     emailInput.value = '';
                 }
                 if (passwordInput && passwordInput.value === 'student123') {

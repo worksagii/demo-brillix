@@ -1,5 +1,5 @@
 -- =========================================================
--- Brillix Academy ERP Master MySQL Database Schema DDL
+-- Academy ERP Master MySQL Database Schema DDL
 -- Generated At: 2026-06-08T21:19:00Z
 -- Target System compatibility: MySQL 5.7+ / 8.0+
 -- =========================================================

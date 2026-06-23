@@ -108,12 +108,12 @@ if (!$isSuperAdmin) {
 
     if (isset($db['service_purchases'])) {
         $db['service_purchases'] = array_values(array_filter($db['service_purchases'], function($p) use ($superAdminIds) {
-            return !($p['buyerName'] === 'Super Admin Brillix' || (isset($p['buyerId']) && isset($superAdminIds[$p['buyerId']])));
+            return !($p['buyerName'] === 'Super Admin Academy' || (isset($p['buyerId']) && isset($superAdminIds[$p['buyerId']])));
         }));
     }
 
     // Mask lecturer/registeredByName with Academy Name
-    $academyDisplayName = isset($settings['academyName']) ? $settings['academyName'] : "Brillix Academy";
+    $academyDisplayName = isset($settings['academyName']) ? $settings['academyName'] : "Academy ERP";
     
     if (isset($db['courses'])) {
         foreach ($db['courses'] as &$c) {
@@ -172,19 +172,26 @@ $userAvailableBalance = $userTotalIncome - $userTotalWithdrawal - $userPendingRe
 // Fetch required lists
 $users = isset($db['users']) ? $db['users'] : [];
 
-// Calculate next student username sequentially (starting from CRN 110)
-$maxStudentNum = 109;
+// Calculate next student username (CRN) — globally unique across ALL users.
+// Mirrors the api.php generation logic exactly to prevent preview/assign desync.
+// Scans: CRN usernames, MRN usernames (promoted students), and the immutable crnId field.
+$usedCrnNums = [];
 foreach ($users as $u) {
-    if (isset($u['role']) && $u['role'] === 'Student' && isset($u['username'])) {
-        if (preg_match('/^CRN\s*(\d+)$/i', trim($u['username']), $matches)) {
-            $num = (int)$matches[1];
-            if ($num > $maxStudentNum) {
-                $maxStudentNum = $num;
-            }
-        }
+    if (isset($u['status']) && $u['status'] === 'Rejected') {
+        continue;
+    }
+    if (isset($u['username']) && preg_match('/^(?:CRN|MRN)\s*(\d+)$/i', trim($u['username']), $m)) {
+        $usedCrnNums[] = (int)$m[1];
+    }
+    if (isset($u['crnId']) && preg_match('/^(\d+)$/', trim((string)$u['crnId']), $m)) {
+        $usedCrnNums[] = (int)$m[1];
     }
 }
-$nextStudentUsername = 'CRN ' . ($maxStudentNum + 1);
+$nextCandidateNum = 110;
+while (in_array($nextCandidateNum, $usedCrnNums)) {
+    $nextCandidateNum++;
+}
+$nextStudentUsername = 'CRN ' . $nextCandidateNum;
 
 $courses = isset($db['courses']) ? $db['courses'] : [];
 $lessons = isset($db['lessons']) ? $db['lessons'] : [];
@@ -227,7 +234,26 @@ $servicePurchases = isset($db['service_purchases']) ? $db['service_purchases'] :
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : "Brillix Academy") ?> - ERP Management Suite</title>
+    <title><?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : "Academy ERP") ?> - ERP Management Suite</title>
+    
+    <!-- PWA Manifest & Mobile Styling Meta Tags -->
+    <link rel="manifest" href="manifest.json?v=2">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Academy ERP">
+    <link rel="apple-touch-icon" href="assets/logo.png">
+    
+    <!-- PWA Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('Service Worker registered successfully', reg.scope))
+                    .catch(err => console.error('Service Worker registration failed', err));
+            });
+        }
+    </script>
+
     <!-- Tailwind CSS Local -->
     <script src="assets/js/tailwind.js"></script>
     <!-- Lucide Icons Local -->
@@ -310,7 +336,7 @@ $servicePurchases = isset($db['service_purchases']) ? $db['service_purchases'] :
                 <?php endif; ?>
 
                 <div>
-                    <h1 class="text-xl font-bold tracking-tight text-white"><?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : "Brillix Academy") ?></h1>
+                    <h1 class="text-xl font-bold tracking-tight text-white"><?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : "Academy ERP") ?></h1>
                     <p class="text-[10px] font-mono text-slate-400">• ERP management suite</p>
                 </div>
             </div>

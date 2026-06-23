@@ -121,7 +121,7 @@ function renderRateLimitScreen() {
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Security Block - Brillix Academy</title>
+        <title>Security Block - Academy ERP</title>
         <!-- Tailwind CSS Local -->
         <script src="assets/js/tailwind.js"></script>
         <!-- Lucide Icons Local -->

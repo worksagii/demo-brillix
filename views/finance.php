@@ -323,7 +323,7 @@ if (empty($chartLabels)) {
                         </div>
                         <div>
                             <label class="text-slate-400 block mb-1">Email Address</label>
-                            <input type="email" id="user-email" placeholder="lecturer@brillix.com" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                            <input type="email" id="user-email" placeholder="lecturer@academyerp.com" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
                         </div>
                         <div>
                             <label id="user-username-label" class="text-slate-400 block mb-1">Username (Required)</label>
@@ -1022,7 +1022,7 @@ if (empty($chartLabels)) {
                     <div>
                         <label class="text-slate-400 block mb-1">Account Holder</label>
                         <div class="flex gap-2">
-                            <input type="text" id="new-bank-holder" placeholder="e.g. Brillix Academy (Pvt) Ltd" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            <input type="text" id="new-bank-holder" placeholder="e.g. Academy ERP (Pvt) Ltd" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
                             <button type="button" onclick="handleAddAcademyBankAccount()" class="px-4 bg-[#10b981] hover:bg-[#10b981]/90 text-slate-950 font-bold rounded flex items-center justify-center shrink-0">
                                 Add
                             </button>
@@ -1072,7 +1072,7 @@ if (empty($chartLabels)) {
             <!-- Report sheet wrapper -->
             <div class="bg-slate-950 p-8 rounded-xl border border-slate-800 print:border-none print:bg-transparent text-xs font-sans space-y-8" id="pnl-report-sheet">
                 <div class="text-center pb-6 border-b border-slate-800">
-                    <h1 class="text-lg font-bold text-white uppercase tracking-wider">Brillix Academy ERP Audit Statement</h1>
+                    <h1 class="text-lg font-bold text-white uppercase tracking-wider"><?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : 'Academy ERP') ?> Audit Statement</h1>
                     <p class="text-[10px] text-slate-400 font-mono mt-1">Academic Year: 2026 &bull; Run Date: <?= date('Y-m-d H:i:s') ?></p>
                 </div>
 

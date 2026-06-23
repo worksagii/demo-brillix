@@ -11,7 +11,7 @@ if (!defined('DB_FILE')) {
 
 $directoryUsers = array_filter($users, function($u) {
     if ($u['role'] === 'Student') {
-        return isset($u['status']) && $u['status'] !== 'Pending Approval';
+        return isset($u['status']) && $u['status'] !== 'Pending Approval' && $u['status'] !== 'Rejected';
     }
     return $u['role'] === 'Marketers';
 });

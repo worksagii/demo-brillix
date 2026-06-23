@@ -24,10 +24,10 @@ function getDefaultDB() {
         "users" => [
             [
                 "id" => "usr-admin",
-                "email" => "admin@brillix.com",
+                "email" => "admin@academyerp.com",
                 "username" => "admin",
                 "password" => "admin123",
-                "fullName" => "Super Admin Brillix",
+                "fullName" => "Super Admin Academy",
                 "role" => "Super Admin",
                 "status" => "Active",
                 "phone" => "+94 77 123 4567",
@@ -37,7 +37,7 @@ function getDefaultDB() {
             ],
             [
                 "id" => "usr-owner",
-                "email" => "owner@brillix.com",
+                "email" => "owner@academyerp.com",
                 "username" => "owner",
                 "password" => "owner123",
                 "fullName" => "Mrs. Sanduni Jayasuriya",
@@ -50,7 +50,7 @@ function getDefaultDB() {
             ],
             [
                 "id" => "usr-ops",
-                "email" => "ops@brillix.com",
+                "email" => "ops@academyerp.com",
                 "username" => "ops",
                 "password" => "ops123",
                 "fullName" => "Nisansala Perera",
@@ -63,7 +63,7 @@ function getDefaultDB() {
             ],
             [
                 "id" => "usr-lecturer",
-                "email" => "lecturer@brillix.com",
+                "email" => "lecturer@academyerp.com",
                 "username" => "lecturer",
                 "password" => "lecturer123",
                 "fullName" => "Prof. Rohan Silva",
@@ -76,7 +76,7 @@ function getDefaultDB() {
             ],
             [
                 "id" => "usr-marketer",
-                "email" => "marketer@brillix.com",
+                "email" => "marketer@academyerp.com",
                 "username" => "marketer",
                 "password" => "marketer123",
                 "fullName" => "Kanishka Bandara",
@@ -93,7 +93,7 @@ function getDefaultDB() {
             ],
             [
                 "id" => "usr-student",
-                "email" => "student@brillix.com",
+                "email" => "student@academyerp.com",
                 "username" => "student",
                 "password" => "student123",
                 "fullName" => "Sahan Gunathilake",
@@ -106,7 +106,7 @@ function getDefaultDB() {
             ],
             [
                 "id" => "usr-finance",
-                "email" => "finance@brillix.com",
+                "email" => "finance@academyerp.com",
                 "username" => "finance",
                 "password" => "finance123",
                 "fullName" => "Ruwan Gunawardena",
@@ -119,7 +119,7 @@ function getDefaultDB() {
             ],
             [
                 "id" => "usr-mkt-manager",
-                "email" => "manager@brillix.com",
+                "email" => "manager@academyerp.com",
                 "username" => "manager",
                 "password" => "manager123",
                 "fullName" => "Amara Wijesinghe",
@@ -177,7 +177,7 @@ function getDefaultDB() {
                 "zoomSchedule" => "Every Wednesday at 7:30 PM (LKR Time)",
                 "rating" => 4.6,
                 "lecturerId" => "usr-admin",
-                "lecturerName" => "Super Admin Brillix",
+                "lecturerName" => "Super Admin Academy",
                 "publishedAt" => "2026-01-15T10:00:00Z",
                 "lessonsCount" => 3
             ]
@@ -204,7 +204,7 @@ function getDefaultDB() {
                 "id" => "pay-1001",
                 "studentId" => "usr-student",
                 "studentName" => "Sahan Gunathilake",
-                "studentEmail" => "student@brillix.com",
+                "studentEmail" => "student@academyerp.com",
                 "courseId" => "crs-mern",
                 "courseTitle" => "Full Stack Cloud Application Development (MERN & Vite)",
                 "amount" => 45000,
@@ -219,7 +219,7 @@ function getDefaultDB() {
                 "id" => "pay-1002",
                 "studentId" => "usr-student",
                 "studentName" => "Sahan Gunathilake",
-                "studentEmail" => "student@brillix.com",
+                "studentEmail" => "student@academyerp.com",
                 "courseId" => "crs-erp",
                 "courseTitle" => "Advanced Business ERP Architectures & Multi-Tenant Systems",
                 "amount" => 65000,
@@ -267,7 +267,7 @@ function getDefaultDB() {
                 "courseTitle" => "Full Stack Cloud Application Development (MERN & Vite)",
                 "uniqueId" => "BRX-8829491",
                 "issuedAt" => "2026-05-28T12:00:00Z",
-                "qrCodeContent" => "https://brillixacademy.com/verify/BRX-8829491"
+                "qrCodeContent" => "https://academyerp.com/verify/BRX-8829491"
             ]
         ],
         "assignments" => [
@@ -307,13 +307,13 @@ function getDefaultDB() {
             ["id" => "lead-2", "fullName" => "Menaka Wijesinghe", "email" => "menaka@live.com", "phoneNumber" => "+94 71 333 4455", "courseOfInterest" => "Advanced Business ERP Architectures & Multi-Tenant Systems", "source" => "Facebook Ad", "status" => "Contacted", "followUpDate" => "2026-06-08", "notes" => "Expressed concern on price brackets; explained standard split/installments option available.", "createdAt" => "2026-06-02T11:30:00Z"]
         ],
         "settings" => [
-            "academyName" => "Brillix Academy",
-            "academyLogo" => "⚡ Brillix Academy",
+            "academyName" => "Academy ERP",
+            "academyLogo" => "⚡ Academy ERP",
             "faviconUrl" => "/favicon.ico",
             "academyDescription" => "Enterprise Cloud Learning Suite for Modern Specialists",
-            "contactEmail" => "corporate@brillixacademy.com",
+            "contactEmail" => "corporate@academyerp.com",
             "contactPhone" => "+94 11 234 5678",
-            "websiteUrl" => "https://brillixacademy.com",
+            "websiteUrl" => "https://academyerp.com",
             "country" => "Sri Lanka",
             "currency" => "LKR",
             "currencySymbol" => "Rs.",
@@ -324,29 +324,29 @@ function getDefaultDB() {
             "sidebarColor" => "#0f172a",
             "themeMode" => "dark",
             "bankAccounts" => [
-                ["bankName" => "Commercial Bank", "branch" => "Colombo Fort", "accountNumber" => "1020038827", "accountHolder" => "Brillix Academy (Pvt) Ltd"],
-                ["bankName" => "Sampath Bank", "branch" => "Galle City", "accountNumber" => "9811223400", "accountHolder" => "Brillix Academy (Pvt) Ltd"]
+                ["bankName" => "Commercial Bank", "branch" => "Colombo Fort", "accountNumber" => "1020038827", "accountHolder" => "Academy ERP (Pvt) Ltd"],
+                ["bankName" => "Sampath Bank", "branch" => "Galle City", "accountNumber" => "9811223400", "accountHolder" => "Academy ERP (Pvt) Ltd"]
             ],
             "paymentMethods" => ["Commercial Bank", "Sampath Bank", "Visa/Mastercard", "PayHere", "Dialog Genie"],
             "certificateTemplate" => [
                 "signatureText" => "Prof. Rohan Silva",
                 "signatureRole" => "Academic Director",
-                "headerText" => "BRILLIX ACADEMY CERTIFICATE OF EXCELLENCE",
+                "headerText" => "ACADEMY ERP CERTIFICATE OF EXCELLENCE",
                 "bodyTemplate" => "This standard credential is formally awarded to {{STUDENT_NAME}} for outstanding mastery in the intensive curriculum of {{COURSE_NAME}} completed in active attendance."
             ],
             "invoiceTemplate" => [
-                "headerNotes" => "Brillix Academy ERP - Automated Institutional Invoice",
-                "footerNotes" => "Thank you for partnering with Brillix Academy. For any billing support, query options are accessible via the portal support tickets.",
+                "headerNotes" => "Academy ERP - Automated Institutional Invoice",
+                "footerNotes" => "Thank you for partnering with Academy ERP. For any billing support, query options are accessible via the portal support tickets.",
                 "termsAndConditions" => "All course registrations remain subject to regular payments terms. Verified slips are logged and audited."
             ],
             "roleFeatures" => [
                 "Student" => ["courses", "assignments", "quizzes", "billing", "help"],
                 "Lecturer" => ["courses", "assignments", "grading", "attendance"],
                 "Marketers" => ["tasks", "guidelines"],
-                "Operations Manager" => ["enroll", "tickets", "announcements", "courses", "revenues", "slips", "whitelabel", "theme-engine", "scheduler", "services"],
+                "Operations Manager" => ["enroll", "tickets", "announcements", "courses", "revenues", "whitelabel", "theme-engine", "scheduler", "services"],
                 "Accountant Manager" => ["dashboard", "transactions", "salaries", "wallets", "reports"],
                 "Marketing Manager" => ["strategies", "tasks", "guidelines", "performance"],
-                "Owner" => ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips", "scheduler", "services"]
+                "Owner" => ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "scheduler", "services"]
             ]
         ],
         "quizzes" => [
@@ -371,7 +371,7 @@ function getDefaultDB() {
             ]
         ],
         "logs" => [
-            ["id" => "log-1", "userId" => "usr-admin", "userName" => "Super Admin Brillix", "role" => "Super Admin", "action" => "System Seed Initialization", "details" => "Booted database tables, injected multi-role logins.", "ipAddress" => "127.0.0.1", "browser" => "Node.js Container V8", "time" => "2026-06-04T16:01:59Z"]
+            ["id" => "log-1", "userId" => "usr-admin", "userName" => "Super Admin Academy", "role" => "Super Admin", "action" => "System Seed Initialization", "details" => "Booted database tables, injected multi-role logins.", "ipAddress" => "127.0.0.1", "browser" => "Node.js Container V8", "time" => "2026-06-04T16:01:59Z"]
         ],
         "marketingStrategies" => [
             [
@@ -401,7 +401,7 @@ function getDefaultDB() {
         "brandGuidelines" => [
             [
                 "id" => "guide-1",
-                "title" => "Brillix Visual Consistency and Growth Guide",
+                "title" => "Academy ERP Visual Consistency and Growth Guide",
                 "hooks" => "Use 'Sri Lanka's Unified Cloud Enterprise' and 'Certified ERP Core' in captions.",
                 "tone" => "Professional, clean, futuristic, result-oriented.",
                 "ideas" => "Post screenshots of course dashboards and verification of digital certificates.",
@@ -449,7 +449,7 @@ function getDefaultDB() {
                 "id" => "pur-1",
                 "serviceId" => "srv-tg-vip",
                 "buyerName" => "Sahan Gunathilake",
-                "buyerEmail" => "student@brillix.com",
+                "buyerEmail" => "student@academyerp.com",
                 "buyerPhone" => "+94 75 222 3344",
                 "plan" => "One Month",
                 "paymentDate" => "2026-06-17",
@@ -473,7 +473,7 @@ function getDefaultDB() {
                 "id" => "pur-3",
                 "serviceId" => "srv-tg-mkt",
                 "buyerName" => "Kanishka Bandara",
-                "buyerEmail" => "marketer@brillix.com",
+                "buyerEmail" => "marketer@academyerp.com",
                 "buyerPhone" => "+94 70 777 8899",
                 "plan" => "Lifetime",
                 "paymentDate" => "2026-06-07",

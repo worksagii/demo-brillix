@@ -250,12 +250,7 @@ $mySessionLogs = array_filter($sessionLogs, function($l) use ($currentUser) {
                         </div>
                         <div>
                             <label class="text-slate-400 block mb-1">Category Domain</label>
-                            <select id="course-category" class="w-full bg-slate-900 border border-slate-855 rounded px-2.5 py-2 text-white">
-                                <option value="Software Engineering">Software Engineering</option>
-                                <option value="Information Systems">Information Systems</option>
-                                <option value="Digital Marketing">Digital Marketing</option>
-                                <option value="Commerce & Accounting">Commerce & Accounting</option>
-                            </select>
+                            <input type="text" id="course-category" placeholder="e.g. Crypto Trading, Digital Marketing..." class="w-full bg-slate-900 border border-slate-855 rounded px-2.5 py-2 text-white" required />
                         </div>
                         <div>
                             <label class="text-slate-400 block mb-1">Thumbnail Cover URL (Optional)</label>

@@ -1066,11 +1066,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
 
             <?php if ($isSuperAdmin): ?>
             <!-- Actions grid -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 text-xs font-semibold">
-                <button onclick="handleClearDatabase()" class="p-4 bg-red-950/10 hover:bg-red-950/20 border border-red-900/30 rounded-xl text-center text-red-500 font-extrabold glass-panel">
-                    <i data-lucide="alert-octagon" class="w-5 h-5 mx-auto mb-2 text-red-500"></i>
-                    Wipe & Clear Entire DB
-                </button>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs font-semibold">
                 <button onclick="handleClearLogs()" class="p-4 bg-slate-950 hover:bg-slate-900 border border-slate-800 rounded-xl text-center text-rose-400 glass-panel">
                     <i data-lucide="trash-2" class="w-5 h-5 mx-auto mb-2 text-rose-500"></i>
                     Purge System Audit Logs
@@ -2123,30 +2119,6 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         });
     }
 
-    // Audit logs
-    function handleClearDatabase() {
-        if (!confirm("WARNING: This will permanently wipe all user accounts, financial transactions, course syllabus modules, audit logs, and other records. Only the Super Admin credentials will remain. Do you want to proceed?")) {
-            return;
-        }
-        const verification = prompt("This action CANNOT be undone. Please type 'WIPE' to confirm database clearing:");
-        if (verification !== "WIPE") {
-            showStatusAlert('Database clear cancelled. Verification code was incorrect.', 'error');
-            return;
-        }
-        
-        fetch('api.php?action=database-clear', { method: 'POST' })
-        .then(res => res.json())
-        .then(data => {
-            if (data.error) {
-                showStatusAlert('Error: ' + data.error, 'error');
-            } else {
-                showStatusAlert('Database cleared successfully.', 'success', () => { window.location.reload(); });
-            }
-        })
-        .catch(err => {
-            showStatusAlert('Connection error. Could not clear database.', 'error');
-        });
-    }
 
     function handleClearLogs() {
         if (!confirm("Clear admin audit logs?")) return;

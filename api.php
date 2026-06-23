@@ -2880,30 +2880,6 @@ switch ($action) {
         sendResponse(['success' => true]);
         break;
 
-    case 'database-clear':
-        $user = requireRoles(['Super Admin']);
-        $db = readDB();
-        
-        $db['users'] = array_values(array_filter($db['users'], function($u) {
-            return isset($u['role']) && $u['role'] === 'Super Admin';
-        }));
-        
-        $tablesToClear = [
-            'courses', 'lessons', 'resources', 'enrollments', 'payments', 
-            'wallets', 'salaries', 'expenses', 'transactions', 'attendance', 
-            'certificates', 'assignments', 'submissions', 'tickets', 'announcements', 
-            'crmLeads', 'quizzes', 'logs', 'marketingStrategies', 'marketingTasks', 
-            'brandGuidelines', 'campaignPerformances', 'marketer_payouts', 
-            'session_logs', 'emails', 'services', 'service_purchases'
-        ];
-        
-        foreach ($tablesToClear as $table) {
-            $db[$table] = [];
-        }
-        
-        writeDB($db);
-        sendResponse(['success' => true]);
-        break;
 
     case 'system-reset':
         $user = requireRoles(['Super Admin']);

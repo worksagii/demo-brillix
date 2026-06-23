@@ -15,7 +15,12 @@ $transactions = isset($db['transactions']) ? $db['transactions'] : [];
 $isSuperAdmin = ($activeRole === 'Super Admin');
 $allowedFeatures = $isSuperAdmin 
     ? ["users", "courses", "scheduler", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips", "services"]
-    : (isset($settings['roleFeatures']['Owner']) ? $settings['roleFeatures']['Owner'] : ["users", "courses", "scheduler", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "slips", "services"]);
+    : (isset($settings['roleFeatures']['Owner']) ? $settings['roleFeatures']['Owner'] : ["users", "courses", "scheduler", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "services"]);
+
+if ($currentUser['role'] === 'Owner') {
+    $allowedFeatures = array_values(array_diff($allowedFeatures, ["slips"]));
+}
+
 
 $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lecturer'; });
 

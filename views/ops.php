@@ -8,7 +8,9 @@ if (!defined('DB_FILE')) {
     exit;
 }
 
-$allowedFeatures = isset($settings['roleFeatures']['Operations Manager']) ? $settings['roleFeatures']['Operations Manager'] : ["enroll", "tickets", "announcements", "courses", "revenues", "slips", "marketer-commissions", "promote-students", "users", "whitelabel", "theme-engine", "scheduler", "services"];
+$allowedFeatures = isset($settings['roleFeatures']['Operations Manager']) ? $settings['roleFeatures']['Operations Manager'] : ["enroll", "tickets", "announcements", "courses", "revenues", "marketer-commissions", "promote-students", "users", "whitelabel", "theme-engine", "scheduler", "services"];
+$allowedFeatures = array_values(array_diff($allowedFeatures, ["slips"]));
+
 
 // Translations Mapping
 $translations = [

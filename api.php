@@ -259,7 +259,7 @@ switch ($action) {
 
     case 'settings':
         if ($method === 'POST') {
-            $user = requireRoles(['Super Admin', 'Owner', 'Operations Manager']);
+            $user = requireRoles(['Super Admin', 'Owner', 'Operations Manager', 'Accountant Manager']);
             $db = readDB();
             
             $db['settings'] = array_merge($db['settings'], $input);

@@ -1002,6 +1002,57 @@ if (empty($chartLabels)) {
                 </div>
             </div>
 
+            <!-- Academy Official Bank Accounts Settings -->
+            <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel space-y-4 text-xs mt-6">
+                <h3 class="font-bold text-sm text-slate-200 font-sans">Academy Official Bank Accounts (For Student Wire Deposits)</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 bg-slate-900/40 p-3 rounded border border-slate-850">
+                    <div>
+                        <label class="text-slate-400 block mb-1">Bank Name</label>
+                        <input type="text" id="new-bank-name" placeholder="e.g. Commercial Bank" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                    </div>
+                    <div>
+                        <label class="text-slate-400 block mb-1">Branch</label>
+                        <input type="text" id="new-bank-branch" placeholder="e.g. Colombo Fort" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                    </div>
+                    <div>
+                        <label class="text-slate-400 block mb-1">Account Number</label>
+                        <input type="text" id="new-bank-account" placeholder="e.g. 1020038827" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                    </div>
+                    <div>
+                        <label class="text-slate-400 block mb-1">Account Holder</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="new-bank-holder" placeholder="e.g. Brillix Academy (Pvt) Ltd" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            <button type="button" onclick="handleAddAcademyBankAccount()" class="px-4 bg-[#10b981] hover:bg-[#10b981]/90 text-slate-950 font-bold rounded flex items-center justify-center shrink-0">
+                                Add
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                <th class="py-2.5">Bank Name</th>
+                                <th class="py-2.5">Branch</th>
+                                <th class="py-2.5">Account Number</th>
+                                <th class="py-2.5">Account Holder</th>
+                                <th class="py-2.5 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="academy-banks-table-body" class="divide-y divide-slate-800">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="text-right pt-2 border-t border-slate-800/40">
+                    <button type="button" onclick="handleSaveAcademyBankAccounts()" class="px-6 py-2.5 bg-emerald-600 text-slate-950 font-bold hover:opacity-90 rounded text-xs uppercase tracking-wider">
+                        Save System Configuration Settings
+                    </button>
+                </div>
+            </div>
 
         </div>
 
@@ -1347,6 +1398,96 @@ if (empty($chartLabels)) {
 <script>
     // Lookup map of all system users
     const systemUsersMap = <?= json_encode(empty($users) ? (object)[] : array_combine(array_column($users, 'id'), $users)) ?>;
+
+    // Academy Official Bank Accounts Settings Management
+    let currentAcademyBankAccounts = <?= json_encode(isset($settings['bankAccounts']) ? $settings['bankAccounts'] : []) ?>;
+
+    function renderAcademyBankAccounts() {
+        const tbody = document.getElementById('academy-banks-table-body');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        currentAcademyBankAccounts.forEach((ba, idx) => {
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-900/30 transition';
+            tr.innerHTML = `
+                <td class="py-2.5 font-bold text-slate-200">${escapeHtml(ba.bankName)}</td>
+                <td class="py-2.5 text-slate-400">${escapeHtml(ba.branch || '-')}</td>
+                <td class="py-2.5 font-mono text-slate-300">${escapeHtml(ba.accountNumber)}</td>
+                <td class="py-2.5 text-slate-400">${escapeHtml(ba.accountHolder || '-')}</td>
+                <td class="py-2.5 text-right">
+                    <button type="button" onclick="handleDeleteAcademyBankAccount(${idx})" class="text-rose-400 font-semibold hover:underline">Remove</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+        if (currentAcademyBankAccounts.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-500">No academy bank accounts registered.</td></tr>`;
+        }
+    }
+
+    function handleAddAcademyBankAccount() {
+        const bankName = document.getElementById('new-bank-name').value.trim();
+        const branch = document.getElementById('new-bank-branch').value.trim();
+        const accountNumber = document.getElementById('new-bank-account').value.trim();
+        const accountHolder = document.getElementById('new-bank-holder').value.trim();
+
+        if (!bankName || !accountNumber) {
+            showStatusAlert('Bank Name and Account Number are required.', 'error');
+            return;
+        }
+
+        currentAcademyBankAccounts.push({ bankName, branch, accountNumber, accountHolder });
+        
+        // Clear inputs
+        document.getElementById('new-bank-name').value = '';
+        document.getElementById('new-bank-branch').value = '';
+        document.getElementById('new-bank-account').value = '';
+        document.getElementById('new-bank-holder').value = '';
+
+        renderAcademyBankAccounts();
+    }
+
+    function handleDeleteAcademyBankAccount(idx) {
+        if (!confirm('Are you sure you want to remove this bank account from settings?')) return;
+        currentAcademyBankAccounts.splice(idx, 1);
+        renderAcademyBankAccounts();
+    }
+
+    function handleSaveAcademyBankAccounts() {
+        fetch('api.php?action=settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                bankAccounts: currentAcademyBankAccounts
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showStatusAlert('Error: ' + data.error, 'error');
+            } else {
+                showStatusAlert('Academy official bank accounts updated successfully!', 'success', () => { window.location.reload(); });
+            }
+        })
+        .catch(err => {
+            showStatusAlert('Connection error. Could not save settings.', 'error');
+        });
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.toString()
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    // Call render once the DOM content is ready
+    document.addEventListener("DOMContentLoaded", function() {
+        renderAcademyBankAccounts();
+    });
 
     // Tab switcher
     const tabPanes = document.querySelectorAll('.tab-pane');

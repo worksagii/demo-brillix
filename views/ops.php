@@ -2711,60 +2711,6 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         });
     }
 
-    // Academy Official Bank Accounts Settings Management
-    let currentAcademyBankAccounts = <?= json_encode(isset($settings['bankAccounts']) ? $settings['bankAccounts'] : []) ?>;
-
-    function renderAcademyBankAccounts() {
-        const tbody = document.getElementById('academy-banks-table-body');
-        if (!tbody) return;
-        tbody.innerHTML = '';
-        currentAcademyBankAccounts.forEach((ba, idx) => {
-            const tr = document.createElement('tr');
-            tr.className = 'hover:bg-slate-900/30 transition';
-            tr.innerHTML = `
-                <td class="py-2.5 font-bold text-slate-200">${escapeHtml(ba.bankName)}</td>
-                <td class="py-2.5 text-slate-400">${escapeHtml(ba.branch || '-')}</td>
-                <td class="py-2.5 font-mono text-slate-300">${escapeHtml(ba.accountNumber)}</td>
-                <td class="py-2.5 text-slate-400">${escapeHtml(ba.accountHolder || '-')}</td>
-                <td class="py-2.5 text-right">
-                    <button type="button" onclick="handleDeleteAcademyBankAccount(${idx})" class="text-rose-400 font-semibold hover:underline">Remove</button>
-                </td>
-            `;
-            tbody.appendChild(tr);
-        });
-        if (currentAcademyBankAccounts.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-500">No academy bank accounts registered.</td></tr>`;
-        }
-    }
-
-    function handleAddAcademyBankAccount() {
-        const bankName = document.getElementById('new-bank-name').value.trim();
-        const branch = document.getElementById('new-bank-branch').value.trim();
-        const accountNumber = document.getElementById('new-bank-account').value.trim();
-        const accountHolder = document.getElementById('new-bank-holder').value.trim();
-
-        if (!bankName || !accountNumber) {
-            showStatusAlert('Bank Name and Account Number are required.', 'error');
-            return;
-        }
-
-        currentAcademyBankAccounts.push({ bankName, branch, accountNumber, accountHolder });
-        
-        // Clear inputs
-        document.getElementById('new-bank-name').value = '';
-        document.getElementById('new-bank-branch').value = '';
-        document.getElementById('new-bank-account').value = '';
-        document.getElementById('new-bank-holder').value = '';
-
-        renderAcademyBankAccounts();
-    }
-
-    function handleDeleteAcademyBankAccount(idx) {
-        if (!confirm('Are you sure you want to remove this bank account from settings?')) return;
-        currentAcademyBankAccounts.splice(idx, 1);
-        renderAcademyBankAccounts();
-    }
-
     function escapeHtml(str) {
         if (!str) return '';
         return str.toString()
@@ -2774,11 +2720,6 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
             .replace(/"/g, "&quot;")
             .replace(/'/g, "&#039;");
     }
-
-    // Call render once the DOM content is ready
-    document.addEventListener("DOMContentLoaded", function() {
-        renderAcademyBankAccounts();
-    });
 
     // Settings actions
     function handleSaveSettings(e) {
@@ -2818,8 +2759,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                 academyName, academyLogo, faviconUrl, academyDescription,
                 contactEmail, contactPhone, country, currency, currencySymbol,
                 language, systemFont, commissionPercentageMarketer, commissionPercentageStudent,
-                certificateTemplate, invoiceTemplate,
-                bankAccounts: currentAcademyBankAccounts
+                certificateTemplate, invoiceTemplate
             })
         })
         .then(res => res.json())

@@ -39,6 +39,7 @@ CREATE TABLE `courses` (
   `rating` DECIMAL(3,2) NOT NULL DEFAULT 5.00,
   `lecturerId` VARCHAR(100) NOT NULL,
   `lecturerName` VARCHAR(150) NOT NULL,
+  `lecturerIds` TEXT DEFAULT NULL,
   `publishedAt` VARCHAR(50) NOT NULL,
   `lessonsCount` INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

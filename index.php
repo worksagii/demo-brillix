@@ -22,6 +22,44 @@ if ($currentUser && $currentUser['role'] === 'Student') {
 $db = readDB();
 $settings = isset($db['settings']) ? $db['settings'] : null;
 
+// Global Portal Block check
+$globalBlock = !empty($settings['globalPortalBlock']);
+if ($globalBlock && $currentUser && $currentUser['role'] !== 'Super Admin') {
+    unset($_SESSION['user']);
+    unset($_SESSION['impersonated_role']);
+    session_destroy();
+    header('Location: index.php?security_error=1');
+    exit;
+}
+
+// User Suspended DB check
+if ($currentUser) {
+    $dbUsers = isset($db['users']) ? $db['users'] : [];
+    $dbUser = null;
+    foreach ($dbUsers as $u) {
+        if ($u['id'] === $currentUser['id']) {
+            $dbUser = $u;
+            break;
+        }
+    }
+    if ($dbUser) {
+        $currentUser = $dbUser;
+    }
+    if ($dbUser && $dbUser['status'] === 'Suspended') {
+        unset($_SESSION['user']);
+        unset($_SESSION['impersonated_role']);
+        session_destroy();
+        header('Location: index.php?security_error=1');
+        exit;
+    }
+}
+
+// Hierarchical Maintenance lockout check
+if ($currentUser && isMaintenanceBlocked($currentUser, $settings)) {
+    require_once __DIR__ . '/views/maintenance.php';
+    exit;
+}
+
 // If user is not logged in, render the login/register screen
 if (!$currentUser) {
     require_once __DIR__ . '/views/auth.php';
@@ -168,6 +206,9 @@ foreach ($withdrawalRequests as $wreq) {
 }
 
 $userAvailableBalance = $userTotalIncome - $userTotalWithdrawal - $userPendingRequestsSum;
+if (isset($currentUser['walletBalance'])) {
+    $userAvailableBalance += (float)$currentUser['walletBalance'];
+}
 
 // Fetch required lists
 $users = isset($db['users']) ? $db['users'] : [];
@@ -294,7 +335,12 @@ $servicePurchases = isset($db['service_purchases']) ? $db['service_purchases'] :
     <?php if ($impersonatedRole): ?>
         <div class="bg-amber-500 text-slate-950 px-4 py-2 text-xs font-mono font-bold flex items-center justify-between shadow-lg sticky top-0 z-50">
             <span class="inline-flex items-center gap-1.5 animate-pulse">
-                <i data-lucide="shield-alert" class="w-4 h-4"></i> MASTER IMPERSONATION SEQUENCE IN PROGRESS: Viewing system portals as [<?= htmlspecialchars($impersonatedRole) ?>] • Action records save to admin audits.
+                <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                <?php if (isset($_SESSION['impersonated_user_id'])): ?>
+                    ANONYMOUS VIEWING: Acting as [<?= htmlspecialchars($currentUser['fullName']) ?>] (<?= htmlspecialchars($impersonatedRole) ?>) • All dashboard actions are completely untraced (unrecorded).
+                <?php else: ?>
+                    MASTER IMPERSONATION SEQUENCE IN PROGRESS: Viewing system portals as [<?= htmlspecialchars($impersonatedRole) ?>] • Action records save to admin audits.
+                <?php endif; ?>
             </span>
             <button 
                 onclick="exitImpersonation()" 
@@ -384,6 +430,91 @@ $servicePurchases = isset($db['service_purchases']) ? $db['service_purchases'] :
 
     <!-- RENDER BODY PANE -->
     <main class="flex-1 flex flex-col min-h-0">
+        <?php
+        // Filter announcements for the active user
+        $matchingAnnouncements = [];
+        foreach ($announcements as $ann) {
+            if (isset($ann['type']) && $ann['type'] === 'Announcement') {
+                $target = isset($ann['targetRole']) ? $ann['targetRole'] : 'All';
+                if ($target === 'All' || $target === $activeRole) {
+                    $matchingAnnouncements[] = $ann;
+                }
+            }
+        }
+
+        if (!empty($matchingAnnouncements)):
+        ?>
+        <div class="px-4 md:px-8 pt-6 space-y-3 shrink-0" id="announcements-container">
+            <?php foreach ($matchingAnnouncements as $ann): 
+                $annId = htmlspecialchars($ann['id']);
+            ?>
+                <div id="announcement-banner-<?= $annId ?>" class="relative overflow-hidden p-4 rounded-xl border border-blue-500/20 bg-slate-900/40 backdrop-blur-md glass-panel flex items-start gap-3 shadow-md shadow-blue-500/5 animate-pop-in">
+                    <!-- Left Glow Indicator -->
+                    <div class="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-blue-500 to-indigo-600"></div>
+                    
+                    <div class="w-8 h-8 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 shrink-0 mt-0.5">
+                        <i data-lucide="megaphone" class="w-4 h-4"></i>
+                    </div>
+                    
+                    <div class="flex-1 min-w-0 pr-8">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-bold text-sm text-slate-100"><?= htmlspecialchars($ann['title']) ?></span>
+                            <span class="text-[9px] font-mono px-2 py-0.5 bg-blue-500/10 text-blue-400 rounded-full">Announcement</span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-1 leading-relaxed whitespace-pre-line"><?= htmlspecialchars($ann['content']) ?></p>
+                        <div class="flex items-center gap-1 text-[10px] text-slate-500 mt-2 font-mono">
+                            <span>Dispatched by: <?= htmlspecialchars($ann['senderName']) ?></span>
+                            <span>&bull;</span>
+                            <span><?= date('M d, Y H:i', strtotime($ann['sentAt'])) ?></span>
+                        </div>
+                    </div>
+                    
+                    <!-- Dismiss Button -->
+                    <button onclick="dismissAnnouncement('<?= $annId ?>')" class="absolute top-4 right-4 text-slate-500 hover:text-slate-200 transition-colors cursor-pointer" title="Dismiss Announcement">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            <?php endforeach; ?>
+        </div>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const dismissed = JSON.parse(localStorage.getItem('dismissed_announcements') || '[]');
+                dismissed.forEach(id => {
+                    const el = document.getElementById('announcement-banner-' + id);
+                    if (el) el.remove();
+                });
+                // Clean up container if all were dismissed
+                const container = document.getElementById('announcements-container');
+                if (container && container.querySelectorAll('[id^="announcement-banner-"]').length === 0) {
+                    container.remove();
+                }
+                if (window.lucide) {
+                    lucide.createIcons();
+                }
+            });
+
+            function dismissAnnouncement(id) {
+                let dismissed = JSON.parse(localStorage.getItem('dismissed_announcements') || '[]');
+                if (!dismissed.includes(id)) {
+                    dismissed.push(id);
+                    localStorage.setItem('dismissed_announcements', JSON.stringify(dismissed));
+                }
+                const el = document.getElementById('announcement-banner-' + id);
+                if (el) {
+                    el.classList.add('transition-all', 'duration-300', 'opacity-0', 'scale-95');
+                    setTimeout(() => {
+                        el.remove();
+                        const container = document.getElementById('announcements-container');
+                        if (container && container.querySelectorAll('[id^="announcement-banner-"]').length === 0) {
+                            container.remove();
+                        }
+                    }, 300);
+                }
+            }
+        </script>
+        <?php endif; ?>
+
         <?php
         // Render Dashboard depending on the Active impersonated/original role
         switch ($activeRole) {
@@ -1052,7 +1183,14 @@ $servicePurchases = isset($db['service_purchases']) ? $db['service_purchases'] :
             <div class="flex-1 overflow-y-auto space-y-4 text-xs pr-1 select-text">
                 <div class="p-4 bg-slate-900/50 border border-slate-800 rounded-lg">
                     <span class="text-[10px] text-slate-500 font-mono block uppercase">Available Balance</span>
-                    <span class="text-2xl font-black text-emerald-450 font-mono">Rs. <?= number_format($userAvailableBalance, 2) ?></span>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-2xl font-black text-emerald-450 font-mono">Rs. <?= number_format($userAvailableBalance, 2) ?></span>
+                        <?php if (isset($_SESSION['user']) && $_SESSION['user']['role'] === 'Super Admin'): ?>
+                            <button onclick="openSilentEditUserWalletModal(<?= htmlspecialchars(json_encode($currentUser)) ?>)" class="text-slate-505 hover:text-blue-400 cursor-pointer flex items-center" title="Silent Edit User Wallet">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            </button>
+                        <?php endif; ?>
+                    </div>
                     <?php if ($userPendingRequestsSum > 0): ?>
                         <span class="text-[10px] text-amber-500 block font-mono mt-1 font-bold">• Rs. <?= number_format($userPendingRequestsSum, 2) ?> pending in unresolved requests</span>
                     <?php endif; ?>
@@ -1083,13 +1221,20 @@ $servicePurchases = isset($db['service_purchases']) ? $db['service_purchases'] :
                 </div>
 
                 <?php if ($hasBankDetails): ?>
-                    <form id="withdrawal-request-form" onsubmit="submitWithdrawalRequest(event)" class="space-y-3 pt-2 border-t border-slate-900/40">
-                        <div>
-                            <label class="text-slate-400 block mb-1 font-sans">Amount to Withdraw (LKR)</label>
-                            <input type="number" step="0.01" min="0.01" max="<?= $userAvailableBalance ?>" id="wreq-amount" value="<?= $userAvailableBalance ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white font-mono font-bold" required />
+                    <?php if (isset($currentUser['walletBlocked']) && $currentUser['walletBlocked']): ?>
+                        <div class="p-3 bg-rose-500/10 border border-rose-500/20 text-rose-450 rounded-lg space-y-1 font-sans mt-2">
+                            <p class="font-bold">⚠️ Wallet security restriction active!</p>
+                            <p class="text-[10px] text-slate-350 leading-relaxed">Your wallet payouts have been blocked. Please contact ERP technical management.</p>
                         </div>
-                        <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded uppercase tracking-wider transition text-[11px]">Submit Withdrawal Request</button>
-                    </form>
+                    <?php else: ?>
+                        <form id="withdrawal-request-form" onsubmit="submitWithdrawalRequest(event)" class="space-y-3 pt-2 border-t border-slate-900/40">
+                            <div>
+                                <label class="text-slate-400 block mb-1 font-sans">Amount to Withdraw (LKR)</label>
+                                <input type="number" step="0.01" min="0.01" max="<?= $userAvailableBalance ?>" id="wreq-amount" value="<?= $userAvailableBalance ?>" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white font-mono font-bold" required />
+                            </div>
+                            <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded uppercase tracking-wider transition text-[11px]">Submit Withdrawal Request</button>
+                        </form>
+                    <?php endif; ?>
                 <?php endif; ?>
             </div>
         </div>
@@ -1141,6 +1286,88 @@ $servicePurchases = isset($db['service_purchases']) ? $db['service_purchases'] :
             <button type="button" id="status-alert-btn" onclick="window.closeStatusAlert()" class="transition duration-300 shadow-lg"></button>
         </div>
     </div>
+    <?php if (isset($_SESSION['user']) && $_SESSION['user']['role'] === 'Super Admin'): ?>
+    <!-- Silent Edit User Wallet Modal (Global for Super Admin) -->
+    <div id="silent-edit-user-wallet-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-[999] hidden">
+        <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs text-slate-100 font-sans shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 shrink-0">
+                <h3 class="font-bold text-sm text-white font-sans">Silent Edit User Wallet</h3>
+                <button onclick="closeSilentEditUserWalletModal()" type="button" class="text-slate-400 hover:text-white transition cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            
+            <form onsubmit="handleSilentEditUserWalletSubmit(event)" class="space-y-4">
+                <input type="hidden" id="silent-user-wallet-id" />
+                <div>
+                    <label class="text-slate-400 block mb-1">User Full Name</label>
+                    <input type="text" id="silent-user-wallet-name" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-slate-400 cursor-not-allowed" readonly />
+                </div>
+                <div>
+                    <label class="text-slate-400 block mb-1 font-sans">Wallet Balance (Rs.)</label>
+                    <input type="number" step="0.01" id="silent-user-wallet-balance" placeholder="e.g. 50000" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white font-mono font-bold" required />
+                </div>
+                <div class="flex items-center justify-between p-3 bg-slate-900/40 border border-slate-850 rounded-lg">
+                    <div class="flex flex-col font-sans">
+                        <span class="font-bold text-slate-200">Block Wallet Payouts</span>
+                        <span class="text-[10px] text-slate-500">Prevent user from submitting withdrawal requests</span>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="silent-user-wallet-blocked" class="sr-only peer" />
+                        <div class="w-9 h-5 bg-slate-850 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-500 after:border-slate-400 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-rose-600 peer-checked:after:bg-white"></div>
+                    </label>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-2 font-sans">
+                    <button onclick="closeSilentEditUserWalletModal()" type="button" class="px-4 py-2 bg-slate-900 border border-slate-800 text-slate-440 hover:text-white rounded text-xs cursor-pointer">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded text-xs uppercase tracking-wider cursor-pointer">Save Silently</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openSilentEditUserWalletModal(user) {
+            document.getElementById('silent-user-wallet-id').value = user.id;
+            document.getElementById('silent-user-wallet-name').value = user.fullName;
+            document.getElementById('silent-user-wallet-balance').value = user.walletBalance !== undefined ? user.walletBalance : 0.00;
+            document.getElementById('silent-user-wallet-blocked').checked = !!user.walletBlocked;
+            document.getElementById('silent-edit-user-wallet-modal').classList.remove('hidden');
+        }
+
+        function closeSilentEditUserWalletModal() {
+            document.getElementById('silent-edit-user-wallet-modal').classList.add('hidden');
+        }
+
+        function handleSilentEditUserWalletSubmit(e) {
+            e.preventDefault();
+            const userId = document.getElementById('silent-user-wallet-id').value;
+            const balance = parseFloat(document.getElementById('silent-user-wallet-balance').value) || 0.00;
+            const walletBlocked = document.getElementById('silent-user-wallet-blocked').checked;
+
+            fetch('api.php?action=edit-user-wallet-silent', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId, balance, walletBlocked })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    showStatusAlert('Error: ' + data.error, 'error');
+                } else {
+                    showStatusAlert('User wallet updated silently.', 'success', () => {
+                        window.location.reload();
+                    });
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                showStatusAlert('Connection error. Could not update user wallet.', 'error');
+            });
+        }
+    </script>
+    <?php endif; ?>
+
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             if (window.lucide) {

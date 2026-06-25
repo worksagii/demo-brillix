@@ -168,8 +168,21 @@ foreach ($myStudents as $s) {
                             <i data-lucide="clock" class="w-4.5 h-4.5"></i>
                         </div>
                     </div>
-                    <h2 class="text-2xl font-black font-sans text-white">Rs. <?= number_format($userAvailableBalance, 2) ?></h2>
-                    <p class="text-[10px] text-slate-500 mt-2 font-mono">• Ready for withdrawal request</p>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h2 class="text-2xl font-black font-sans text-white">Rs. <?= number_format($userAvailableBalance, 2) ?></h2>
+                        <?php if (isset($_SESSION['user']) && $_SESSION['user']['role'] === 'Super Admin'): ?>
+                            <button onclick="openSilentEditUserWalletModal(<?= htmlspecialchars(json_encode($currentUser)) ?>)" class="text-slate-400 hover:text-blue-400 cursor-pointer flex items-center" title="Silent Edit User Wallet">
+                                <i data-lucide="edit-3" class="w-4.5 h-4.5"></i>
+                            </button>
+                        <?php endif; ?>
+                    </div>
+                    <?php if (isset($currentUser['walletBlocked']) && $currentUser['walletBlocked']): ?>
+                        <p class="text-[10px] text-rose-450 mt-2 font-mono flex items-center gap-1 font-bold">
+                            <i data-lucide="lock" class="w-3 h-3"></i> Wallet Frozen / Controlled
+                        </p>
+                    <?php else: ?>
+                        <p class="text-[10px] text-slate-500 mt-2 font-mono">• Ready for withdrawal request</p>
+                    <?php endif; ?>
                 </div>
             </div>
 

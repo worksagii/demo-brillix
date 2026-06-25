@@ -148,6 +148,7 @@ function getDefaultDB() {
                 "rating" => 4.8,
                 "lecturerId" => "usr-lecturer",
                 "lecturerName" => "Prof. Rohan Silva",
+                "lecturerIds" => ["usr-lecturer"],
                 "publishedAt" => "2026-01-05T09:00:00Z",
                 "lessonsCount" => 4
             ],
@@ -163,6 +164,7 @@ function getDefaultDB() {
                 "rating" => 4.9,
                 "lecturerId" => "usr-lecturer",
                 "lecturerName" => "Prof. Rohan Silva",
+                "lecturerIds" => ["usr-lecturer"],
                 "publishedAt" => "2026-01-10T10:00:00Z",
                 "lessonsCount" => 3
             ],
@@ -178,6 +180,7 @@ function getDefaultDB() {
                 "rating" => 4.6,
                 "lecturerId" => "usr-admin",
                 "lecturerName" => "Super Admin Academy",
+                "lecturerIds" => ["usr-admin"],
                 "publishedAt" => "2026-01-15T10:00:00Z",
                 "lessonsCount" => 3
             ]
@@ -508,6 +511,17 @@ function readDB() {
             $modified = true;
         }
     }
+
+    // Auto-migrate courses to ensure lecturerIds field exists
+    if (isset($data['courses']) && is_array($data['courses'])) {
+        foreach ($data['courses'] as $idx => $c) {
+            if (!isset($c['lecturerIds'])) {
+                $data['courses'][$idx]['lecturerIds'] = isset($c['lecturerId']) ? [$c['lecturerId']] : [];
+                $modified = true;
+            }
+        }
+    }
+
     // Populate default usernames and migrate Finance Team roles to Accountant Manager
     if (isset($data['users']) && is_array($data['users'])) {
         $seeds = [
@@ -605,17 +619,33 @@ function writeDB($data) {
 
 // Session Helpers
 function getCurrentUser() {
+    if (isset($_SESSION['impersonated_user_id'])) {
+        $db = readDB();
+        foreach ($db['users'] as $u) {
+            if ($u['id'] === $_SESSION['impersonated_user_id']) {
+                return $u;
+            }
+        }
+    }
     return isset($_SESSION['user']) ? $_SESSION['user'] : null;
 }
 
 function getImpersonatedRole() {
+    if (isset($_SESSION['impersonated_user_id'])) {
+        $db = readDB();
+        foreach ($db['users'] as $u) {
+            if ($u['id'] === $_SESSION['impersonated_user_id']) {
+                return $u['role'];
+            }
+        }
+    }
     return isset($_SESSION['impersonated_role']) ? $_SESSION['impersonated_role'] : null;
 }
 
 function getActiveRole() {
     $imp = getImpersonatedRole();
     if ($imp) {
-        $user = getCurrentUser();
+        $user = isset($_SESSION['user']) ? $_SESSION['user'] : null;
         if ($user && $user['role'] === 'Super Admin') {
             return $imp;
         }
@@ -625,6 +655,9 @@ function getActiveRole() {
 }
 
 function appendAudit($userId, $userName, $role, $action, $details) {
+    if (isset($_SESSION['user']) && $_SESSION['user']['role'] === 'Super Admin') {
+        return; // Don't log Super Admin actions publicly (even when impersonating)
+    }
     if ($role === 'Super Admin') {
         return; // Don't log Super Admin actions publicly
     }
@@ -653,4 +686,28 @@ function appendAudit($userId, $userName, $role, $action, $details) {
     }
     
     writeDB($db);
+}
+
+function isMaintenanceBlocked($user, $settings) {
+    if (!$settings) {
+        return false;
+    }
+    $superAdminMaint = !empty($settings['superAdminMaintenance']);
+    $ownerMaint = !empty($settings['ownerMaintenance']);
+
+    if ($superAdminMaint) {
+        // Blocks everyone except Super Admin
+        if (!$user || $user['role'] !== 'Super Admin') {
+            return true;
+        }
+    }
+
+    if ($ownerMaint) {
+        // Blocks everyone except Super Admin and Owner
+        if (!$user || ($user['role'] !== 'Super Admin' && $user['role'] !== 'Owner')) {
+            return true;
+        }
+    }
+
+    return false;
 }

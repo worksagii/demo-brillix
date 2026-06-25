@@ -149,7 +149,9 @@
             "bankName": "",
             "bankBranch": "",
             "bankAccountNumber": "",
-            "bankAccountHolder": ""
+            "bankAccountHolder": "",
+            "walletBalance": 0,
+            "walletBlocked": false
         },
         {
             "id": "usr-1782239953948",
@@ -368,11 +370,15 @@
             "zoomLink": "",
             "zoomSchedule": "Tuesday 7.30 PM",
             "rating": 5,
-            "lecturerId": "usr-1782239953948",
-            "lecturerName": "Chathura Priyadharshana",
+            "lecturerId": "usr-lecturer",
+            "lecturerName": "Prof. Rohan Silva",
             "publishedAt": "2026-06-23T18:30:57+00:00",
             "lessonsCount": 0,
-            "marketerCommission": 6000
+            "marketerCommission": 6000,
+            "lecturerIds": [
+                "usr-lecturer",
+                "usr-1782239953948"
+            ]
         }
     ],
     "lessons": [],
@@ -659,7 +665,7 @@
         "academyName": "Brillix Academy",
         "academyLogo": "uploads/BrillixLogo_White__1782248026_6a3af25a04356.png",
         "faviconUrl": "/favicon.ico",
-        "academyDescription": "",
+        "academyDescription": "Think Bright Learn Brilliant",
         "contactEmail": "",
         "contactPhone": "",
         "websiteUrl": "",
@@ -748,10 +754,442 @@
                 "guidelines"
             ]
         },
-        "systemFont": "Inter"
+        "systemFont": "Inter",
+        "superAdminMaintenance": false,
+        "ownerMaintenance": false,
+        "globalPortalBlock": false
     },
     "quizzes": [],
     "logs": [
+        {
+            "id": "log-1782425716729",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Broadcast Deleted",
+            "details": "Deleted announcement: ymnm",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T22:15:16+00:00"
+        },
+        {
+            "id": "log-1782425712919",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Broadcast Deleted",
+            "details": "Deleted announcement: \ud83c\udf43 \u0dc0\u0dd2\u0dc0\u0dcf\u0dc4\u0dba\u0d9a\u0dca \u0d9a\u0dd2\u0dba\u0db1\u0dca\u0db1\u0dd9\u0db8",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T22:15:12+00:00"
+        },
+        {
+            "id": "log-1782425688239",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T22:14:48+00:00"
+        },
+        {
+            "id": "log-1782421954832",
+            "userId": "usr-owner",
+            "userName": "Mrs. BAUWA GIHAN CARIYAGGGUYGYOUYG",
+            "role": "Owner",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T21:12:34+00:00"
+        },
+        {
+            "id": "log-1782421933168",
+            "userId": "usr-owner",
+            "userName": "Mrs. BAUWA GIHAN CARIYAGGGUYGYOUYG",
+            "role": "Owner",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T21:12:13+00:00"
+        },
+        {
+            "id": "log-1782420949300",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "2402:4000:2351:3a7e:920:46a7:1571:64d8",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T20:55:49+00:00"
+        },
+        {
+            "id": "log-1782419849332",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Broadcast Delivery Logged",
+            "details": "Sent Announcement: \ud83c\udf43 \u0dc0\u0dd2\u0dc0\u0dcf\u0dc4\u0dba\u0d9a\u0dca \u0d9a\u0dd2\u0dba\u0db1\u0dca\u0db1\u0dd9\u0db8",
+            "ipAddress": "2402:4000:2351:3a7e:920:46a7:1571:64d8",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T20:37:29+00:00"
+        },
+        {
+            "id": "log-1782419388227",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Broadcast Delivery Logged",
+            "details": "Sent Announcement: ymnm",
+            "ipAddress": "2402:4000:2351:3a7e:920:46a7:1571:64d8",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T20:29:48+00:00"
+        },
+        {
+            "id": "log-1782419028917",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "2402:4000:2351:3a7e:920:46a7:1571:64d8",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T20:23:48+00:00"
+        },
+        {
+            "id": "log-1782419005041",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "2402:4000:2351:3a7e:920:46a7:1571:64d8",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T20:23:25+00:00"
+        },
+        {
+            "id": "log-1782417196602",
+            "userId": "usr-owner",
+            "userName": "Mrs. BAUWA GIHAN CARIYAGGGUYGYOUYG",
+            "role": "Owner",
+            "action": "Class Scheduled",
+            "details": "Scheduled class for lecturer MR Chathura Priyadharshana on 2026-06-25 (22:30 - 12:03)",
+            "ipAddress": "2402:4000:23f0:63af:e4d5:2b6:8bc0:ed1c",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T19:53:16+00:00"
+        },
+        {
+            "id": "log-1782417015957",
+            "userId": "usr-owner",
+            "userName": "Mrs. BAUWA GIHAN CARIYAGGGUYGYOUYG",
+            "role": "Owner",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "2402:4000:23f0:63af:e4d5:2b6:8bc0:ed1c",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T19:50:15+00:00"
+        },
+        {
+            "id": "log-1782416994190",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "2402:4000:23f0:63af:e4d5:2b6:8bc0:ed1c",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T19:49:54+00:00"
+        },
+        {
+            "id": "log-1782416904892",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "2402:4000:2351:3a7e:920:46a7:1571:64d8",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T19:48:24+00:00"
+        },
+        {
+            "id": "log-1782416869796",
+            "userId": "usr-owner",
+            "userName": "Mrs. BAUWA GIHAN CARIYAGGGUYGYOUYG",
+            "role": "Owner",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "2402:4000:2351:3a7e:920:46a7:1571:64d8",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T19:47:49+00:00"
+        },
+        {
+            "id": "log-1782416825254",
+            "userId": "usr-owner",
+            "userName": "Mrs. BAUWA GIHAN CARIYAGGGUYGYOUYG",
+            "role": "Owner",
+            "action": "White Label Customization Updated",
+            "details": "Saved new configurations or branding templates.",
+            "ipAddress": "2402:4000:2351:3a7e:920:46a7:1571:64d8",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T19:47:05+00:00"
+        },
+        {
+            "id": "log-1782416551266",
+            "userId": "usr-owner",
+            "userName": "Mrs. BAUWA GIHAN CARIYAGGGUYGYOUYG",
+            "role": "Owner",
+            "action": "White Label Customization Updated",
+            "details": "Saved new configurations or branding templates.",
+            "ipAddress": "2402:4000:2351:3a7e:920:46a7:1571:64d8",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T19:42:31+00:00"
+        },
+        {
+            "id": "log-1782416532332",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "2402:4000:23f0:63af:e4d5:2b6:8bc0:ed1c",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T19:42:12+00:00"
+        },
+        {
+            "id": "log-1782416529201",
+            "userId": "usr-owner",
+            "userName": "Mrs. BAUWA GIHAN CARIYAGGGUYGYOUYG",
+            "role": "Owner",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "2402:4000:2351:3a7e:920:46a7:1571:64d8",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T19:42:09+00:00"
+        },
+        {
+            "id": "log-1782416512799",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "2402:4000:23f0:63af:e4d5:2b6:8bc0:ed1c",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T19:41:52+00:00"
+        },
+        {
+            "id": "log-1782416508911",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "2402:4000:2351:3a7e:920:46a7:1571:64d8",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T19:41:48+00:00"
+        },
+        {
+            "id": "log-1782416485126",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "2402:4000:2351:3a7e:920:46a7:1571:64d8",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T19:41:25+00:00"
+        },
+        {
+            "id": "log-1782416475533",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "2402:4000:23f0:63af:e4d5:2b6:8bc0:ed1c",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T19:41:15+00:00"
+        },
+        {
+            "id": "log-1782416419695",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "2402:4000:23f0:63af:e4d5:2b6:8bc0:ed1c",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T19:40:19+00:00"
+        },
+        {
+            "id": "log-1782416350646",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "2402:4000:23f0:63af:e4d5:2b6:8bc0:ed1c",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T19:39:10+00:00"
+        },
+        {
+            "id": "log-1782416263523",
+            "userId": "usr-owner",
+            "userName": "Mrs. BAUWA GIHAN CARIYAGGGUYGYOUYG",
+            "role": "Owner",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "2402:4000:23f0:63af:e4d5:2b6:8bc0:ed1c",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T19:37:43+00:00"
+        },
+        {
+            "id": "log-1782416218493",
+            "userId": "usr-owner",
+            "userName": "Mrs. BAUWA GIHAN CARIYAGGGUYGYOUYG",
+            "role": "Owner",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "2402:4000:23f0:63af:e4d5:2b6:8bc0:ed1c",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T19:36:58+00:00"
+        },
+        {
+            "id": "log-1782401714881",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "2402:4000:2351:3a7e:f199:535b:bc3c:1e82",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T15:35:14+00:00"
+        },
+        {
+            "id": "log-1782400833151",
+            "userId": "usr-owner",
+            "userName": "Mrs. BAUWA GIHAN CARIYAGGGUYGYOUYG",
+            "role": "Owner",
+            "action": "White Label Customization Updated",
+            "details": "Saved new configurations or branding templates.",
+            "ipAddress": "2402:4000:2351:3a7e:f199:535b:bc3c:1e82",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T15:20:33+00:00"
+        },
+        {
+            "id": "log-1782400605805",
+            "userId": "usr-owner",
+            "userName": "Mrs. BAUWA GIHAN CARIYAGGGUYGYOUYG",
+            "role": "Owner",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "2402:4000:2351:3a7e:f199:535b:bc3c:1e82",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T15:16:45+00:00"
+        },
+        {
+            "id": "log-1782400574085",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "2402:4000:2351:3a7e:f199:535b:bc3c:1e82",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T15:16:14+00:00"
+        },
+        {
+            "id": "log-1782400550161",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "2402:4000:2351:3a7e:f199:535b:bc3c:1e82",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-25T15:15:50+00:00"
+        },
+        {
+            "id": "log-1782343680168",
+            "userId": "usr-owner",
+            "userName": "Mrs. BAUWA GIHAN CARIYAGGGUYGYOUYG",
+            "role": "Owner",
+            "action": "White Label Customization Updated",
+            "details": "Saved new configurations or branding templates.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-24T23:28:00+00:00"
+        },
+        {
+            "id": "log-1782343051201",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-24T23:17:31+00:00"
+        },
+        {
+            "id": "log-1782343003570",
+            "userId": "usr-owner",
+            "userName": "Mrs. BAUWA GIHAN CARIYAGGGUYGYOUYG",
+            "role": "Owner",
+            "action": "White Label Customization Updated",
+            "details": "Saved new configurations or branding templates.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-24T23:16:43+00:00"
+        },
+        {
+            "id": "log-1782342987877",
+            "userId": "usr-owner",
+            "userName": "Mrs. BAUWA GIHAN CARIYAGGGUYGYOUYG",
+            "role": "Owner",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-24T23:16:27+00:00"
+        },
+        {
+            "id": "log-1782342911094",
+            "userId": "usr-owner",
+            "userName": "Mrs. BAUWA GIHAN CARIYAGGGUYGYOUYG",
+            "role": "Owner",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-24T23:15:11+00:00"
+        },
+        {
+            "id": "log-1782342887993",
+            "userId": "usr-owner",
+            "userName": "Mrs. BAUWA GIHAN CARIYAGGGUYGYOUYG",
+            "role": "Owner",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-06-24T23:14:47+00:00"
+        },
+        {
+            "id": "log-1782304908640",
+            "userId": "usr-ops",
+            "userName": "Chathura Priyadharshana",
+            "role": "Operations Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "2400:ff00:1c0:3442:90f1:f06e:41ef:f57e",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",
+            "time": "2026-06-24T12:41:48+00:00"
+        },
         {
             "id": "log-1782248329189",
             "userId": "usr-1782239517373",
@@ -1681,6 +2119,21 @@
             "zoomLink": "",
             "notes": "",
             "createdAt": "2026-06-23T19:56:56+00:00"
+        },
+        {
+            "id": "evt-1782417196592",
+            "lecturerId": "usr-1782239953948",
+            "lecturerName": "MR Chathura Priyadharshana",
+            "courseId": "crs-1782239457527",
+            "courseTitle": "Crypto Trading Mastery",
+            "category": "E-Money",
+            "date": "2026-06-25",
+            "startTime": "22:30",
+            "endTime": "12:03",
+            "topic": "smc",
+            "zoomLink": "",
+            "notes": "45",
+            "createdAt": "2026-06-25T19:53:16+00:00"
         }
     ],
     "withdrawal_requests": [],
@@ -1692,8 +2145,8 @@
             "category": "Telegram Groups",
             "price_one_month": 6000,
             "price_lifetime": 18000,
-            "marketerCommission_one_month": 1000,
-            "marketerCommission_lifetime": 3000,
+            "marketerCommission_one_month": 1500,
+            "marketerCommission_lifetime": 5000,
             "createdAt": "2026-06-23T19:40:11+00:00"
         },
         {

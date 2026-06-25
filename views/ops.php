@@ -8,8 +8,8 @@ if (!defined('DB_FILE')) {
     exit;
 }
 
-$allowedFeatures = isset($settings['roleFeatures']['Operations Manager']) ? $settings['roleFeatures']['Operations Manager'] : ["enroll", "tickets", "announcements", "courses", "revenues", "marketer-commissions", "promote-students", "users", "whitelabel", "theme-engine", "scheduler", "services"];
-$allowedFeatures = array_values(array_diff($allowedFeatures, ["slips"]));
+$allowedFeatures = isset($settings['roleFeatures']['Operations Manager']) ? $settings['roleFeatures']['Operations Manager'] : ["enroll", "tickets", "announcements", "courses", "revenues", "marketer-commissions", "promote-students", "users", "theme-engine", "scheduler", "services"];
+$allowedFeatures = array_values(array_diff($allowedFeatures, ["slips", "whitelabel"]));
 
 
 // Translations Mapping
@@ -316,6 +316,63 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         </div>
     </div>
 
+    <!-- Edit Scheduled Class Modal -->
+    <div id="edit-schedule-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden select-text text-xs">
+        <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-md glass-panel">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                    <i data-lucide="edit-3" class="w-4 h-4 text-blue-400"></i>
+                    <span>Edit Schedule / Swap Lecturer</span>
+                </h3>
+                <button onclick="closeEditScheduleModal()" type="button" class="text-slate-400 hover:text-white transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="handleEditScheduleSubmit(event)" class="space-y-4">
+                <input type="hidden" id="edit-sched-event-id" />
+                <div>
+                    <label class="text-slate-400 block mb-1">Course Syllabus</label>
+                    <input type="text" id="edit-sched-course-title" class="w-full bg-slate-900/50 border border-slate-800 rounded px-2.5 py-2 text-slate-400" readonly />
+                </div>
+                <div>
+                    <label class="text-slate-400 block mb-1">Select Lecturer (Approved for this Course)</label>
+                    <select id="edit-sched-lecturer-id" class="w-full bg-slate-900 border border-slate-850 rounded p-2.5 text-white" required>
+                        <!-- Loaded dynamically -->
+                    </select>
+                </div>
+                <div>
+                    <label class="text-slate-400 block mb-1">Class Date</label>
+                    <input type="date" id="edit-sched-date" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required />
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-slate-400 block mb-1">Start Time</label>
+                        <input type="time" id="edit-sched-start-time" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required />
+                    </div>
+                    <div>
+                        <label class="text-slate-400 block mb-1">End Time</label>
+                        <input type="time" id="edit-sched-end-time" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required />
+                    </div>
+                </div>
+                <div>
+                    <label class="text-slate-400 block mb-1">Lesson Topic / Topic Code</label>
+                    <input type="text" id="edit-sched-topic" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required />
+                </div>
+                <div>
+                    <label class="text-slate-400 block mb-1">Zoom Meeting Link</label>
+                    <input type="text" id="edit-sched-zoom" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" />
+                </div>
+                <div>
+                    <label class="text-slate-400 block mb-1">Class Notes</label>
+                    <textarea id="edit-sched-notes" rows="3" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white"></textarea>
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeEditScheduleModal()" class="flex-1 py-2 bg-slate-900 border border-slate-800 text-slate-400 rounded font-semibold transition hover:text-white">Cancel</button>
+                    <button type="submit" class="flex-1 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded font-semibold transition">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Main Content Panel -->
     <div class="flex-1 min-w-0 overflow-y-auto bg-slate-900">
         <!-- Tab: Search Directory -->
@@ -545,12 +602,15 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                             <input type="text" id="course-category-f" placeholder="e.g. Crypto Trading, Digital Marketing..." class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
                         </div>
                         <div>
-                            <label class="text-slate-400 block mb-1">Syllabus Instructor</label>
-                            <select id="course-lecturer-f" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white">
+                            <label class="text-slate-400 block mb-1">Syllabus Instructors</label>
+                            <div class="space-y-1.5 max-h-32 overflow-y-auto border border-slate-800 rounded p-2.5 bg-slate-900" id="course-lecturers-container">
                                 <?php foreach ($lecturerUsers as $usr): ?>
-                                    <option value="<?= $usr['id'] ?>"><?= htmlspecialchars($usr['fullName']) ?></option>
+                                    <label class="flex items-center gap-2 text-slate-350 hover:text-white cursor-pointer py-0.5 select-none">
+                                        <input type="checkbox" name="lecturerIds" value="<?= $usr['id'] ?>" class="rounded border-slate-700 bg-slate-950 text-blue-600 focus:ring-blue-500 w-3.5 h-3.5" />
+                                        <span><?= htmlspecialchars($usr['fullName']) ?></span>
+                                    </label>
                                 <?php endforeach; ?>
-                            </select>
+                            </div>
                         </div>
                         <div>
                             <label class="text-slate-400 block mb-1">Course Thumbnail Cover</label>
@@ -781,7 +841,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                                     <td class="py-3 text-right">
                                         <div class="flex gap-2 justify-end">
                                             <button 
-                                                onclick="openApproveSessionModal('<?= $log['id'] ?>', '<?= htmlspecialchars($log['lecturerName'], ENT_QUOTES) ?>', '<?= htmlspecialchars($log['lesson'], ENT_QUOTES) ?>')"
+                                                onclick="openApproveSessionModal('<?= $log['id'] ?>', '<?= htmlspecialchars($log['lecturerName'], ENT_QUOTES) ?>', '<?= htmlspecialchars($log['lesson'], ENT_QUOTES) ?>', '<?= htmlspecialchars($log['workedHours'], ENT_QUOTES) ?>')"
                                                 class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-slate-950 rounded text-xs font-semibold font-sans transition"
                                             >
                                                 Approve
@@ -880,7 +940,12 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                             <div class="p-4 bg-slate-950 rounded-xl border border-slate-800 glass-panel text-xs">
                                 <div class="flex items-center justify-between mb-2">
                                     <span class="font-bold text-slate-200 block text-sm"><?= htmlspecialchars($ann['title']) ?></span>
-                                    <span class="text-[10px] font-mono text-slate-500">Target: <?= htmlspecialchars($ann['targetRole']) ?> &bull; <?= htmlspecialchars($ann['type']) ?></span>
+                                    <div class="flex items-center gap-3">
+                                        <span class="text-[10px] font-mono text-slate-500">Target: <?= htmlspecialchars($ann['targetRole']) ?> &bull; <?= htmlspecialchars($ann['type']) ?></span>
+                                        <button onclick="deleteAnnouncement('<?= htmlspecialchars($ann['id']) ?>')" class="p-1 hover:text-red-400 text-slate-500 transition-colors cursor-pointer" title="Delete Broadcast Log">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    </div>
                                 </div>
                                 <p class="text-slate-400 leading-relaxed"><?= htmlspecialchars($ann['content']) ?></p>
                                 <span class="text-[9px] text-slate-500 font-mono block mt-2">Dispatched by: <?= htmlspecialchars($ann['senderName']) ?> &bull; <?= substr($ann['sentAt'], 0, 10) ?></span>
@@ -1822,16 +1887,24 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                     </button>
                 </div>
                 
-                <p class="text-slate-400 mb-4 font-sans">
+                <p class="text-slate-400 mb-4 font-sans leading-relaxed">
                     Authorizing session log for <b id="approve-session-lecturer" class="text-white"></b>:
                     <br/><span id="approve-session-lesson" class="text-[10px] text-slate-500 font-mono"></span>
+                    <br/><span class="text-[10px] text-slate-450 font-mono">Worked Hours Reported: <b id="approve-session-hours-display" class="text-white"></b></span>
                 </p>
                 
                 <form onsubmit="submitSessionApproval(event)" class="space-y-4">
                     <input type="hidden" id="approve-session-log-id" />
-                    <div>
-                        <label class="text-slate-400 block mb-1 font-sans">Approved Payout Salary Amount (Rs.)</label>
-                        <input type="number" id="approve-session-amount" min="1" step="0.01" placeholder="e.g. 5000.00" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white font-mono text-sm focus:border-blue-500 focus:outline-none" required />
+                    <input type="hidden" id="approve-session-hours-numeric" />
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-slate-400 block mb-1 font-sans">Hourly Rate (Rs.)</label>
+                            <input type="number" id="approve-session-rate" min="0" placeholder="e.g. 5000" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white font-mono text-sm focus:border-blue-500 focus:outline-none" oninput="calculatePayoutAmount()" />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1 font-sans font-semibold">Total Payout (Rs.)</label>
+                            <input type="number" id="approve-session-amount" min="1" step="0.01" placeholder="e.g. 9000.00" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white font-mono text-sm focus:border-blue-500 focus:outline-none" required />
+                        </div>
                     </div>
                     <div class="flex gap-2 justify-end pt-2">
                         <button type="button" onclick="closeApproveSessionModal()" class="px-4 py-2 bg-slate-900 border border-slate-800 text-slate-400 rounded hover:text-white transition text-xs font-semibold">Cancel</button>
@@ -1889,7 +1962,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
             return;
         }
 
-        const filtered = allCourses.filter(c => c.lecturerId === lecId);
+        const filtered = allCourses.filter(c => c.lecturerId === lecId || (c.lecturerIds && c.lecturerIds.includes(lecId)));
         filtered.forEach(c => {
             const opt = document.createElement('option');
             opt.value = c.id;
@@ -1939,6 +2012,8 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                 // Sort by date ascending
                 events.sort((a, b) => a.date.localeCompare(b.date));
 
+                window.allScheduledEvents = events;
+
                 events.forEach(ev => {
                     const tr = document.createElement('tr');
                     tr.className = "hover:bg-slate-900/50 transition";
@@ -1951,7 +2026,10 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                             <div class="text-[10px] font-mono text-slate-500">${ev.startTime} - ${ev.endTime}</div>
                         </td>
                         <td class="py-3 text-right">
-                            <button onclick="deleteScheduledClass('${ev.id}')" class="p-1.5 bg-red-950/40 border border-red-900/40 rounded text-red-400 hover:bg-red-900 hover:text-white transition" title="Delete Schedule">
+                            <button onclick="openSwapLecturerModal('${ev.id}')" class="p-1.5 bg-blue-950/40 border border-blue-900/40 rounded text-blue-400 hover:bg-blue-900 hover:text-white transition mr-1 inline-flex items-center justify-center align-middle" title="Edit / Swap Lecturer">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteScheduledClass('${ev.id}')" class="p-1.5 bg-red-950/40 border border-red-900/40 rounded text-red-400 hover:bg-red-900 hover:text-white transition inline-flex items-center justify-center align-middle" title="Delete Schedule">
                                 <i data-lucide="trash-2" class="w-4 h-4"></i>
                             </button>
                         </td>
@@ -2008,6 +2086,92 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                 loadScheduledClasses();
             } else {
                 showStatusAlert('Error deleting class schedule: ' + data.error, 'error');
+            }
+        });
+    }
+
+    function openSwapLecturerModal(eventId) {
+        if (!window.allScheduledEvents) return;
+        const ev = window.allScheduledEvents.find(e => e.id === eventId);
+        if (!ev) return;
+
+        document.getElementById('edit-schedule-modal').classList.remove('hidden');
+        document.getElementById('edit-sched-event-id').value = ev.id;
+        document.getElementById('edit-sched-course-title').value = ev.courseTitle;
+        document.getElementById('edit-sched-date').value = ev.date;
+        document.getElementById('edit-sched-start-time').value = ev.startTime;
+        document.getElementById('edit-sched-end-time').value = ev.endTime;
+        document.getElementById('edit-sched-topic').value = ev.topic || '';
+        document.getElementById('edit-sched-zoom').value = ev.zoomLink || '';
+        document.getElementById('edit-sched-notes').value = ev.notes || '';
+
+        // Find the course details to get approved lecturers
+        const course = allCourses.find(c => c.id === ev.courseId);
+        const lecturerSelect = document.getElementById('edit-sched-lecturer-id');
+        lecturerSelect.innerHTML = '';
+
+        if (course) {
+            // Get all approved lecturers for this course
+            const approvedLecturerIds = course.lecturerIds || (course.lecturerId ? [course.lecturerId] : []);
+            
+            // Populate select options
+            approvedLecturerIds.forEach(lecId => {
+                const user = systemUsersMap[lecId];
+                if (user) {
+                    const opt = document.createElement('option');
+                    opt.value = user.id;
+                    opt.innerText = `${user.fullName} (${user.email})`;
+                    if (user.id === ev.lecturerId) {
+                        opt.selected = true;
+                    }
+                    lecturerSelect.appendChild(opt);
+                }
+            });
+        }
+
+        // If select is empty, add the current lecturer anyway
+        if (lecturerSelect.innerHTML === '') {
+            const opt = document.createElement('option');
+            opt.value = ev.lecturerId;
+            opt.innerText = ev.lecturerName || 'Current Lecturer';
+            opt.selected = true;
+            lecturerSelect.appendChild(opt);
+        }
+
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+    }
+
+    function closeEditScheduleModal() {
+        document.getElementById('edit-schedule-modal').classList.add('hidden');
+    }
+
+    function handleEditScheduleSubmit(e) {
+        e.preventDefault();
+        const id = document.getElementById('edit-sched-event-id').value;
+        const lecturerId = document.getElementById('edit-sched-lecturer-id').value;
+        const date = document.getElementById('edit-sched-date').value;
+        const startTime = document.getElementById('edit-sched-start-time').value;
+        const endTime = document.getElementById('edit-sched-end-time').value;
+        const topic = document.getElementById('edit-sched-topic').value;
+        const zoomLink = document.getElementById('edit-sched-zoom').value;
+        const notes = document.getElementById('edit-sched-notes').value;
+
+        fetch(`api.php?action=calendar-events&id=${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ lecturerId, date, startTime, endTime, topic, zoomLink, notes })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showStatusAlert('Schedule updated successfully!', 'success', () => {
+                    closeEditScheduleModal();
+                    loadScheduledClasses();
+                });
+            } else {
+                showStatusAlert('Error updating schedule: ' + data.error, 'error');
             }
         });
     }
@@ -2295,6 +2459,22 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         });
     }
 
+    function deleteAnnouncement(id) {
+        if (!confirm('Are you sure you want to delete this broadcast message? It will be removed from all users\' dashboards.')) return;
+
+        fetch(`api.php?action=announcements&id=${id}`, {
+            method: 'DELETE'
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showStatusAlert('Broadcast announcement deleted successfully!', 'success', () => { window.location.reload(); });
+            } else {
+                showStatusAlert('Error deleting announcement: ' + data.error, 'error');
+            }
+        });
+    }
+
     // Course Syllabus management functions
     function openCourseEditor(course) {
         document.getElementById('course-form-header').innerText = "Edit Syllabus: " + course.title;
@@ -2302,7 +2482,17 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         document.getElementById('course-title-f').value = course.title;
         document.getElementById('course-price-f').value = course.price;
         document.getElementById('course-category-f').value = course.category;
-        document.getElementById('course-lecturer-f').value = course.lecturerId;
+        
+        // Check checkboxes for lecturerIds
+        const checkboxes = document.querySelectorAll('#course-lecturers-container input[type="checkbox"]');
+        checkboxes.forEach(cb => cb.checked = false);
+        const activeIds = course.lecturerIds || (course.lecturerId ? [course.lecturerId] : []);
+        checkboxes.forEach(cb => {
+            if (activeIds.includes(cb.value)) {
+                cb.checked = true;
+            }
+        });
+
         document.getElementById('course-thumbnail-f').value = course.thumbnailUrl || "";
         document.getElementById('course-zoom-f').value = course.zoomLink || "";
         document.getElementById('course-schedule-f').value = course.zoomSchedule || "";
@@ -2317,6 +2507,12 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         document.getElementById('edit-course-id').value = "";
         document.getElementById('course-title-f').value = "";
         document.getElementById('course-price-f').value = "";
+        document.getElementById('course-category-f').value = "";
+        
+        // Reset checkboxes
+        const checkboxes = document.querySelectorAll('#course-lecturers-container input[type="checkbox"]');
+        checkboxes.forEach(cb => cb.checked = false);
+
         document.getElementById('course-thumbnail-f').value = "";
         document.getElementById('course-zoom-f').value = "";
         document.getElementById('course-schedule-f').value = "";
@@ -2332,7 +2528,15 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
         const title = document.getElementById('course-title-f').value;
         const price = document.getElementById('course-price-f').value;
         const category = document.getElementById('course-category-f').value;
-        const lecturerId = document.getElementById('course-lecturer-f').value;
+        
+        // Get selected lecturer ids
+        const checkedBoxes = document.querySelectorAll('#course-lecturers-container input[type="checkbox"]:checked');
+        const lecturerIds = Array.from(checkedBoxes).map(cb => cb.value);
+        if (lecturerIds.length === 0) {
+            showStatusAlert('Please select at least one syllabus instructor.', 'error');
+            return;
+        }
+
         const thumbnailUrl = document.getElementById('course-thumbnail-f').value;
         const zoomLink = document.getElementById('course-zoom-f').value;
         const zoomSchedule = document.getElementById('course-schedule-f').value;
@@ -2343,7 +2547,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
             fetch('api.php?action=courses&id=' + id, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title, price, category, lecturerId, zoomLink, zoomSchedule, description, thumbnailUrl })
+                body: JSON.stringify({ title, price, category, lecturerIds, zoomLink, zoomSchedule, description, thumbnailUrl })
             })
             .then(res => res.json())
             .then(data => {
@@ -2356,7 +2560,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
             fetch('api.php?action=courses', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title, price, category, lecturerId, zoomLink, zoomSchedule, description, thumbnailUrl })
+                body: JSON.stringify({ title, price, category, lecturerIds, zoomLink, zoomSchedule, description, thumbnailUrl })
             })
             .then(res => res.json())
             .then(data => {
@@ -2979,12 +3183,59 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
     }
 
     // Session Log Audit functions
-    function openApproveSessionModal(logId, lecturerName, lesson) {
+    function parseWorkedHours(workedHoursStr) {
+        if (!workedHoursStr) return 0;
+        const num = parseFloat(workedHoursStr);
+        if (!isNaN(num) && num.toString().trim() === workedHoursStr.trim()) {
+            return num;
+        }
+        const parts = workedHoursStr.replace(/to/i, '-').split('-');
+        if (parts.length === 2) {
+            const parseTimeStr = (str) => {
+                const match = str.trim().match(/(\d+)[:.](\d+)\s*(AM|PM)?/i);
+                if (match) {
+                    let hours = parseInt(match[1]);
+                    let minutes = parseInt(match[2]);
+                    let ampm = match[3];
+                    if (ampm) {
+                        if (ampm.toUpperCase() === 'PM' && hours < 12) hours += 12;
+                        if (ampm.toUpperCase() === 'AM' && hours === 12) hours = 0;
+                    }
+                    return hours + minutes / 60;
+                }
+                const hr = parseInt(str.trim());
+                if (!isNaN(hr)) return hr;
+                return null;
+            };
+            const t1 = parseTimeStr(parts[0]);
+            const t2 = parseTimeStr(parts[1]);
+            if (t1 !== null && t2 !== null) {
+                let diff = t2 - t1;
+                if (diff < 0) diff += 24;
+                return diff;
+            }
+        }
+        const match = workedHoursStr.match(/(\d+(\.\d+)?)/);
+        return match ? parseFloat(match[1]) : 0;
+    }
+
+    function calculatePayoutAmount() {
+        const rate = parseFloat(document.getElementById('approve-session-rate').value) || 0;
+        const hours = parseFloat(document.getElementById('approve-session-hours-numeric').value) || 0;
+        document.getElementById('approve-session-amount').value = (hours * rate).toFixed(2);
+    }
+
+    function openApproveSessionModal(logId, lecturerName, lesson, workedHours) {
         document.getElementById('approve-session-modal').classList.remove('hidden');
         document.getElementById('approve-session-log-id').value = logId;
         document.getElementById('approve-session-lecturer').innerText = lecturerName;
         document.getElementById('approve-session-lesson').innerText = lesson;
-        document.getElementById('approve-session-amount').value = '';
+        document.getElementById('approve-session-hours-display').innerText = workedHours || '0';
+        
+        const numericHours = parseWorkedHours(workedHours);
+        document.getElementById('approve-session-hours-numeric').value = numericHours;
+        document.getElementById('approve-session-rate').value = 5000; // default rate
+        document.getElementById('approve-session-amount').value = (numericHours * 5000).toFixed(2);
     }
 
     function closeApproveSessionModal() {

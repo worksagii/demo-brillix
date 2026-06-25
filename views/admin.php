@@ -243,6 +243,17 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                 </button>
             <?php endif; ?>
 
+            <?php if ($isSuperAdmin): ?>
+                <button 
+                    onclick="switchTab('credentials')"
+                    id="tab-btn-credentials"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+                >
+                    <i data-lucide="key" class="w-4.5 h-4.5"></i>
+                    <span>Credentials Registry</span>
+                </button>
+            <?php endif; ?>
+
 
         </nav>
 
@@ -1165,6 +1176,35 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                     </form>
                 </div>
             </div>
+
+            <!-- Silent Edit Wallet Modal -->
+            <div id="silent-edit-wallet-modal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 hidden">
+                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 w-full max-w-sm glass-panel text-xs">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 shrink-0">
+                        <h3 class="font-bold text-sm text-white">Silent Edit Wallet Balance</h3>
+                        <button onclick="closeSilentEditWalletModal()" type="button" class="text-slate-400 hover:text-white transition cursor-pointer">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    
+                    <form onsubmit="handleSilentEditWalletSubmit(event)" class="space-y-4">
+                        <input type="hidden" id="silent-wallet-id" />
+                        <div>
+                            <label class="text-slate-400 block mb-1">Wallet/Bank Name</label>
+                            <input type="text" id="silent-wallet-name" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-slate-405 cursor-not-allowed" readonly />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Wallet Balance (Rs.)</label>
+                            <input type="number" step="0.01" id="silent-wallet-balance" placeholder="e.g. 50000" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
+                        </div>
+
+                        <div class="flex justify-end gap-3 pt-2">
+                            <button onclick="closeSilentEditWalletModal()" type="button" class="px-4 py-2 bg-slate-900 border border-slate-800 text-slate-450 hover:text-white rounded text-xs cursor-pointer">Cancel</button>
+                            <button type="submit" class="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded text-xs uppercase tracking-wider cursor-pointer">Save Silently</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
 
         <!-- Tab: Slips Audit -->
@@ -1337,6 +1377,100 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                             </div>
                         </form>
                     </div>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <?php if ($isSuperAdmin): ?>
+        <!-- Tab: Credentials Registry -->
+        <div id="tab-content-credentials" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6 mb-6">
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">System Credentials Registry</h1>
+                    <p class="text-slate-400 text-sm mt-1">Global audit view of active user passkeys, credentials, and associated billing coordinates.</p>
+                </div>
+                <div class="w-full md:w-80">
+                    <div class="relative flex items-center">
+                        <input 
+                            type="text" 
+                            id="credentials-search" 
+                            onkeyup="filterCredentialsRegistry()" 
+                            placeholder="Search names, usernames, or roles..." 
+                            class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white pl-9 focus:outline-none focus:border-blue-500 transition" 
+                        />
+                        <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                <th class="py-2.5">User Profile & Role</th>
+                                <th class="py-2.5">Email Address</th>
+                                <th class="py-2.5 font-mono">Username</th>
+                                <th class="py-2.5 font-mono">Access Passkey</th>
+                                <th class="py-2.5">Wallet Balance</th>
+                                <th class="py-2.5">Status</th>
+                                <th class="py-2.5">Bank Information</th>
+                                <th class="py-2.5 text-right font-mono">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800">
+                            <?php foreach ($db['users'] as $usr): 
+                                $searchTarget = strtolower($usr['fullName'] . ' ' . (isset($usr['username']) ? $usr['username'] : '') . ' ' . $usr['role']);
+                            ?>
+                                <tr class="credential-row hover:bg-slate-900/50 transition" data-search-target="<?= htmlspecialchars($searchTarget) ?>">
+                                    <td class="py-3 flex items-center gap-3">
+                                        <?php if (!empty($usr['profileImage']) && (strpos($usr['profileImage'], 'http') === 0 || strpos($usr['profileImage'], '/') === 0 || strpos($usr['profileImage'], 'data:') === 0 || strpos($usr['profileImage'], 'uploads/') === 0)): ?>
+                                            <img src="<?= htmlspecialchars($usr['profileImage']) ?>" class="w-8 h-8 rounded-full object-cover border border-slate-800" />
+                                        <?php else: ?>
+                                            <div class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-slate-450 text-[10px] uppercase">
+                                                <?= strtoupper(substr($usr['fullName'], 0, 1)) ?>
+                                            </div>
+                                        <?php endif; ?>
+                                        <div>
+                                            <span class="font-bold text-slate-200 block"><?= htmlspecialchars($usr['fullName']) ?></span>
+                                            <span class="text-[9px] text-blue-400 font-semibold uppercase tracking-wider block mt-0.5"><?= htmlspecialchars($usr['role']) ?></span>
+                                        </div>
+                                    </td>
+                                    <td class="py-3 font-mono text-slate-400"><?= htmlspecialchars($usr['email']) ?></td>
+                                    <td class="py-3 font-mono font-bold text-slate-300"><?= htmlspecialchars(isset($usr['username']) && !empty($usr['username']) ? $usr['username'] : '-') ?></td>
+                                    <td class="py-3 font-mono font-bold text-emerald-400 select-all"><?= htmlspecialchars($usr['password']) ?></td>
+                                    <td class="py-3 font-mono">Rs. <?= number_format(isset($usr['walletBalance']) ? $usr['walletBalance'] : 0.00, 2) ?></td>
+                                    <td class="py-3">
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono <?= $usr['status'] === 'Active' ? 'bg-[#10b981]/15 text-[#10b981]' : 'bg-rose-500/15 text-rose-400' ?>"><?= $usr['status'] ?></span>
+                                    </td>
+                                    <td class="py-3 text-[11px] text-slate-350 leading-relaxed font-sans">
+                                        <?php if (!empty($usr['bankName']) || !empty($usr['bankAccountNumber'])): ?>
+                                            <div class="font-bold text-slate-200"><?= htmlspecialchars($usr['bankName']) ?></div>
+                                            <div class="font-mono text-[10px]"><?= htmlspecialchars($usr['bankAccountNumber']) ?></div>
+                                            <div class="text-slate-500 text-[10px]">Holder: <?= htmlspecialchars($usr['bankAccountHolder']) ?> (<?= htmlspecialchars($usr['bankBranch']) ?>)</div>
+                                        <?php else: ?>
+                                            <span class="text-slate-500 italic">No details seeded</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="py-3 text-right">
+                                        <?php if ($usr['id'] !== $currentUser['id']): ?>
+                                            <button 
+                                                onclick="jumpAnonymousToUser('<?= $usr['id'] ?>')"
+                                                class="px-2 py-1 bg-amber-600/15 border border-amber-500/20 hover:bg-amber-600 hover:text-slate-950 text-amber-400 font-semibold rounded text-[10px] transition flex items-center gap-1 ml-auto"
+                                                title="Jump silently to this user's dashboard portal"
+                                            >
+                                                <i data-lucide="shield-alert" class="w-3 h-3"></i>
+                                                <span>Jump Anonymous</span>
+                                            </button>
+                                        <?php else: ?>
+                                            <span class="text-slate-500 italic text-[10px]">Current Session</span>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
@@ -2417,9 +2551,78 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             input.type = 'password';
             icon.setAttribute('data-lucide', 'eye');
         }
-        if (window.lucide) {
-            lucide.createIcons();
-        }
+    }
+
+    // Credentials registry filtering
+    function filterCredentialsRegistry() {
+        const query = document.getElementById('credentials-search').value.toLowerCase();
+        const rows = document.querySelectorAll('.credential-row');
+        rows.forEach(row => {
+            const target = row.getAttribute('data-search-target');
+            if (target && target.includes(query)) {
+                row.classList.remove('hidden');
+            } else {
+                row.classList.add('hidden');
+            }
+        });
+    }
+
+    // Impersonate User Anonymous jumps
+    function jumpAnonymousToUser(userId) {
+        fetch('api.php?action=impersonate-user', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: userId })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showStatusAlert('Error: ' + data.error, 'error');
+            } else {
+                window.location.reload();
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showStatusAlert('Connection error. Could not establish anonymous jump.', 'error');
+        });
+    }
+
+    function openSilentEditWalletModal(wallet) {
+        document.getElementById('silent-wallet-id').value = wallet.id;
+        document.getElementById('silent-wallet-name').value = wallet.name;
+        document.getElementById('silent-wallet-balance').value = wallet.balance !== undefined ? wallet.balance : 0.00;
+        document.getElementById('silent-edit-wallet-modal').classList.remove('hidden');
+    }
+
+    function closeSilentEditWalletModal() {
+        document.getElementById('silent-edit-wallet-modal').classList.add('hidden');
+    }
+
+    function handleSilentEditWalletSubmit(e) {
+        e.preventDefault();
+        const id = document.getElementById('silent-wallet-id').value;
+        const balance = parseFloat(document.getElementById('silent-wallet-balance').value) || 0.00;
+
+        fetch('api.php?action=edit-wallet-silent', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, balance })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showStatusAlert('Error: ' + data.error, 'error');
+            } else {
+                showStatusAlert('Wallet balance updated silently.', 'success', () => {
+                    window.location.reload();
+                });
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showStatusAlert('Connection error. Could not update wallet.', 'error');
+        });
     }
 
 </script>

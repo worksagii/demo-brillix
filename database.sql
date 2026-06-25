@@ -1,6 +1,6 @@
 -- =========================================================
 -- Academy ERP Master MySQL Database Backup Dump
--- Generated At: 2026-06-23T23:05:42+00:00
+-- Generated At: 2026-06-25T22:15:16+00:00
 -- Target System compatibility: MySQL 5.7+ / 8.0+
 -- =========================================================
 
@@ -57,6 +57,7 @@ CREATE TABLE `courses` (
   `rating` DECIMAL(3,2) NOT NULL DEFAULT 5.00,
   `lecturerId` VARCHAR(100) NOT NULL,
   `lecturerName` VARCHAR(150) NOT NULL,
+  `lecturerIds` TEXT DEFAULT NULL,
   `publishedAt` VARCHAR(50) NOT NULL,
   `lessonsCount` INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -68,7 +69,7 @@ Course Description
 
 Crypto Trading Mastery is a comprehensive cryptocurrency trading program designed to take students from complete beginners to confident traders. This course provides practical knowledge of the cryptocurrency market, technical analysis, risk management, trading psychology, and professional trading strategies. Students will gain hands-on experience using industry-leading platforms and learn how to analyze the market independently before placing high-probability trades.
 
-By the end of the course, students will have the skills and confidence to develop their own trading plan and manage trades like professional traders.', 'E-Money', 19900, 'uploads/ChatGPT_Image_Jun_23__2026__11_27_54_PM_1782239377_6a3ad091d7508.png', '', 'Tuesday 7.30 PM', 5, 'usr-1782239953948', 'Chathura Priyadharshana', '2026-06-23T18:30:57+00:00', 0);
+By the end of the course, students will have the skills and confidence to develop their own trading plan and manage trades like professional traders.', 'E-Money', 19900, 'uploads/ChatGPT_Image_Jun_23__2026__11_27_54_PM_1782239377_6a3ad091d7508.png', '', 'Tuesday 7.30 PM', 5, 'usr-lecturer', 'Prof. Rohan Silva', '["usr-lecturer","usr-1782239953948"]', '2026-06-23T18:30:57+00:00', 0);
 
 -- Table: lessons
 DROP TABLE IF EXISTS `lessons`;

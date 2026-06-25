@@ -72,6 +72,7 @@ function generateMySQLDump($db) {
     $sql .= "  `rating` DECIMAL(3,2) NOT NULL DEFAULT 5.00,\n";
     $sql .= "  `lecturerId` VARCHAR(100) NOT NULL,\n";
     $sql .= "  `lecturerName` VARCHAR(150) NOT NULL,\n";
+    $sql .= "  `lecturerIds` TEXT DEFAULT NULL,\n";
     $sql .= "  `publishedAt` VARCHAR(50) NOT NULL,\n";
     $sql .= "  `lessonsCount` INT NOT NULL DEFAULT 0\n";
     $sql .= ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n\n";
@@ -79,11 +80,12 @@ function generateMySQLDump($db) {
     if (isset($db['courses']) && is_array($db['courses'])) {
         foreach ($db['courses'] as $c) {
             $sql .= sprintf(
-                "INSERT INTO `courses` VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);\n",
+                "INSERT INTO `courses` VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);\n",
                 escapeSqlVal($c['id']), escapeSqlVal($c['title']), escapeSqlVal($c['description']),
                 escapeSqlVal($c['category']), escapeSqlVal($c['price']), escapeSqlVal($c['thumbnailUrl']),
                 escapeSqlVal(isset($c['zoomLink']) ? $c['zoomLink'] : null), escapeSqlVal(isset($c['zoomSchedule']) ? $c['zoomSchedule'] : null),
                 escapeSqlVal($c['rating']), escapeSqlVal($c['lecturerId']), escapeSqlVal($c['lecturerName']),
+                escapeSqlVal(isset($c['lecturerIds']) ? json_encode($c['lecturerIds']) : json_encode([$c['lecturerId']])),
                 escapeSqlVal($c['publishedAt']), escapeSqlVal($c['lessonsCount'])
             );
         }

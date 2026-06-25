@@ -128,6 +128,9 @@ function requireAuth() {
 
 function requireRoles($roles) {
     $user = requireAuth();
+    if (isset($_SESSION['user']) && $_SESSION['user']['role'] === 'Super Admin') {
+        return $user;
+    }
     if (!in_array($user['role'], $roles)) {
         sendError('Insufficient permission levels.', 403);
     }
@@ -191,6 +194,41 @@ function sendCredentialsEmail($email, $fullName, $role, $username, $password, &$
     ];
 }
 
+// Hierarchical Maintenance lockout check
+$apiUser = getCurrentUser();
+$apiDb = readDB();
+$apiSettings = isset($apiDb['settings']) ? $apiDb['settings'] : null;
+
+// Global Portal Block check
+if ($apiUser && !empty($apiSettings['globalPortalBlock']) && $apiUser['role'] !== 'Super Admin') {
+    if ($action !== 'login' && $action !== 'logout') {
+        sendError('Portal security error. Please contact ERP technical management.', 403);
+    }
+}
+
+// User Suspended DB check
+if ($apiUser) {
+    $dbUsers = isset($apiDb['users']) ? $apiDb['users'] : [];
+    $dbUser = null;
+    foreach ($dbUsers as $u) {
+        if ($u['id'] === $apiUser['id']) {
+            $dbUser = $u;
+            break;
+        }
+    }
+    if ($dbUser && $dbUser['status'] === 'Suspended') {
+        if ($action !== 'login' && $action !== 'logout') {
+            sendError('Portal security error. Please contact ERP technical management.', 403);
+        }
+    }
+}
+
+if ($apiUser && isMaintenanceBlocked($apiUser, $apiSettings)) {
+    if ($action !== 'login' && $action !== 'logout') {
+        sendError('System is under maintenance. Access restricted.', 503);
+    }
+}
+
 // Route Requests
 switch ($action) {
     case 'login':
@@ -220,7 +258,12 @@ switch ($action) {
         }
 
         if ($userFound['status'] === 'Suspended') {
-            sendError('Your institutional security access has been suspended. Please file a ticket or contact operations.', 403);
+            sendError('Portal security error. Please contact ERP technical management.', 403);
+        }
+
+        $globalBlock = !empty($db['settings']['globalPortalBlock']);
+        if ($globalBlock && $userFound['role'] !== 'Super Admin') {
+            sendError('Portal security error. Please contact ERP technical management.', 403);
         }
 
         if ($userFound['role'] === 'Student') {
@@ -260,8 +303,37 @@ switch ($action) {
 
         if ($role === null || empty($role)) {
             unset($_SESSION['impersonated_role']);
+            unset($_SESSION['impersonated_user_id']);
         } else {
             $_SESSION['impersonated_role'] = $role;
+        }
+
+        sendResponse(['success' => true]);
+        break;
+
+    case 'impersonate-user':
+        if ($method !== 'POST') sendError('Invalid request method.');
+        $user = requireRoles(['Super Admin']);
+        $userId = isset($input['userId']) ? trim($input['userId']) : '';
+
+        if (empty($userId)) {
+            unset($_SESSION['impersonated_role']);
+            unset($_SESSION['impersonated_user_id']);
+        } else {
+            $db = readDB();
+            $roleFound = null;
+            foreach ($db['users'] as $u) {
+                if ($u['id'] === $userId) {
+                    $roleFound = $u['role'];
+                    break;
+                }
+            }
+            if ($roleFound) {
+                $_SESSION['impersonated_user_id'] = $userId;
+                $_SESSION['impersonated_role'] = $roleFound;
+            } else {
+                sendError('User not found.');
+            }
         }
 
         sendResponse(['success' => true]);
@@ -272,6 +344,47 @@ switch ($action) {
             $user = requireRoles(['Super Admin', 'Owner', 'Operations Manager', 'Accountant Manager']);
             $db = readDB();
             
+            if (isset($input['academyName'])) {
+                $newName = trim($input['academyName']);
+                $oldName = isset($db['settings']['academyName']) ? trim($db['settings']['academyName']) : 'Academy ERP';
+                
+                if ($newName !== $oldName) {
+                    // Update certificate header text if it matches default/old name
+                    if (isset($input['certificateTemplate']['headerText'])) {
+                        $certHeader = trim($input['certificateTemplate']['headerText']);
+                        if ($certHeader === 'ACADEMY CERTIFICATE OF EXCELLENCE' || $certHeader === 'ACADEMY ERP CERTIFICATE OF EXCELLENCE' || $certHeader === strtoupper($oldName) . ' CERTIFICATE OF EXCELLENCE' || $certHeader === strtoupper($oldName) . ' ERP CERTIFICATE OF EXCELLENCE') {
+                            $input['certificateTemplate']['headerText'] = strtoupper($newName) . ' CERTIFICATE OF EXCELLENCE';
+                        }
+                    }
+                    
+                    // Update invoice header notes
+                    if (isset($input['invoiceTemplate']['headerNotes'])) {
+                        $invHeader = trim($input['invoiceTemplate']['headerNotes']);
+                        if ($invHeader === 'Academy ERP - Automated Institutional Invoice' || $invHeader === $oldName . ' - Automated Institutional Invoice') {
+                            $input['invoiceTemplate']['headerNotes'] = $newName . ' - Automated Institutional Invoice';
+                        }
+                    }
+                    
+                    // Update invoice footer notes
+                    if (isset($input['invoiceTemplate']['footerNotes'])) {
+                        $invFooter = trim($input['invoiceTemplate']['footerNotes']);
+                        $oldFooterDefault = 'Thank you for partnering with ' . $oldName . '. For any billing support, query options are accessible via the portal support tickets.';
+                        $oldFooterAlt = 'Thank you for partnering with us. For any billing support, query options are accessible via the portal support tickets.';
+                        if ($invFooter === $oldFooterDefault || $invFooter === $oldFooterAlt || $invFooter === 'Thank you for partnering with Academy ERP. For any billing support, query options are accessible via the portal support tickets.') {
+                            $input['invoiceTemplate']['footerNotes'] = 'Thank you for partnering with ' . $newName . '. For any billing support, query options are accessible via the portal support tickets.';
+                        }
+                    }
+                    
+                    // Update settings logo if it was a default text logo
+                    if (isset($input['academyLogo'])) {
+                        $logo = trim($input['academyLogo']);
+                        if ($logo === '⚡ ' . $oldName || $logo === '⚡ Academy ERP') {
+                            $input['academyLogo'] = '⚡ ' . $newName;
+                        }
+                    }
+                }
+            }
+
             $db['settings'] = array_merge($db['settings'], $input);
             writeDB($db);
 
@@ -394,12 +507,17 @@ switch ($action) {
                 }
             }
 
+            $newPhone = isset($newUserFields['phone']) ? trim($newUserFields['phone']) : '';
+
             foreach ($db['users'] as $u) {
                 if (strtolower($u['email']) === strtolower($newEmail)) {
-                    sendError('Email address is already registered by another account.');
+                    sendError('This email address is already registered to another account. Each account must use a unique email.');
                 }
                 if (!empty($newUsername) && isset($u['username']) && strtolower($u['username']) === strtolower($newUsername)) {
-                    sendError('Username is already taken by another account.');
+                    sendError('This username is already taken by another account. Please choose a different one.');
+                }
+                if (!empty($newPhone) && isset($u['phone']) && !empty($u['phone']) && trim($u['phone']) === $newPhone) {
+                    sendError('This mobile number is already registered to another account. Each account must use a unique phone number.');
                 }
             }
 
@@ -836,6 +954,16 @@ switch ($action) {
             requireRoles(['Super Admin', 'Owner', 'Lecturer', 'Operations Manager']);
             $newCourseFields = isset($input['newCourse']) ? $input['newCourse'] : $input;
 
+            $lecturerIds = isset($newCourseFields['lecturerIds']) ? $newCourseFields['lecturerIds'] : (isset($newCourseFields['lecturerId']) ? [$newCourseFields['lecturerId']] : [$user['id']]);
+            $firstLecId = !empty($lecturerIds) ? $lecturerIds[0] : $user['id'];
+            $lecturerName = '';
+            foreach ($db['users'] as $usr) {
+                if ($usr['id'] === $firstLecId) {
+                    $lecturerName = $usr['fullName'];
+                    break;
+                }
+            }
+
             $courseRecord = [
                 "id" => "crs-" . round(microtime(true) * 1000),
                 "title" => $newCourseFields['title'],
@@ -846,19 +974,12 @@ switch ($action) {
                 "zoomLink" => isset($newCourseFields['zoomLink']) ? $newCourseFields['zoomLink'] : '',
                 "zoomSchedule" => isset($newCourseFields['zoomSchedule']) ? $newCourseFields['zoomSchedule'] : '',
                 "rating" => 5.0,
-                "lecturerId" => isset($newCourseFields['lecturerId']) ? $newCourseFields['lecturerId'] : $user['id'],
-                "lecturerName" => isset($newCourseFields['lecturerName']) ? $newCourseFields['lecturerName'] : $user['fullName'],
+                "lecturerId" => $firstLecId,
+                "lecturerName" => $lecturerName,
+                "lecturerIds" => $lecturerIds,
                 "publishedAt" => date('c'),
                 "lessonsCount" => 0
             ];
-
-            // set lecturer name properly if id matches a user
-            foreach ($db['users'] as $usr) {
-                if ($usr['id'] === $courseRecord['lecturerId']) {
-                    $courseRecord['lecturerName'] = $usr['fullName'];
-                    break;
-                }
-            }
 
             $db['courses'][] = $courseRecord;
             writeDB($db);
@@ -884,18 +1005,22 @@ switch ($action) {
             if (isset($updatedFields['thumbnailUrl']) && empty(trim($updatedFields['thumbnailUrl']))) {
                 $updatedFields['thumbnailUrl'] = 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=600';
             }
-            $db['courses'][$foundIndex] = array_merge($db['courses'][$foundIndex], $updatedFields);
-            
-            // set lecturer name properly if lecturerId changed
-            if (isset($updatedFields['lecturerId'])) {
-                foreach ($db['users'] as $usr) {
-                    if ($usr['id'] === $updatedFields['lecturerId']) {
-                        $db['courses'][$foundIndex]['lecturerName'] = $usr['fullName'];
-                        break;
+
+            if (isset($updatedFields['lecturerIds'])) {
+                $lecturerIds = $updatedFields['lecturerIds'];
+                if (!empty($lecturerIds)) {
+                    $firstLecId = $lecturerIds[0];
+                    $updatedFields['lecturerId'] = $firstLecId;
+                    foreach ($db['users'] as $usr) {
+                        if ($usr['id'] === $firstLecId) {
+                            $updatedFields['lecturerName'] = $usr['fullName'];
+                            break;
+                        }
                     }
                 }
             }
 
+            $db['courses'][$foundIndex] = array_merge($db['courses'][$foundIndex], $updatedFields);
             writeDB($db);
 
             appendAudit($user['id'], $user['fullName'], $user['role'], 'Course Syllabus Updated', "Modified details of course \"{$db['courses'][$foundIndex]['title']}\"");
@@ -993,6 +1118,62 @@ switch ($action) {
 
             appendAudit($user['id'], $user['fullName'], $user['role'], 'Class Scheduled', "Scheduled class for lecturer {$lecturerName} on {$date} ({$startTime} - {$endTime})");
             sendResponse(['success' => true, 'event' => $eventRecord]);
+        } elseif ($method === 'PUT') {
+            requireRoles(['Super Admin', 'Owner', 'Operations Manager']);
+            $eventId = isset($_GET['id']) ? $_GET['id'] : '';
+            if (empty($eventId)) sendError('Calendar event ID required.');
+
+            if (!isset($db['calendar_events'])) {
+                $db['calendar_events'] = [];
+            }
+
+            $foundIndex = -1;
+            foreach ($db['calendar_events'] as $idx => $e) {
+                if ($e['id'] === $eventId) {
+                    $foundIndex = $idx;
+                    break;
+                }
+            }
+
+            if ($foundIndex === -1) {
+                sendError('Calendar event not found.', 404);
+            }
+
+            $lecturerId = isset($input['lecturerId']) ? trim($input['lecturerId']) : '';
+            $date = isset($input['date']) ? trim($input['date']) : '';
+            $startTime = isset($input['startTime']) ? trim($input['startTime']) : '';
+            $endTime = isset($input['endTime']) ? trim($input['endTime']) : '';
+            $topic = isset($input['topic']) ? trim($input['topic']) : '';
+            $zoomLink = isset($input['zoomLink']) ? trim($input['zoomLink']) : '';
+            $notes = isset($input['notes']) ? trim($input['notes']) : '';
+
+            if (empty($lecturerId) || empty($date) || empty($startTime) || empty($endTime)) {
+                sendError('Required fields: Lecturer, Date, Start Time, and End Time.');
+            }
+
+            // Find lecturer name
+            $lecturerName = '';
+            foreach ($db['users'] as $usr) {
+                if ($usr['id'] === $lecturerId) {
+                    $lecturerName = $usr['fullName'];
+                    break;
+                }
+            }
+
+            // Update record
+            $db['calendar_events'][$foundIndex]['lecturerId'] = $lecturerId;
+            $db['calendar_events'][$foundIndex]['lecturerName'] = $lecturerName;
+            $db['calendar_events'][$foundIndex]['date'] = $date;
+            $db['calendar_events'][$foundIndex]['startTime'] = $startTime;
+            $db['calendar_events'][$foundIndex]['endTime'] = $endTime;
+            $db['calendar_events'][$foundIndex]['topic'] = $topic;
+            $db['calendar_events'][$foundIndex]['zoomLink'] = $zoomLink;
+            $db['calendar_events'][$foundIndex]['notes'] = $notes;
+
+            writeDB($db);
+
+            appendAudit($user['id'], $user['fullName'], $user['role'], 'Class Schedule Updated', "Updated scheduled class ID {$eventId} for lecturer {$lecturerName} on {$date}");
+            sendResponse(['success' => true, 'event' => $db['calendar_events'][$foundIndex]]);
         } elseif ($method === 'DELETE') {
             requireRoles(['Super Admin', 'Owner', 'Operations Manager']);
             $eventId = isset($_GET['id']) ? $_GET['id'] : '';
@@ -1540,6 +1721,73 @@ switch ($action) {
         }
         break;
 
+    case 'edit-wallet-silent':
+        $user = requireRoles(['Super Admin']);
+        $db = readDB();
+
+        if ($method === 'POST') {
+            $id = isset($input['id']) ? trim($input['id']) : '';
+            $balance = isset($input['balance']) ? (float)$input['balance'] : 0.00;
+
+            if (empty($id)) {
+                sendError('Wallet account ID is required.');
+            }
+
+            $foundIndex = -1;
+            if (isset($db['wallets'])) {
+                foreach ($db['wallets'] as $idx => $w) {
+                    if ($w['id'] === $id) {
+                        $foundIndex = $idx;
+                        break;
+                    }
+                }
+            }
+
+            if ($foundIndex === -1) {
+                sendError('Wallet account not found.');
+            }
+
+            $db['wallets'][$foundIndex]['balance'] = $balance;
+            writeDB($db);
+
+            sendResponse(['success' => true]);
+        }
+        break;
+
+    case 'edit-user-wallet-silent':
+        $user = requireRoles(['Super Admin']);
+        $db = readDB();
+
+        if ($method === 'POST') {
+            $userId = isset($input['userId']) ? trim($input['userId']) : '';
+            $balance = isset($input['balance']) ? (float)$input['balance'] : 0.00;
+
+            if (empty($userId)) {
+                sendError('User ID is required.');
+            }
+
+            $foundIndex = -1;
+            if (isset($db['users'])) {
+                foreach ($db['users'] as $idx => $u) {
+                    if ($u['id'] === $userId) {
+                        $foundIndex = $idx;
+                        break;
+                    }
+                }
+            }
+
+            if ($foundIndex === -1) {
+                sendError('User account not found.');
+            }
+
+            $db['users'][$foundIndex]['walletBalance'] = $balance;
+            $db['users'][$foundIndex]['walletBlocked'] = !empty($input['walletBlocked']);
+            writeDB($db);
+
+            sendResponse(['success' => true]);
+        }
+        break;
+
     case 'wallets':
         $user = requireRoles(['Super Admin', 'Owner', 'Accountant Manager']);
         $db = readDB();
@@ -1675,6 +1923,21 @@ switch ($action) {
                 sendResponse($myRequests);
             }
         } elseif ($method === 'POST') {
+            // Find current user's profile from database to get live status/balance overrides
+            $dbUser = null;
+            if (isset($db['users'])) {
+                foreach ($db['users'] as $u) {
+                    if ($u['id'] === $user['id']) {
+                        $dbUser = $u;
+                        break;
+                    }
+                }
+            }
+
+            if ($dbUser && !empty($dbUser['walletBlocked'])) {
+                sendError('Your wallet is currently blocked/frozen. Payout withdrawals are disabled.');
+            }
+
             $amount = isset($input['amount']) ? (float)$input['amount'] : 0.00;
             if ($amount <= 0) {
                 sendError('Withdrawal amount must be greater than zero.');
@@ -1713,6 +1976,10 @@ switch ($action) {
             }
 
             $availableBalance = $userTotalIncome - $userTotalWithdrawal - $userPendingRequestsSum;
+            if ($dbUser && isset($dbUser['walletBalance'])) {
+                $availableBalance += (float)$dbUser['walletBalance'];
+            }
+
             if ($amount > $availableBalance) {
                 sendError('Requested withdrawal amount exceeds your available balance.');
             }
@@ -2340,6 +2607,28 @@ switch ($action) {
 
             appendAudit($user['id'], $user['fullName'], $user['role'], 'Broadcast Delivery Logged', "Sent $type: $title");
             sendResponse($record);
+        } elseif ($method === 'DELETE') {
+            $id = isset($_GET['id']) ? $_GET['id'] : '';
+            if (empty($id)) sendError('Announcement ID required.');
+
+            $foundIndex = -1;
+            if (isset($db['announcements'])) {
+                foreach ($db['announcements'] as $idx => $ann) {
+                    if ($ann['id'] === $id) {
+                        $foundIndex = $idx;
+                        break;
+                    }
+                }
+            }
+
+            if ($foundIndex === -1) sendError('Announcement not found.');
+
+            $ann = $db['announcements'][$foundIndex];
+            array_splice($db['announcements'], $foundIndex, 1);
+            writeDB($db);
+
+            appendAudit($user['id'], $user['fullName'], $user['role'], 'Broadcast Deleted', "Deleted announcement: " . $ann['title']);
+            sendResponse(['success' => true]);
         }
         break;
 

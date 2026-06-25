@@ -178,8 +178,16 @@ if (!defined('DB_FILE')) {
     </div>
 
     <script>
-        // Clear default credentials if autofilled
         window.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('security_error')) {
+                const errorBox = document.getElementById('auth-error-box');
+                const errorMsg = document.getElementById('auth-error-msg');
+                if (errorBox && errorMsg) {
+                    errorMsg.innerText = "Portal security error. Please contact ERP technical management.";
+                    errorBox.classList.remove('hidden');
+                }
+            }
             setTimeout(() => {
                 const emailInput = document.getElementById('login-email');
                 const passwordInput = document.getElementById('login-password');

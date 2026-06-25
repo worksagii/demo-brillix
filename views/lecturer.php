@@ -12,8 +12,9 @@ $allowedFeatures = isset($settings['roleFeatures']['Lecturer']) ? $settings['rol
 $allowedFeatures = array_values(array_diff($allowedFeatures, ["assignments", "grading"]));
 array_unshift($allowedFeatures, "dashboard");
 
-// Filter data for current lecturer
-$myCourses = array_filter($courses, function($c) use ($currentUser) { return $c['lecturerId'] === $currentUser['id']; });
+$myCourses = array_filter($courses, function($c) use ($currentUser) { 
+    return $c['lecturerId'] === $currentUser['id'] || (isset($c['lecturerIds']) && in_array($currentUser['id'], $c['lecturerIds'])); 
+});
 $myCourseIds = array_map(function($c) { return $c['id']; }, $myCourses);
 $myLessons = array_filter($lessons, function($l) use ($myCourseIds) { return in_array($l['courseId'], $myCourseIds); });
 $myResources = array_filter($resources, function($r) use ($myCourseIds) { return in_array($r['courseId'], $myCourseIds); });

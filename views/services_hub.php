@@ -64,7 +64,30 @@ $studentsListForServices = array_filter($users, function($u) {
                         </span>
                         <div>
                             <h4 class="font-bold text-base text-slate-100 group-hover:text-blue-400 transition-colors mt-2"><?= htmlspecialchars($srv['title']) ?></h4>
-                            <p class="text-slate-400 text-xs mt-2 leading-relaxed mb-4 whitespace-pre-line"><?= nl2br(htmlspecialchars($srv['description'] ?? 'No description.')) ?></p>
+                            <?php
+                            $desc = $srv['description'] ?? '';
+                            if (trim($desc) === '') {
+                                $desc = 'No description.';
+                            }
+                            $isLong = mb_strlen($desc) > 250;
+                            if ($isLong) {
+                                $truncated = mb_substr($desc, 0, 250);
+                                $lastSpace = mb_strrpos($truncated, ' ');
+                                if ($lastSpace !== false && $lastSpace > 180) {
+                                    $truncated = mb_substr($truncated, 0, $lastSpace);
+                                }
+                                $truncated .= '...';
+                            }
+                            ?>
+                            <p class="text-slate-400 text-xs mt-2 leading-relaxed mb-4 whitespace-pre-line">
+                                <?php if ($isLong): ?>
+                                    <span class="desc-preview"><?= nl2br(htmlspecialchars($truncated)) ?></span>
+                                    <span class="desc-full" style="display: none;"><?= nl2br(htmlspecialchars($desc)) ?></span>
+                                    <button type="button" onclick="toggleDescription(this)" class="text-blue-500 hover:text-blue-400 font-semibold ml-1 focus:outline-none transition inline-block">Read More</button>
+                                <?php else: ?>
+                                    <?= nl2br(htmlspecialchars($desc)) ?>
+                                <?php endif; ?>
+                            </p>
                             
                             <div class="grid grid-cols-2 gap-2 border-t border-slate-800/60 pt-3.5 mt-3 text-xs">
                                 <div>
@@ -771,6 +794,22 @@ $studentsListForServices = array_filter($users, function($u) {
 
     function htmlspecialchars(text) {
         return text;
+    }
+
+    function toggleDescription(btn) {
+        const parent = btn.parentElement;
+        const preview = parent.querySelector('.desc-preview');
+        const full = parent.querySelector('.desc-full');
+        
+        if (full.style.display === 'none') {
+            full.style.display = 'inline';
+            preview.style.display = 'none';
+            btn.innerText = 'Read Less';
+        } else {
+            full.style.display = 'none';
+            preview.style.display = 'inline';
+            btn.innerText = 'Read More';
+        }
     }
 
     // Auto-restore tab on load

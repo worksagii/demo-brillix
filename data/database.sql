@@ -1,6 +1,6 @@
 -- =========================================================
 -- Academy ERP Master MySQL Database Backup Dump
--- Generated At: 2026-06-25T22:15:16+00:00
+-- Generated At: 2026-07-03T19:35:57+00:00
 -- Target System compatibility: MySQL 5.7+ / 8.0+
 -- =========================================================
 
@@ -42,6 +42,7 @@ INSERT INTO `users` VALUES ('usr-1782248174695', 'kaushalauashashikala5@gmail.co
 INSERT INTO `users` VALUES ('usr-1782248196835', 'ureshchathuranga77@gmail.com', 'CRN 115', 'Uresh Chathuranga Chathuranga', 'Student', 'Active', +94777465340, 'Sri Lanka', 'usr-1782239517373', 'Chathura Priyadharshana', '2026-06-23T20:56:36+00:00', NULL);
 INSERT INTO `users` VALUES ('usr-1782248288242', 'nadunprashantha@gmail.com', 'CRN 116', 'Nadun Prashantha', 'Student', 'Active', +94779423990, 'Sri Lanka', 'usr-1782239517373', 'Chathura Priyadharshana', '2026-06-23T20:58:08+00:00', NULL);
 INSERT INTO `users` VALUES ('usr-1782248329120', 'isharalakmali2004@gmail.com', 'CRN 117', 'Ishara Lakmali', 'Student', 'Active', +94760193899, 'Sri Lanka', 'usr-1782239517373', 'Chathura Priyadharshana', '2026-06-23T20:58:49+00:00', NULL);
+INSERT INTO `users` VALUES ('usr-1782493893761', 'sdaruwandammika040@gmail.com', 'CRN 114', 'dammika sadaruwan', 'Student', 'Pending Approval', 0704214739, 'Sri Lanka', 'usr-mkt-manager', 'Amara Wijesinghe', '2026-06-26T17:11:33+00:00', NULL);
 
 -- Table: courses
 DROP TABLE IF EXISTS `courses`;
@@ -118,6 +119,7 @@ INSERT INTO `enrollments` VALUES ('enr-1782248174695', 'usr-1782248174695', 'crs
 INSERT INTO `enrollments` VALUES ('enr-1782248196835', 'usr-1782248196835', 'crs-1782239457527', 0, '2026-06-23T20:56:36+00:00', 'Active', NULL);
 INSERT INTO `enrollments` VALUES ('enr-1782248288242', 'usr-1782248288242', 'crs-1782239457527', 0, '2026-06-23T20:58:08+00:00', 'Active', NULL);
 INSERT INTO `enrollments` VALUES ('enr-1782248329120', 'usr-1782248329120', 'crs-1782239457527', 0, '2026-06-23T20:58:49+00:00', 'Active', NULL);
+INSERT INTO `enrollments` VALUES ('enr-1782493893761', 'usr-1782493893761', 'crs-1782239457527', 0, '2026-06-26T17:11:33+00:00', 'Pending', NULL);
 
 -- Table: payments
 DROP TABLE IF EXISTS `payments`;
@@ -151,6 +153,7 @@ INSERT INTO `payments` VALUES ('pay-47402', 'usr-1782248174695', 'Tharidu Shehan
 INSERT INTO `payments` VALUES ('pay-70144', 'usr-1782248196835', 'Uresh Chathuranga Chathuranga', 'ureshchathuranga77@gmail.com', 'crs-1782239457527', 'Crypto Trading Mastery', 19900, 'Slip Upload', 45156156156, 'uploads/AEROUSDT.P_2026-06-24_00-50-58_1782248194_6a3af3029c109.png', 'Commercial Bank', 'Approved', '2026-06-23T20:56:36+00:00', '#', 'Full', NULL);
 INSERT INTO `payments` VALUES ('pay-87688', 'usr-1782248288242', 'Nadun Prashantha', 'nadunprashantha@gmail.com', 'crs-1782239457527', 'Crypto Trading Mastery', 19900, 'Slip Upload', '9++6+', 'uploads/AEROUSDT.P_2026-06-24_00-50-58_1782248285_6a3af35d797b9.png', 'Commercial Bank', 'Approved', '2026-06-23T20:58:08+00:00', '#', 'Full', NULL);
 INSERT INTO `payments` VALUES ('pay-77943', 'usr-1782248329120', 'Ishara Lakmali', 'isharalakmali2004@gmail.com', 'crs-1782239457527', 'Crypto Trading Mastery', 19900, 'Slip Upload', 645615, 'uploads/AEROUSDT.P_2026-06-24_00-50-58_1782248326_6a3af386b45f2.png', 'Commercial Bank', 'Approved', '2026-06-23T20:58:49+00:00', '#', 'Full', NULL);
+INSERT INTO `payments` VALUES ('pay-36991', 'usr-1782493893761', 'dammika sadaruwan', 'sdaruwandammika040@gmail.com', 'crs-1782239457527', 'Crypto Trading Mastery', 19900, 'Slip Upload', NULL, 'uploads/4a103b9c-a725-4843-9b7a-0bae339409b7_1782493821_6a3eb27d1b02b.jpg', 'Commercial Bank', 'Pending', '2026-06-26T17:11:33+00:00', NULL, 'Full', NULL);
 
 -- Table: attendance
 DROP TABLE IF EXISTS `attendance`;
@@ -178,7 +181,7 @@ CREATE TABLE `wallets` (
   `createdAt` VARCHAR(50) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO `wallets` VALUES ('wlt-1', 'Commercial Bank', 1619400, '2026-06-01T08:00:00Z');
+INSERT INTO `wallets` VALUES ('wlt-1', 'Commercial Bank', 1565640, '2026-06-01T08:00:00Z');
 INSERT INTO `wallets` VALUES ('wlt-2', 'Sampath Bank', 769900, '2026-06-01T08:00:00Z');
 INSERT INTO `wallets` VALUES ('wlt-3', 'Petty Cash Wallet', 25000, '2026-06-01T08:00:00Z');
 
@@ -199,10 +202,10 @@ CREATE TABLE `salaries` (
   `walletId` VARCHAR(100) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO `salaries` VALUES ('sal-1782239860354-99', 'usr-lecturer', 'Prof. Rohan Silva', 'crs-1782239457527', 'Crypto Trading Mastery', 'usr-1782239517373', 'Chathura Priyadharshana', 11940, 'Pending', '2026-06-23T18:37:40+00:00', NULL, NULL);
-INSERT INTO `salaries` VALUES ('sal-1782239871416-88', 'usr-lecturer', 'Prof. Rohan Silva', 'crs-1782239457527', 'Crypto Trading Mastery', 'usr-1782239623779', 'Chithra Podimanike', 11940, 'Pending', '2026-06-23T18:37:51+00:00', NULL, NULL);
-INSERT INTO `salaries` VALUES ('sal-1782240689690-65', 'usr-lecturer', 'Prof. Rohan Silva', 'crs-1782239457527', 'Crypto Trading Mastery', 'usr-1782240575425', 'sadun dilanka', 11940, 'Pending', '2026-06-23T18:51:29+00:00', NULL, NULL);
-INSERT INTO `salaries` VALUES ('sal-1782240702570-62', 'usr-lecturer', 'Prof. Rohan Silva', 'crs-1782239457527', 'Crypto Trading Mastery', 'usr-1782240669766', 'Shashini nisansala', 11940, 'Pending', '2026-06-23T18:51:42+00:00', NULL, NULL);
+INSERT INTO `salaries` VALUES ('sal-1782239860354-99', 'usr-lecturer', 'Prof. Rohan Silva', 'crs-1782239457527', 'Crypto Trading Mastery', 'usr-1782239517373', 'Chathura Priyadharshana', 11940, 'Paid', '2026-06-23T18:37:40+00:00', '2026-07-03T19:29:34+00:00', 'wlt-1');
+INSERT INTO `salaries` VALUES ('sal-1782239871416-88', 'usr-lecturer', 'Prof. Rohan Silva', 'crs-1782239457527', 'Crypto Trading Mastery', 'usr-1782239623779', 'Chithra Podimanike', 11940, 'Paid', '2026-06-23T18:37:51+00:00', '2026-07-03T19:29:34+00:00', 'wlt-1');
+INSERT INTO `salaries` VALUES ('sal-1782240689690-65', 'usr-lecturer', 'Prof. Rohan Silva', 'crs-1782239457527', 'Crypto Trading Mastery', 'usr-1782240575425', 'sadun dilanka', 11940, 'Paid', '2026-06-23T18:51:29+00:00', '2026-07-03T19:29:34+00:00', 'wlt-1');
+INSERT INTO `salaries` VALUES ('sal-1782240702570-62', 'usr-lecturer', 'Prof. Rohan Silva', 'crs-1782239457527', 'Crypto Trading Mastery', 'usr-1782240669766', 'Shashini nisansala', 11940, 'Paid', '2026-06-23T18:51:42+00:00', '2026-07-03T19:29:34+00:00', 'wlt-1');
 INSERT INTO `salaries` VALUES ('sal-1782248240196-36', 'usr-1782239953948', 'Chathura Priyadharshana', 'crs-1782239457527', 'Crypto Trading Mastery', 'usr-1782248196835', 'Uresh Chathuranga Chathuranga', 11940, 'Pending', '2026-06-23T20:57:20+00:00', NULL, NULL);
 INSERT INTO `salaries` VALUES ('sal-1782248376074-54', 'usr-1782239953948', 'Chathura Priyadharshana', 'crs-1782239457527', 'Crypto Trading Mastery', 'usr-1782248288242', 'Nadun Prashantha', 11940, 'Pending', '2026-06-23T20:59:36+00:00', NULL, NULL);
 INSERT INTO `salaries` VALUES ('sal-1782248386879-79', 'usr-1782239953948', 'Chathura Priyadharshana', 'crs-1782239457527', 'Crypto Trading Mastery', 'usr-1782248329120', 'Ishara Lakmali', 11940, 'Pending', '2026-06-23T20:59:46+00:00', NULL, NULL);
@@ -239,5 +242,10 @@ INSERT INTO `transactions` VALUES ('txn-1782240702570-73', 'Income', 19900, 'Cou
 INSERT INTO `transactions` VALUES ('txn-1782248240196-50', 'Income', 19900, 'Course Registration: Uresh Chathuranga Chathuranga (Crypto Trading Mastery)', 'Completed', 'wlt-1', '2026-06-23T20:57:20+00:00', 'pay-70144');
 INSERT INTO `transactions` VALUES ('txn-1782248376074-77', 'Income', 19900, 'Course Registration: Nadun Prashantha (Crypto Trading Mastery)', 'Completed', 'wlt-1', '2026-06-23T20:59:36+00:00', 'pay-87688');
 INSERT INTO `transactions` VALUES ('txn-1782248386879-73', 'Income', 19900, 'Course Registration: Ishara Lakmali (Crypto Trading Mastery)', 'Completed', 'wlt-1', '2026-06-23T20:59:46+00:00', 'pay-77943');
+INSERT INTO `transactions` VALUES ('txn-1782493316354-49', 'Salary', 6000, 'Marketer Payout Settle: Chithra Podimanike (Crypto Trading Mastery)', 'Completed', 'wlt-1', '2026-06-26T17:01:56+00:00', 'mktpay-1782240702570-65');
+INSERT INTO `transactions` VALUES ('txn-1783106974118-62', 'Salary', 11940, 'Lecturer Salary Settle: Prof. Rohan Silva (Crypto Trading Mastery)', 'Completed', 'wlt-1', '2026-07-03T19:29:34+00:00', 'sal-1782239871416-88');
+INSERT INTO `transactions` VALUES ('txn-1783106974174-95', 'Salary', 11940, 'Lecturer Salary Settle: Prof. Rohan Silva (Crypto Trading Mastery)', 'Completed', 'wlt-1', '2026-07-03T19:29:34+00:00', 'sal-1782239860354-99');
+INSERT INTO `transactions` VALUES ('txn-1783106974204-48', 'Salary', 11940, 'Lecturer Salary Settle: Prof. Rohan Silva (Crypto Trading Mastery)', 'Completed', 'wlt-1', '2026-07-03T19:29:34+00:00', 'sal-1782240689690-65');
+INSERT INTO `transactions` VALUES ('txn-1783106974231-31', 'Salary', 11940, 'Lecturer Salary Settle: Prof. Rohan Silva (Crypto Trading Mastery)', 'Completed', 'wlt-1', '2026-07-03T19:29:34+00:00', 'sal-1782240702570-62');
 
 SET FOREIGN_KEY_CHECKS = 1;

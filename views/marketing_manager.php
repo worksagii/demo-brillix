@@ -199,6 +199,33 @@ if (count($campaignPerformances) > 0) {
             </div>
         </div>
 
+        <!-- Reminders Container -->
+        <?php 
+        $todayStr = date('Y-m-d');
+        $reminders = [];
+        foreach ($users as $u) {
+            if (isset($u['role']) && $u['role'] === 'Student' && isset($u['registeredById']) && $u['registeredById'] === $currentUser['id']) {
+                if (isset($u['paymentType']) && $u['paymentType'] === 'Half') {
+                    if (isset($u['dueDate']) && $u['dueDate'] === $todayStr) {
+                        $reminders[] = "You have a pending payment due today for " . htmlspecialchars($u['fullName']) . ". Please follow up and update their payment status.";
+                    }
+                }
+            }
+        }
+        if (!empty($reminders)): ?>
+            <div class="px-4 md:px-8 pt-6 max-w-7xl mx-auto w-full space-y-2">
+                <?php foreach ($reminders as $rem): ?>
+                    <div class="p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-start gap-3 text-amber-400 text-xs font-sans">
+                        <i data-lucide="bell" class="w-5 h-5 shrink-0 animate-bounce"></i>
+                        <div class="flex-1">
+                            <span class="font-bold uppercase tracking-wider block text-[10px] text-amber-500 mb-0.5">Payment Due Reminder</span>
+                            <span><?= $rem ?></span>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+
         <!-- Tab: Search Directory -->
         <div id="tab-content-directory" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <?php require_once __DIR__ . '/shared_directory.php'; ?>
@@ -768,6 +795,23 @@ if (count($campaignPerformances) > 0) {
                 <div id="reg-alert-success" class="hidden p-2.5 bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 rounded mb-4 font-mono"></div>
 
                 <form onsubmit="handleStudentRegistration(event)" class="space-y-4">
+                    <!-- Active Intake Batch Indicator (Read-Only) -->
+                    <?php 
+                    $activeBatch = null;
+                    if (isset($db['batches'])) {
+                        foreach ($db['batches'] as $b) {
+                            if (isset($b['isActive']) && $b['isActive']) {
+                                $activeBatch = $b;
+                                break;
+                            }
+                        }
+                    }
+                    $batchText = $activeBatch ? ($activeBatch['name'] . ' (Starts on: ' . date('F jS', strtotime($activeBatch['startDate'])) . ')') : 'No Active Batch';
+                    ?>
+                    <div>
+                        <label class="text-slate-400 block mb-1">Target Registration Cohort</label>
+                        <input type="text" value="Registering for: <?= htmlspecialchars($batchText) ?>" class="w-full bg-slate-900/50 border border-slate-800 rounded px-2.5 py-2 text-slate-400 cursor-not-allowed font-semibold font-sans" readonly />
+                    </div>
                     <div>
                         <label class="text-slate-400 block mb-1">Student Full Name</label>
                         <input type="text" id="mkt-reg-name" placeholder="e.g. Sahan Gunathilake" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
@@ -817,6 +861,17 @@ if (count($campaignPerformances) > 0) {
                                 <?php endforeach; ?>
                             </optgroup>
                         </select>
+                    </div>
+                    <div>
+                        <label class="text-slate-400 block mb-1">Payment Type</label>
+                        <select id="mkt-reg-payment-type" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required onchange="toggleDueDateField(this, 'mkt-reg-due-date-container')">
+                            <option value="Full">Full Payment</option>
+                            <option value="Half">Half Payment</option>
+                        </select>
+                    </div>
+                    <div id="mkt-reg-due-date-container" class="hidden">
+                        <label class="text-slate-400 block mb-1">Due Date</label>
+                        <input type="date" id="mkt-reg-due-date" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
                     </div>
                     <div>
                         <label class="text-slate-400 block mb-1">Registered By (Marketer Username)</label>
@@ -1073,6 +1128,22 @@ if (count($campaignPerformances) > 0) {
 </div>
 
 <script>
+    function toggleDueDateField(selectEl, containerId) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        const input = container.querySelector('input');
+        if (selectEl.value === 'Half') {
+            container.classList.remove('hidden');
+            if (input) input.required = true;
+        } else {
+            container.classList.add('hidden');
+            if (input) {
+                input.required = false;
+                input.value = '';
+            }
+        }
+    }
+
     // Purchase New Offering modal routines
     function openAddOfferingModal(studentId, fullName, username) {
         document.getElementById('offering-student-id').value = studentId;
@@ -1489,6 +1560,8 @@ if (count($campaignPerformances) > 0) {
         const courseId = document.getElementById('mkt-reg-course').value;
         const addedBy = document.getElementById('mkt-reg-addedby').value;
         const slipUrl = document.getElementById('mkt-reg-slip-url').value;
+        const paymentType = document.getElementById('mkt-reg-payment-type') ? document.getElementById('mkt-reg-payment-type').value : 'Full';
+        const dueDate = document.getElementById('mkt-reg-due-date') ? document.getElementById('mkt-reg-due-date').value : '';
         const role = "Student";
         const status = "Active";
 
@@ -1500,7 +1573,7 @@ if (count($campaignPerformances) > 0) {
         fetch('api.php?action=users', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ fullName, username, phone, nic, email, password, country, courseId, addedBy, slipUrl, role, status })
+            body: JSON.stringify({ fullName, username, phone, nic, email, password, country, courseId, addedBy, slipUrl, role, status, paymentType, dueDate })
         })
         .then(res => res.json())
         .then(data => {

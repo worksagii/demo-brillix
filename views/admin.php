@@ -410,6 +410,23 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                             </div>
                         </div>
                         <div id="admin-student-details-section" class="hidden space-y-4 pt-2 border-t border-slate-800/40">
+                            <!-- Active Intake Batch Indicator (Read-Only) -->
+                            <?php 
+                            $activeBatch = null;
+                            if (isset($db['batches'])) {
+                                foreach ($db['batches'] as $b) {
+                                    if (isset($b['isActive']) && $b['isActive']) {
+                                        $activeBatch = $b;
+                                        break;
+                                    }
+                                }
+                            }
+                            $batchText = $activeBatch ? ($activeBatch['name'] . ' (Starts on: ' . date('F jS', strtotime($activeBatch['startDate'])) . ')') : 'No Active Batch';
+                            ?>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Target Registration Cohort</label>
+                                <input type="text" value="Registering for: <?= htmlspecialchars($batchText) ?>" class="w-full bg-slate-900/50 border border-slate-800 rounded px-2.5 py-2 text-slate-400 cursor-not-allowed font-semibold font-sans" readonly />
+                            </div>
                             <div>
                                 <label class="text-slate-400 block mb-1">Registered By (Marketer Username)</label>
                                 <input type="text" id="user-addedby" placeholder="e.g. marketer" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
@@ -430,6 +447,17 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                                         <?php endforeach; ?>
                                     </optgroup>
                                 </select>
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Payment Type</label>
+                                <select id="user-payment-type" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white" onchange="toggleDueDateField(this, 'user-due-date-container')">
+                                    <option value="Full">Full Payment</option>
+                                    <option value="Half">Half Payment</option>
+                                </select>
+                            </div>
+                            <div id="user-due-date-container" class="hidden">
+                                <label class="text-slate-400 block mb-1">Due Date</label>
+                                <input type="date" id="user-due-date" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
                             </div>
                             <div>
                                 <label class="text-slate-400 block mb-1">Select Bank Account Paid To</label>
@@ -707,6 +735,44 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             </div>
 
             <form onsubmit="handleSaveSettings(event)" class="space-y-6 text-xs">
+                <!-- System Maintenance Lockouts (Nested at the absolute top of the form) -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="font-bold text-sm text-slate-200">System Maintenance Mode</h3>
+                            <p class="text-slate-400 text-xs mt-0.5">Toggle maintenance lockout overlays dynamically to block general roles from accessing portal features during downtime.</p>
+                        </div>
+                        
+                        <!-- Toggle Switch Component -->
+                        <div class="flex items-center gap-3 shrink-0">
+                            <span class="text-[10px] font-mono text-slate-400 uppercase" id="maint-status-label"><?= !empty($settings['ownerMaintenance']) ? 'Active' : 'Inactive' ?></span>
+                            <label class="relative inline-flex items-center cursor-pointer select-none">
+                                <input type="checkbox" id="sett-maint-owner" onchange="document.getElementById('maint-status-label').innerText = this.checked ? 'Active' : 'Inactive'" class="sr-only peer" <?= !empty($settings['ownerMaintenance']) ? 'checked' : '' ?> />
+                                <div class="w-11 h-6 bg-slate-800 rounded-full peer peer-focus:ring-0 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-slate-400 peer-checked:after:bg-blue-400 after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-950 border border-slate-700/50"></div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Super Admin Only Option: Lock out Owner as well (Full System Lockdown) -->
+                    <?php if ($isSuperAdmin): ?>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-slate-900">
+                            <div>
+                                <h4 class="font-bold text-xs text-slate-200">Full System Lockdown (Lock out Owner)</h4>
+                                <p class="text-slate-500 text-[10px] mt-0.5 font-sans">Extend the lockout to Owner and Super Admin accounts (Restricts portal usage exclusively to Super Administrators).</p>
+                            </div>
+                            
+                            <!-- Toggle Switch Component -->
+                            <div class="flex items-center gap-3 shrink-0">
+                                <span class="text-[10px] font-mono text-slate-400 uppercase" id="maint-super-status-label"><?= !empty($settings['superAdminMaintenance']) ? 'Active' : 'Inactive' ?></span>
+                                <label class="relative inline-flex items-center cursor-pointer select-none">
+                                    <input type="checkbox" id="sett-maint-super" onchange="document.getElementById('maint-super-status-label').innerText = this.checked ? 'Active' : 'Inactive'" class="sr-only peer" <?= !empty($settings['superAdminMaintenance']) ? 'checked' : '' ?> />
+                                    <div class="w-11 h-6 bg-slate-800 rounded-full peer peer-focus:ring-0 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-slate-400 peer-checked:after:bg-rose-500 after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-rose-950/30 border border-slate-700/50"></div>
+                                </label>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                </div>
+
                 <!-- Visual Assets branding -->
                 <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel space-y-4">
                     <h3 class="font-bold text-sm text-slate-200">Visual Identity Branding</h3>
@@ -836,6 +902,52 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                             <textarea id="inv-terms" rows="5" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white"><?= htmlspecialchars(isset($settings['invoiceTemplate']['termsAndConditions']) ? $settings['invoiceTemplate']['termsAndConditions'] : '') ?></textarea>
                         </div>
                     </div>
+                </div>
+
+                <!-- Emergency Technical Lock (Nested Inside White-Label settings) -->
+                <?php if ($isSuperAdmin): ?>
+                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel space-y-4">
+                        <h3 class="font-bold text-sm text-slate-200">Emergency Lockdown Controls</h3>
+                        <p class="text-slate-400 text-xs mt-0.5">Toggle emergency lockout switches dynamically to restrict login access during database recovery or server maintenance.</p>
+                        
+                        <div class="space-y-4 pt-2 border-t border-slate-900">
+                            <!-- Toggle Emergency Lock -->
+                            <div class="flex items-start gap-3 p-3 bg-slate-900/60 rounded-lg border border-slate-850">
+                                <input type="checkbox" id="sett-maint-emergency" onchange="toggleEmergencyScopeFields(this.checked)" class="w-4 h-4 rounded bg-slate-950 border-slate-800 text-rose-500 focus:ring-0 cursor-pointer mt-0.5" <?= !empty($settings['emergencyTechnicalLock']) ? 'checked' : '' ?> />
+                                <div>
+                                    <label for="sett-maint-emergency" class="font-bold text-slate-200 cursor-pointer text-xs text-rose-400">Activate Emergency Technical Lock</label>
+                                    <span class="text-[10px] text-slate-500 block mt-0.5 font-sans">Completely blocks login attempts with a prominent red warning message.</span>
+                                </div>
+                            </div>
+
+                            <!-- Scope Selector -->
+                            <div id="emergency-scope-container" class="<?= empty($settings['emergencyTechnicalLock']) ? 'hidden' : '' ?> space-y-3 pl-7">
+                                <div>
+                                    <label class="text-slate-400 block mb-1">Emergency Lockdown Scope</label>
+                                    <select id="sett-maint-emergency-scope" onchange="toggleEmergencyRoleCheckboxes(this.value)" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white font-sans">
+                                        <option value="global" <?= (isset($settings['emergencyLockScope']) && $settings['emergencyLockScope'] === 'global') ? 'selected' : '' ?>>Global Lockdown (All Users)</option>
+                                        <option value="targeted" <?= (isset($settings['emergencyLockScope']) && $settings['emergencyLockScope'] === 'targeted') ? 'selected' : '' ?>>Targeted Roles Lockdown</option>
+                                    </select>
+                                </div>
+
+                                <!-- Targeted Roles checkboxes -->
+                                <div id="emergency-roles-container" class="<?= (isset($settings['emergencyLockScope']) && $settings['emergencyLockScope'] === 'targeted') ? '' : 'hidden' ?> space-y-2">
+                                    <label class="text-slate-400 block mb-1 font-bold">Select Roles to Lock Out</label>
+                                    <?php 
+                                    $lockedRoles = isset($settings['emergencyLockedRoles']) ? $settings['emergencyLockedRoles'] : [];
+                                    $rolesToRender = ['Student', 'Marketer', 'Marketing Manager', 'Lecturer', 'Operations Manager', 'Owner'];
+                                    foreach ($rolesToRender as $role): 
+                                    ?>
+                                        <div class="flex items-center gap-2">
+                                            <input type="checkbox" name="emergency-roles" value="<?= $role ?>" id="role-lock-<?= $role ?>" class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-800 text-rose-500 focus:ring-0 cursor-pointer" <?= in_array($role, $lockedRoles) ? 'checked' : '' ?> />
+                                            <label for="role-lock-<?= $role ?>" class="text-slate-300 cursor-pointer text-xs"><?= $role ?></label>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                <?php endif; ?>
                 </div>
 
                 <div class="text-right">
@@ -981,6 +1093,9 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                 </div>
             </div>
         </div>
+
+        <!-- Tab: System Maintenance Controls -->
+
 
         <!-- Tab: Widgets Builder -->
         <div id="tab-content-widgets" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
@@ -1482,6 +1597,22 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
 </div>
 
 <script>
+    function toggleDueDateField(selectEl, containerId) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        const input = container.querySelector('input');
+        if (selectEl.value === 'Half') {
+            container.classList.remove('hidden');
+            if (input) input.required = true;
+        } else {
+            container.classList.add('hidden');
+            if (input) {
+                input.required = false;
+                input.value = '';
+            }
+        }
+    }
+
     // Lookup map of all system users
     const systemUsersMap = <?= json_encode(empty($users) ? (object)[] : array_combine(array_column($users, 'id'), $users)) ?>;
 
@@ -1786,6 +1917,8 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         const courseId = document.getElementById('user-course').value;
         const slipUrl = document.getElementById('user-slip-url') ? document.getElementById('user-slip-url').value : '';
         const profileImage = document.getElementById('user-profileimage-url') ? document.getElementById('user-profileimage-url').value : '';
+        const paymentType = document.getElementById('user-payment-type') ? document.getElementById('user-payment-type').value : 'Full';
+        const dueDate = document.getElementById('user-due-date') ? document.getElementById('user-due-date').value : '';
         
         const bankName = document.getElementById('user-bankname').value;
         const bankBranch = document.getElementById('user-bankbranch').value;
@@ -1794,7 +1927,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
 
         if (id && id !== '') {
             // Edit PUT
-            const updatedFields = { fullName, email, username, nic, role, status, addedBy, bankName, bankBranch, bankAccountNumber, bankAccountHolder, profileImage };
+            const updatedFields = { fullName, email, username, nic, role, status, addedBy, bankName, bankBranch, bankAccountNumber, bankAccountHolder, profileImage, paymentType, dueDate };
             if (password && password !== '') {
                 updatedFields.password = password;
             }
@@ -1818,7 +1951,7 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             fetch('api.php?action=users', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ fullName, email, username, password, nic, role, status, addedBy, courseId, slipUrl, bankName, bankBranch, bankAccountNumber, bankAccountHolder, profileImage })
+                body: JSON.stringify({ fullName, email, username, password, nic, role, status, addedBy, courseId, slipUrl, bankName, bankBranch, bankAccountNumber, bankAccountHolder, profileImage, paymentType, dueDate })
             })
             .then(res => res.json())
             .then(data => {
@@ -1888,6 +2021,13 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         if (u.role === 'Student') {
             sect.classList.remove('hidden');
             document.getElementById('user-addedby').value = allUsersMap[u.registeredById] || "";
+            if (document.getElementById('user-payment-type')) {
+                document.getElementById('user-payment-type').value = u.paymentType || "Full";
+                toggleDueDateField(document.getElementById('user-payment-type'), 'user-due-date-container');
+            }
+            if (document.getElementById('user-due-date')) {
+                document.getElementById('user-due-date').value = u.dueDate || "";
+            }
         } else {
             sect.classList.add('hidden');
             document.getElementById('user-addedby').value = "";
@@ -1915,6 +2055,13 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         document.getElementById('user-addedby').value = "";
         document.getElementById('user-course').value = "";
         document.getElementById('admin-student-details-section').classList.add('hidden');
+        if (document.getElementById('user-payment-type')) {
+            document.getElementById('user-payment-type').value = "Full";
+            toggleDueDateField(document.getElementById('user-payment-type'), 'user-due-date-container');
+        }
+        if (document.getElementById('user-due-date')) {
+            document.getElementById('user-due-date').value = "";
+        }
 
         document.getElementById('user-profileimage-url').value = "";
         const formImgEl = document.getElementById('user-form-profile-img');
@@ -2084,6 +2231,25 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
             termsAndConditions: document.getElementById('inv-terms').value
         };
 
+        const superAdminMaintenance = document.getElementById('sett-maint-super') 
+            ? document.getElementById('sett-maint-super').checked 
+            : <?= !empty($settings['superAdminMaintenance']) ? 'true' : 'false' ?>;
+        const ownerMaintenance = document.getElementById('sett-maint-owner') 
+            ? document.getElementById('sett-maint-owner').checked 
+            : <?= !empty($settings['ownerMaintenance']) ? 'true' : 'false' ?>;
+
+        const emergencyTechnicalLock = document.getElementById('sett-maint-emergency')
+            ? document.getElementById('sett-maint-emergency').checked
+            : <?= !empty($settings['emergencyTechnicalLock']) ? 'true' : 'false' ?>;
+        const emergencyLockScope = document.getElementById('sett-maint-emergency-scope')
+            ? document.getElementById('sett-maint-emergency-scope').value
+            : <?= json_encode(isset($settings['emergencyLockScope']) ? $settings['emergencyLockScope'] : 'global') ?>;
+        
+        const emergencyLockedRoles = [];
+        document.querySelectorAll('input[name="emergency-roles"]:checked').forEach(cb => {
+            emergencyLockedRoles.push(cb.value);
+        });
+
         fetch('api.php?action=settings', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -2091,13 +2257,32 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                 academyName, academyLogo, faviconUrl, academyDescription,
                 contactEmail, contactPhone, country, currency, currencySymbol,
                 language, systemFont, commissionPercentageMarketer, commissionPercentageStudent,
-                certificateTemplate, invoiceTemplate
+                certificateTemplate, invoiceTemplate, superAdminMaintenance, ownerMaintenance,
+                emergencyTechnicalLock, emergencyLockScope, emergencyLockedRoles
             })
         })
         .then(res => res.json())
         .then(data => {
             showStatusAlert('System configuration saved successfully!', 'success', () => { window.location.reload(); });
         });
+    }
+
+    function toggleEmergencyScopeFields(checked) {
+        const container = document.getElementById('emergency-scope-container');
+        if (checked) {
+            container.classList.remove('hidden');
+        } else {
+            container.classList.add('hidden');
+        }
+    }
+
+    function toggleEmergencyRoleCheckboxes(val) {
+        const container = document.getElementById('emergency-roles-container');
+        if (val === 'targeted') {
+            container.classList.remove('hidden');
+        } else {
+            container.classList.add('hidden');
+        }
     }
 
     // Theme Engine studio

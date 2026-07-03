@@ -152,7 +152,7 @@ if (empty($chartLabels)) {
 ?>
 <div class="w-full flex-1 flex flex-col md:flex-row min-h-0 bg-slate-900 text-slate-100 font-sans">
     <!-- Sidebar navigation -->
-    <div class="w-full md:w-64 bg-slate-950 p-4 md:p-6 flex flex-col border-b md:border-b-0 md:border-r border-slate-800 md:shrink-0">
+    <div class="w-full md:w-64 bg-slate-950 p-4 md:p-6 flex flex-col border-b md:border-b-0 md:border-r border-slate-800 md:shrink-0 print:hidden">
         <div class="mb-4 md:mb-8 min-w-0">
             <span class="text-xs tracking-widest text-[#10b981] font-mono block mb-1">ACCOUNTANT CONSOLE</span>
             <h2 class="text-base md:text-lg font-bold truncate text-slate-100"><?= htmlspecialchars($currentUser['fullName']) ?></h2>
@@ -1071,9 +1071,19 @@ if (empty($chartLabels)) {
 
             <!-- Report sheet wrapper -->
             <div class="bg-slate-950 p-8 rounded-xl border border-slate-800 print:border-none print:bg-transparent text-xs font-sans space-y-8" id="pnl-report-sheet">
-                <div class="text-center pb-6 border-b border-slate-800">
-                    <h1 class="text-lg font-bold text-white uppercase tracking-wider"><?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : 'Academy ERP') ?> Audit Statement</h1>
-                    <p class="text-[10px] text-slate-400 font-mono mt-1">Academic Year: 2026 &bull; Run Date: <?= date('Y-m-d H:i:s') ?></p>
+                <div class="flex items-center justify-between pb-6 border-b border-slate-800 print:border-slate-300">
+                    <div class="flex items-center gap-4">
+                        <?php if (isset($settings['academyLogo']) && !empty($settings['academyLogo'])): ?>
+                            <img src="<?= htmlspecialchars($settings['academyLogo']) ?>" alt="Academy Logo" class="w-12 h-12 object-contain rounded bg-slate-950/20 p-1 border border-slate-800 print:border-slate-350 print:bg-transparent" />
+                        <?php endif; ?>
+                        <div class="text-left">
+                            <h1 class="text-lg font-bold text-white print:text-black uppercase tracking-wider"><?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : 'Academy ERP') ?> Audit Statement</h1>
+                            <p class="text-[10px] text-slate-400 print:text-slate-500 font-mono mt-1">Academic Year: 2026 &bull; Run Date: <?= date('Y-m-d H:i:s') ?></p>
+                        </div>
+                    </div>
+                    <div class="text-right hidden sm:block">
+                        <span class="px-2.5 py-1 rounded bg-blue-950/40 text-blue-400 print:bg-slate-100 print:text-slate-800 border border-blue-900/30 print:border-slate-300 text-[9px] font-mono uppercase tracking-wider">Official Audit</span>
+                    </div>
                 </div>
 
                 <div class="space-y-4">

@@ -223,6 +223,25 @@ if ($apiUser) {
     }
 }
 
+// Emergency Technical Lock check
+if ($apiUser && !empty($apiSettings['emergencyTechnicalLock']) && $apiUser['role'] !== 'Super Admin') {
+    $emergencyScope = isset($apiSettings['emergencyLockScope']) ? $apiSettings['emergencyLockScope'] : 'global';
+    $emergencyRoles = isset($apiSettings['emergencyLockedRoles']) ? $apiSettings['emergencyLockedRoles'] : [];
+    
+    $shouldLock = false;
+    if ($emergencyScope === 'global') {
+        $shouldLock = true;
+    } elseif ($emergencyScope === 'targeted' && in_array($apiUser['role'], $emergencyRoles)) {
+        $shouldLock = true;
+    }
+    
+    if ($shouldLock) {
+        if ($action !== 'login' && $action !== 'logout') {
+            sendError('Technical issue detected. System login is temporarily disabled. Please contact Technical Management immediately.', 403);
+        }
+    }
+}
+
 if ($apiUser && isMaintenanceBlocked($apiUser, $apiSettings)) {
     if ($action !== 'login' && $action !== 'logout') {
         sendError('System is under maintenance. Access restricted.', 503);
@@ -259,6 +278,24 @@ switch ($action) {
 
         if ($userFound['status'] === 'Suspended') {
             sendError('Portal security error. Please contact ERP technical management.', 403);
+        }
+
+        // Emergency Technical Lock validation on login
+        $emergencyActive = !empty($db['settings']['emergencyTechnicalLock']);
+        if ($emergencyActive && $userFound['role'] !== 'Super Admin') {
+            $emergencyScope = isset($db['settings']['emergencyLockScope']) ? $db['settings']['emergencyLockScope'] : 'global';
+            $emergencyRoles = isset($db['settings']['emergencyLockedRoles']) ? $db['settings']['emergencyLockedRoles'] : [];
+            
+            $shouldLock = false;
+            if ($emergencyScope === 'global') {
+                $shouldLock = true;
+            } elseif ($emergencyScope === 'targeted' && in_array($userFound['role'], $emergencyRoles)) {
+                $shouldLock = true;
+            }
+            
+            if ($shouldLock) {
+                sendError('Technical issue detected. System login is temporarily disabled. Please contact Technical Management immediately.', 403);
+            }
         }
 
         $globalBlock = !empty($db['settings']['globalPortalBlock']);
@@ -530,6 +567,28 @@ switch ($action) {
                 if (empty($slipUrl)) {
                     sendError('A payment slip upload is required to register a student.');
                 }
+
+                // Enforce active batch limits
+                $activeBatch = null;
+                if (isset($db['batches'])) {
+                    foreach ($db['batches'] as $b) {
+                        if (isset($b['isActive']) && $b['isActive']) {
+                            $activeBatch = $b;
+                            break;
+                        }
+                    }
+                }
+                if ($activeBatch) {
+                    $batchStudentsCount = 0;
+                    foreach ($db['users'] as $usr) {
+                        if (isset($usr['role']) && $usr['role'] === 'Student' && isset($usr['batchId']) && $usr['batchId'] === $activeBatch['id']) {
+                            $batchStudentsCount++;
+                        }
+                    }
+                    if ($batchStudentsCount >= (int)$activeBatch['limit']) {
+                        sendError('The current active batch (' . $activeBatch['name'] . ') has reached its registration limit of ' . $activeBatch['limit'] . ' students.');
+                    }
+                }
             }
 
             $registeredById = $user['id'];
@@ -563,6 +622,9 @@ switch ($action) {
                 $assignedCrnNum = (int)$crnMatch[1];
             }
             
+            $paymentType = (isset($newUserFields['paymentType']) && $newUserFields['paymentType'] === 'Half') ? 'Half' : 'Full';
+            $dueDate = (isset($newUserFields['dueDate']) && $paymentType === 'Half') ? trim($newUserFields['dueDate']) : null;
+
             $newUser = [
                 "id" => $rawId,
                 "email" => $newEmail,
@@ -585,7 +647,11 @@ switch ($action) {
                 // IMMUTABLE: crnId stores the numeric CRN assigned at registration.
                 // This field is NEVER changed, even if the user is promoted (CRN → MRN).
                 // It is used by the global ID counter to permanently reserve the slot.
-                "crnId" => $assignedCrnNum
+                "crnId" => $assignedCrnNum,
+                "paymentType" => ($newUserFields['role'] === 'Student') ? $paymentType : null,
+                "dueDate" => ($newUserFields['role'] === 'Student') ? $dueDate : null,
+                "batchId" => ($newUserFields['role'] === 'Student' && isset($activeBatch)) ? $activeBatch['id'] : null,
+                "batchName" => ($newUserFields['role'] === 'Student' && isset($activeBatch)) ? $activeBatch['name'] : null
             ];
 
             $db['users'][] = $newUser;
@@ -603,6 +669,10 @@ switch ($action) {
                             $servicePrice = ($plan === 'Lifetime') ? (float)$srv['price_lifetime'] : (float)$srv['price_one_month'];
                             break;
                         }
+                    }
+                    
+                    if ($paymentType === 'Half') {
+                        $servicePrice = $servicePrice / 2;
                     }
                     
                     $paymentDate = date('Y-m-d');
@@ -645,7 +715,8 @@ switch ($action) {
                         "bankName" => $selectedBankName,
                         "status" => "Pending",
                         "createdAt" => date('c'),
-                        "paymentType" => "Service",
+                        "paymentType" => $paymentType,
+                        "dueDate" => $dueDate,
                         "slipUrl" => $slipUrl
                     ];
                 } else {
@@ -657,6 +728,10 @@ switch ($action) {
                             $coursePrice = $c['price'];
                             break;
                         }
+                    }
+
+                    if ($paymentType === 'Half') {
+                        $coursePrice = $coursePrice / 2;
                     }
 
                     // Add enrollment
@@ -684,7 +759,8 @@ switch ($action) {
                         "bankName" => $selectedBankName,
                         "status" => "Pending",
                         "createdAt" => date('c'),
-                        "paymentType" => "Full",
+                        "paymentType" => $paymentType,
+                        "dueDate" => $dueDate,
                         "slipUrl" => $slipUrl
                     ];
                 }
@@ -2632,6 +2708,87 @@ switch ($action) {
         }
         break;
 
+    case 'batches':
+        $user = requireAuth();
+        $db = readDB();
+
+        if ($method === 'GET') {
+            $batches = isset($db['batches']) ? $db['batches'] : [];
+            sendResponse($batches);
+        } elseif ($method === 'POST') {
+            requireRoles(['Super Admin', 'Owner', 'Operations Manager']);
+            
+            $name = isset($input['name']) ? trim($input['name']) : '';
+            $limit = isset($input['limit']) ? (int)$input['limit'] : 50;
+            $startDate = isset($input['startDate']) ? trim($input['startDate']) : '';
+            $isActive = isset($input['isActive']) ? (bool)$input['isActive'] : false;
+
+            if (empty($name) || empty($startDate)) {
+                sendError('Batch name and start date are required.');
+            }
+
+            // If this is set as active, deactivate other batches
+            if ($isActive) {
+                if (isset($db['batches'])) {
+                    foreach ($db['batches'] as &$b) {
+                        $b['isActive'] = false;
+                    }
+                }
+            }
+
+            $newBatch = [
+                "id" => "bat-" . round(microtime(true) * 1000),
+                "name" => $name,
+                "limit" => $limit,
+                "startDate" => $startDate,
+                "isActive" => $isActive,
+                "createdAt" => date('c')
+            ];
+
+            if (!isset($db['batches'])) {
+                $db['batches'] = [];
+            }
+            $db['batches'][] = $newBatch;
+            writeDB($db);
+            sendResponse($newBatch);
+        } elseif ($method === 'PUT') {
+            requireRoles(['Super Admin', 'Owner', 'Operations Manager']);
+            $id = isset($_GET['id']) ? $_GET['id'] : '';
+            if (empty($id)) sendError('Batch ID required.');
+
+            $foundIndex = -1;
+            if (isset($db['batches'])) {
+                foreach ($db['batches'] as $idx => $b) {
+                    if ($b['id'] === $id) {
+                        $foundIndex = $idx;
+                        break;
+                    }
+                }
+            }
+
+            if ($foundIndex === -1) sendError('Batch not found.');
+
+            $name = isset($input['name']) ? trim($input['name']) : $db['batches'][$foundIndex]['name'];
+            $limit = isset($input['limit']) ? (int)$input['limit'] : $db['batches'][$foundIndex]['limit'];
+            $startDate = isset($input['startDate']) ? trim($input['startDate']) : $db['batches'][$foundIndex]['startDate'];
+            $isActive = isset($input['isActive']) ? (bool)$input['isActive'] : $db['batches'][$foundIndex]['isActive'];
+
+            if ($isActive) {
+                foreach ($db['batches'] as &$b) {
+                    $b['isActive'] = false;
+                }
+            }
+
+            $db['batches'][$foundIndex]['name'] = $name;
+            $db['batches'][$foundIndex]['limit'] = $limit;
+            $db['batches'][$foundIndex]['startDate'] = $startDate;
+            $db['batches'][$foundIndex]['isActive'] = $isActive;
+
+            writeDB($db);
+            sendResponse($db['batches'][$foundIndex]);
+        }
+        break;
+
     case 'enrollments':
         $user = requireRoles(['Super Admin', 'Owner', 'Operations Manager']);
         $db = readDB();
@@ -3320,6 +3477,18 @@ switch ($action) {
             ["id" => "wlt-3", "name" => "Petty Cash Wallet", "balance" => 25000.00, "createdAt" => "2026-06-01T08:00:00Z"]
         ];
 
+        // Reset batches to default seed value
+        $db['batches'] = [
+            [
+                "id" => "bat-1",
+                "name" => "Alpha Batch",
+                "limit" => 50,
+                "startDate" => "2026-08-15",
+                "isActive" => true,
+                "createdAt" => date('c')
+            ]
+        ];
+
         // 3. Reset branding and academy settings to clean defaults for resale
         if (isset($db['settings'])) {
             $db['settings']['academyName'] = 'Academy ERP';
@@ -3329,6 +3498,11 @@ switch ($action) {
             $db['settings']['contactPhone'] = '';
             $db['settings']['websiteUrl'] = '';
             $db['settings']['bankAccounts'] = [];
+            $db['settings']['superAdminMaintenance'] = false;
+            $db['settings']['ownerMaintenance'] = false;
+            $db['settings']['emergencyTechnicalLock'] = false;
+            $db['settings']['emergencyLockScope'] = 'global';
+            $db['settings']['emergencyLockedRoles'] = [];
             
             if (isset($db['settings']['certificateTemplate'])) {
                 $db['settings']['certificateTemplate']['headerText'] = 'ACADEMY CERTIFICATE OF EXCELLENCE';

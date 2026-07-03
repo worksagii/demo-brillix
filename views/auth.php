@@ -119,59 +119,86 @@ if (!defined('DB_FILE')) {
                     </p>
                 </div>
 
-                <!-- Error Box -->
-                <div id="auth-error-box" class="hidden p-3 bg-rose-500/10 border border-rose-500/20 text-xs text-rose-400 rounded-xl font-mono flex items-center gap-2">
-                    <i data-lucide="shield-alert" class="w-4 h-4 shrink-0"></i>
-                    <span id="auth-error-msg"></span>
-                </div>
-
-                <!-- LOGIN FORM -->
-                <form id="login-form" onsubmit="handleLoginSubmit(event)" autocomplete="off" class="space-y-4 text-xs">
-                    <div>
-                        <label class="text-slate-400 block mb-1.5 font-mono font-bold tracking-wide">STUDENT / STAFF EMAIL OR USERNAME</label>
-                        <div class="relative flex items-center">
-                            <i data-lucide="user" class="absolute left-3 text-slate-500 w-4.5 h-4.5"></i>
-                            <input 
-                                type="text" 
-                                id="login-email"
-                                placeholder="Enter registered email or username"
-                                autocomplete="off"
-                                class="w-full bg-slate-950 border border-slate-850 rounded-xl py-3 pl-10 pr-3 text-white placeholder-slate-500 focus:outline-none focus:border-[var(--primary-brand)] transition"
-                                required
-                            />
+                <?php 
+                $emergencyActive = !empty($settings['emergencyTechnicalLock']);
+                $emergencyScope = isset($settings['emergencyLockScope']) ? $settings['emergencyLockScope'] : 'global';
+                $isGlobalEmergency = ($emergencyActive && $emergencyScope === 'global');
+                $hasEmergencyErrorParam = !empty($_GET['emergency_error']);
+                
+                if ($isGlobalEmergency || $hasEmergencyErrorParam): 
+                ?>
+                    <!-- Emergency Red Alert Message -->
+                    <div class="p-4 bg-rose-500/10 border border-rose-500/30 text-xs text-rose-400 rounded-xl font-sans flex items-start gap-3 shadow-lg shadow-rose-950/20">
+                        <i data-lucide="alert-octagon" class="w-5 h-5 shrink-0 animate-pulse text-rose-500"></i>
+                        <div class="flex-1">
+                            <span class="font-bold block uppercase tracking-wider text-[10px] text-rose-500 mb-0.5 font-mono">Emergency System Lock</span>
+                            <span class="leading-relaxed font-sans">Technical issue detected. System login is temporarily disabled. Please contact Technical Management immediately.</span>
                         </div>
                     </div>
-
-                    <div>
-                        <label class="text-slate-400 block mb-1.5 font-mono font-bold tracking-wide">SECURE USER PASSKEY</label>
-                        <div class="relative flex items-center">
-                            <i data-lucide="lock" class="absolute left-3 text-slate-500 w-4.5 h-4.5"></i>
-                            <input 
-                                type="password" 
-                                id="login-password"
-                                placeholder="Enter your personal passkey" 
-                                autocomplete="new-password"
-                                class="w-full bg-slate-950 border border-slate-850 rounded-xl py-3 pl-10 pr-12 text-white placeholder-slate-500 focus:outline-none focus:border-[var(--primary-brand)] transition"
-                                required
-                            />
-                            <button 
-                                type="button"
-                                onclick="togglePasswordVisibility('login-password', this)"
-                                class="absolute right-3 text-slate-500 hover:text-white transition focus:outline-none"
-                                title="Toggle Password Visibility"
-                            >
-                                <i data-lucide="eye" class="w-4.5 h-4.5"></i>
-                            </button>
-                        </div>
+                <?php else: ?>
+                    <!-- Error Box -->
+                    <div id="auth-error-box" class="hidden p-3 bg-rose-500/10 border border-rose-500/20 text-xs text-rose-400 rounded-xl font-mono flex items-center gap-2">
+                        <i data-lucide="shield-alert" class="w-4 h-4 shrink-0"></i>
+                        <span id="auth-error-msg"></span>
                     </div>
+                <?php endif; ?>
 
-                    <button 
-                        type="submit" 
-                        class="w-full py-3.5 bg-[var(--primary-brand)] hover:opacity-90 font-extrabold rounded-xl text-white font-sans text-xs uppercase tracking-wider shadow-lg transition-all"
-                    >
-                        Authenticate credentials
-                    </button>
-                </form>
+                <?php if ($isGlobalEmergency): ?>
+                    <div class="text-center py-6 border border-slate-800/80 bg-slate-950/50 rounded-xl">
+                        <div class="inline-flex p-3 bg-slate-900 border border-rose-500/20 rounded-full text-rose-500/80 mb-3 animate-pulse">
+                            <i data-lucide="lock" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-slate-400 text-xs font-sans px-4">This portal is currently locked by Technical Management for general maintenance or emergency updates.</p>
+                    </div>
+                <?php else: ?>
+                    <!-- LOGIN FORM -->
+                    <form id="login-form" onsubmit="handleLoginSubmit(event)" autocomplete="off" class="space-y-4 text-xs">
+                        <div>
+                            <label class="text-slate-400 block mb-1.5 font-mono font-bold tracking-wide">STUDENT / STAFF EMAIL OR USERNAME</label>
+                            <div class="relative flex items-center">
+                                <i data-lucide="user" class="absolute left-3 text-slate-500 w-4.5 h-4.5"></i>
+                                <input 
+                                    type="text" 
+                                    id="login-email"
+                                    placeholder="Enter registered email or username"
+                                    autocomplete="off"
+                                    class="w-full bg-slate-950 border border-slate-850 rounded-xl py-3 pl-10 pr-3 text-white placeholder-slate-500 focus:outline-none focus:border-[var(--primary-brand)] transition"
+                                    required
+                                />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-slate-400 block mb-1.5 font-mono font-bold tracking-wide">SECURE USER PASSKEY</label>
+                            <div class="relative flex items-center">
+                                <i data-lucide="lock" class="absolute left-3 text-slate-500 w-4.5 h-4.5"></i>
+                                <input 
+                                    type="password" 
+                                    id="login-password"
+                                    placeholder="Enter your personal passkey" 
+                                    autocomplete="new-password"
+                                    class="w-full bg-slate-950 border border-slate-850 rounded-xl py-3 pl-10 pr-12 text-white placeholder-slate-500 focus:outline-none focus:border-[var(--primary-brand)] transition"
+                                    required
+                                />
+                                <button 
+                                    type="button"
+                                    onclick="togglePasswordVisibility('login-password', this)"
+                                    class="absolute right-3 text-slate-500 hover:text-white transition focus:outline-none"
+                                    title="Toggle Password Visibility"
+                                >
+                                    <i data-lucide="eye" class="w-4.5 h-4.5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button 
+                            type="submit" 
+                            class="w-full py-3.5 bg-[var(--primary-brand)] hover:opacity-90 font-extrabold rounded-xl text-white font-sans text-xs uppercase tracking-wider shadow-lg transition-all"
+                        >
+                            Authenticate credentials
+                        </button>
+                    </form>
+                <?php endif; ?>
 
             </div>
         </div>

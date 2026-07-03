@@ -484,6 +484,16 @@ function getDefaultDB() {
                 "amount" => 20000.00,
                 "status" => "Active"
             ]
+        ],
+        "batches" => [
+            [
+                "id" => "bat-1",
+                "name" => "Alpha Batch",
+                "limit" => 50,
+                "startDate" => "2026-08-15",
+                "isActive" => true,
+                "createdAt" => "2026-01-01T08:00:00Z"
+            ]
         ]
     ];
 }
@@ -505,9 +515,9 @@ function readDB() {
     // Auto-migrate and seed new marketing and financial schemas if missing
     $defaults = getDefaultDB();
     $modified = false;
-    foreach (['marketingStrategies', 'marketingTasks', 'brandGuidelines', 'campaignPerformances', 'wallets', 'salaries', 'expenses', 'transactions', 'marketer_payouts', 'session_logs', 'emails', 'calendar_events', 'withdrawal_requests', 'services', 'service_purchases'] as $table) {
+    foreach (['marketingStrategies', 'marketingTasks', 'brandGuidelines', 'campaignPerformances', 'wallets', 'salaries', 'expenses', 'transactions', 'marketer_payouts', 'session_logs', 'emails', 'calendar_events', 'withdrawal_requests', 'services', 'service_purchases', 'batches'] as $table) {
         if (!isset($data[$table])) {
-            $data[$table] = $defaults[$table];
+            $data[$table] = isset($defaults[$table]) ? $defaults[$table] : [];
             $modified = true;
         }
     }

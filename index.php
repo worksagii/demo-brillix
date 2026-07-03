@@ -54,6 +54,27 @@ if ($currentUser) {
     }
 }
 
+// Emergency Technical Lock check
+if ($currentUser && !empty($settings['emergencyTechnicalLock']) && $currentUser['role'] !== 'Super Admin') {
+    $emergencyScope = isset($settings['emergencyLockScope']) ? $settings['emergencyLockScope'] : 'global';
+    $emergencyRoles = isset($settings['emergencyLockedRoles']) ? $settings['emergencyLockedRoles'] : [];
+    
+    $shouldLock = false;
+    if ($emergencyScope === 'global') {
+        $shouldLock = true;
+    } elseif ($emergencyScope === 'targeted' && in_array($currentUser['role'], $emergencyRoles)) {
+        $shouldLock = true;
+    }
+    
+    if ($shouldLock) {
+        unset($_SESSION['user']);
+        unset($_SESSION['impersonated_role']);
+        session_destroy();
+        header('Location: index.php?emergency_error=1');
+        exit;
+    }
+}
+
 // Hierarchical Maintenance lockout check
 if ($currentUser && isMaintenanceBlocked($currentUser, $settings)) {
     require_once __DIR__ . '/views/maintenance.php';
@@ -323,6 +344,56 @@ $servicePurchases = isset($db['service_purchases']) ? $db['service_purchases'] :
             stroke-dashoffset: 48;
             animation: draw-path 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.15s forwards;
         }
+
+        /* High-fidelity print overrides */
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+            }
+            header,
+            footer,
+            nav,
+            aside,
+            .print\:hidden,
+            .tab-btn,
+            [class*="print:hidden"] {
+                display: none !important;
+            }
+            main, .flex-1 {
+                background: #ffffff !important;
+                color: #000000 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                display: block !important;
+            }
+            .bg-slate-950, .bg-slate-900, .bg-slate-900\/60, .glass-panel {
+                background: #ffffff !important;
+                color: #000000 !important;
+                border-color: #cbd5e1 !important;
+                box-shadow: none !important;
+            }
+            .text-white, .text-slate-100, .text-slate-200, .text-slate-300, .text-slate-400 {
+                color: #000000 !important;
+            }
+            .text-slate-500 {
+                color: #64748b !important;
+            }
+            .border-slate-800, .border-slate-850 {
+                border-color: #cbd5e1 !important;
+            }
+            #pnl-report-sheet {
+                border: 1px solid #cbd5e1 !important;
+                padding: 1.5rem !important;
+                background: #ffffff !important;
+                color: #000000 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                box-shadow: none !important;
+                border-radius: 0.5rem !important;
+            }
+        }
     </style>
     
     <script>
@@ -333,7 +404,7 @@ $servicePurchases = isset($db['service_purchases']) ? $db['service_purchases'] :
 
     <!-- Impersonation Floating Status Notification Strip -->
     <?php if ($impersonatedRole): ?>
-        <div class="bg-amber-500 text-slate-950 px-4 py-2 text-xs font-mono font-bold flex items-center justify-between shadow-lg sticky top-0 z-50">
+        <div class="bg-amber-500 text-slate-950 px-4 py-2 text-xs font-mono font-bold flex items-center justify-between shadow-lg sticky top-0 z-50 print:hidden">
             <span class="inline-flex items-center gap-1.5 animate-pulse">
                 <i data-lucide="shield-alert" class="w-4 h-4"></i>
                 <?php if (isset($_SESSION['impersonated_user_id'])): ?>
@@ -352,7 +423,7 @@ $servicePurchases = isset($db['service_purchases']) ? $db['service_purchases'] :
     <?php endif; ?>
 
     <!-- Core Frame Header -->
-    <header class="bg-slate-950 border-b border-slate-800 shrink-0 w-full">
+    <header class="bg-slate-950 border-b border-slate-800 shrink-0 w-full print:hidden">
         <div class="w-full flex flex-col md:flex-row md:items-stretch min-h-0">
             <!-- Left Branding Area: aligns with sidebar -->
             <div class="w-full md:w-64 p-4 md:px-6 flex items-center gap-3 shrink-0 md:border-r border-slate-800">

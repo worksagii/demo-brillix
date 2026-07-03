@@ -10,6 +10,8 @@ if (!defined('DB_FILE')) {
 
 $allowedFeatures = isset($settings['roleFeatures']['Operations Manager']) ? $settings['roleFeatures']['Operations Manager'] : ["enroll", "tickets", "announcements", "courses", "revenues", "marketer-commissions", "promote-students", "users", "theme-engine", "scheduler", "services"];
 $allowedFeatures = array_values(array_diff($allowedFeatures, ["slips", "whitelabel"]));
+$allowedFeatures[] = "divided-payments";
+$allowedFeatures[] = "batch-control";
 
 
 // Translations Mapping
@@ -273,6 +275,28 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                 >
                     <i data-lucide="user-check" class="w-4.5 h-4.5"></i>
                     <span>Promote Students</span>
+                </button>
+            <?php endif; ?>
+
+            <?php if (in_array("divided-payments", $allowedFeatures)): ?>
+                <button 
+                    onclick="switchTab('divided-payments')"
+                    id="tab-btn-divided-payments"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+                >
+                    <i data-lucide="split" class="w-4.5 h-4.5"></i>
+                    <span>Payment Splits</span>
+                </button>
+            <?php endif; ?>
+
+            <?php if (in_array("batch-control", $allowedFeatures)): ?>
+                <button 
+                    onclick="switchTab('batch-control')"
+                    id="tab-btn-batch-control"
+                    class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+                >
+                    <i data-lucide="layers" class="w-4.5 h-4.5"></i>
+                    <span>Batch Control</span>
                 </button>
             <?php endif; ?>
 
@@ -1443,6 +1467,383 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                 </div>
             </div>
         </div>
+
+        <!-- Tab: Divided Payments -->
+        <?php if (in_array("divided-payments", $allowedFeatures)): 
+            // Gather all students
+            $studentUsersForDivided = array_filter($users, function($u) {
+                return isset($u['role']) && $u['role'] === 'Student';
+            });
+
+            // Helper function to resolve payment type
+            if (!function_exists('resolveStudentPaymentType')) {
+                function resolveStudentPaymentType($student, $payments) {
+                    $pType = isset($student['paymentType']) ? $student['paymentType'] : '';
+                    if ($pType === 'Half' || $pType === 'Installment') {
+                        return 'Half';
+                    }
+                    if ($pType === 'Full') {
+                        return 'Full';
+                    }
+                    // Fallback search in payments
+                    foreach ($payments as $p) {
+                        if ($p['studentId'] === $student['id']) {
+                            if ($p['paymentType'] === 'Half' || $p['paymentType'] === 'Installment') {
+                                return 'Half';
+                            }
+                        }
+                    }
+                    return 'Full';
+                }
+            }
+
+            $fullPaymentStudents = [];
+            $halfPaymentStudents = [];
+
+            foreach ($studentUsersForDivided as $student) {
+                $pType = resolveStudentPaymentType($student, $payments);
+                if ($pType === 'Half') {
+                    $halfPaymentStudents[] = $student;
+                } else {
+                    $fullPaymentStudents[] = $student;
+                }
+            }
+        ?>
+        <div id="tab-content-divided-payments" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6">
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Payment Splits Tracking</h1>
+                    <p class="text-slate-400 text-sm mt-1 font-sans">Monitor students by payment classification. Side-by-side visualization of paid-in-full accounts versus installment/partial setups.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-semibold flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span class="text-slate-300">Full: <?= count($fullPaymentStudents) ?></span>
+                    </div>
+                    <div class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-semibold flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                        <span class="text-slate-300">Half: <?= count($halfPaymentStudents) ?></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Split View Layout -->
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
+                
+                <!-- Left Column: Full Payment -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800/80 hover:border-emerald-500/30 transition-all duration-300 glass-panel min-w-0 flex flex-col relative overflow-hidden group">
+                    <div class="absolute -right-8 -top-8 w-24 h-24 bg-emerald-500/5 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
+                    <div class="flex items-center justify-between mb-4 border-b border-slate-900 pb-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="p-2 bg-emerald-500/10 text-emerald-400 rounded-lg">
+                                <i data-lucide="check-circle" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-sm text-white">Full Payment Accounts</h3>
+                                <p class="text-[10px] text-slate-500">Students registered with paid-in-full structure</p>
+                            </div>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                            <?= count($fullPaymentStudents) ?> Students
+                        </span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead>
+                                <tr class="border-b border-slate-900 text-slate-500 font-mono uppercase text-[9px] tracking-wider">
+                                    <th class="py-2.5">Student</th>
+                                    <th class="py-2.5">Enrolled Offering</th>
+                                    <th class="py-2.5">Paid Amount</th>
+                                    <th class="py-2.5 text-right">Registered</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-900/60">
+                                <?php foreach ($fullPaymentStudents as $student): 
+                                    // Resolve enrollments and purchase details
+                                    $enrolledItems = [];
+                                    foreach ($enrollments as $e) {
+                                        if ($e['studentId'] === $student['id']) {
+                                            foreach ($courses as $c) {
+                                                if ($c['id'] === $e['courseId']) {
+                                                    $enrolledItems[] = htmlspecialchars($c['title']);
+                                                    break;
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (isset($db['service_purchases'])) {
+                                        foreach ($db['service_purchases'] as $sp) {
+                                            if (isset($sp['buyerId']) && $sp['buyerId'] === $student['id']) {
+                                                foreach ($services as $srv) {
+                                                    if ($srv['id'] === $sp['serviceId']) {
+                                                        $enrolledItems[] = htmlspecialchars($srv['title']) . ' (' . htmlspecialchars($sp['plan']) . ')';
+                                                        break;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    $offeringsStr = empty($enrolledItems) ? '<span class="text-slate-600 italic">No Enrolled Course</span>' : implode(', ', $enrolledItems);
+
+                                    // Resolve payments
+                                    $approvedAmt = 0;
+                                    $pendingAmt = 0;
+                                    foreach ($payments as $p) {
+                                        if ($p['studentId'] === $student['id']) {
+                                            if ($p['status'] === 'Approved') {
+                                                $approvedAmt += (float)$p['amount'];
+                                            } elseif ($p['status'] === 'Pending') {
+                                                $pendingAmt += (float)$p['amount'];
+                                            }
+                                        }
+                                    }
+                                ?>
+                                    <tr class="hover:bg-slate-900/30 transition-all duration-150">
+                                        <td class="py-3 pr-2">
+                                            <span class="font-semibold text-slate-200 block truncate max-w-[150px]" title="<?= htmlspecialchars($student['fullName']) ?>"><?= htmlspecialchars($student['fullName']) ?></span>
+                                            <span class="text-[9px] text-slate-500 font-mono block truncate max-w-[150px]"><?= htmlspecialchars($student['username'] ?? '') ?></span>
+                                        </td>
+                                        <td class="py-3 text-slate-400 pr-2">
+                                            <div class="line-clamp-2 max-w-[180px]" title="<?= strip_tags($offeringsStr) ?>"><?= $offeringsStr ?></div>
+                                        </td>
+                                        <td class="py-3 font-mono">
+                                            <span class="font-bold text-emerald-400">Rs. <?= number_format($approvedAmt) ?></span>
+                                            <?php if ($pendingAmt > 0): ?>
+                                                <span class="text-[9px] text-amber-500 block" title="Verification pending">+Rs. <?= number_format($pendingAmt) ?> pending</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="py-3 text-right font-mono text-slate-500 text-[10px]">
+                                            <?= date('Y-m-d', strtotime($student['createdAt'] ?? date('c'))) ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                <?php if (empty($fullPaymentStudents)): ?>
+                                    <tr><td colspan="4" class="py-6 text-center text-slate-600 italic">No full payment student records.</td></tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Right Column: Half Payment -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800/80 hover:border-amber-500/30 transition-all duration-300 glass-panel min-w-0 flex flex-col relative overflow-hidden group">
+                    <div class="absolute -right-8 -top-8 w-24 h-24 bg-amber-500/5 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
+                    <div class="flex items-center justify-between mb-4 border-b border-slate-900 pb-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="p-2 bg-amber-500/10 text-amber-400 rounded-lg">
+                                <i data-lucide="percent" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-sm text-white">Half Payment Accounts</h3>
+                                <p class="text-[10px] text-slate-500">Students registered with partial/installment structure</p>
+                            </div>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                            <?= count($halfPaymentStudents) ?> Students
+                        </span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead>
+                                <tr class="border-b border-slate-900 text-slate-500 font-mono uppercase text-[9px] tracking-wider">
+                                    <th class="py-2.5">Student</th>
+                                    <th class="py-2.5">Enrolled Offering</th>
+                                    <th class="py-2.5">Paid Amount</th>
+                                    <th class="py-2.5 text-right">Registered</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-900/60">
+                                <?php foreach ($halfPaymentStudents as $student): 
+                                    // Resolve enrollments and purchase details
+                                    $enrolledItems = [];
+                                    foreach ($enrollments as $e) {
+                                        if ($e['studentId'] === $student['id']) {
+                                            foreach ($courses as $c) {
+                                                if ($c['id'] === $e['courseId']) {
+                                                    $enrolledItems[] = htmlspecialchars($c['title']);
+                                                    break;
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (isset($db['service_purchases'])) {
+                                        foreach ($db['service_purchases'] as $sp) {
+                                            if (isset($sp['buyerId']) && $sp['buyerId'] === $student['id']) {
+                                                foreach ($services as $srv) {
+                                                    if ($srv['id'] === $sp['serviceId']) {
+                                                        $enrolledItems[] = htmlspecialchars($srv['title']) . ' (' . htmlspecialchars($sp['plan']) . ')';
+                                                        break;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    $offeringsStr = empty($enrolledItems) ? '<span class="text-slate-600 italic">No Enrolled Course</span>' : implode(', ', $enrolledItems);
+
+                                    // Resolve payments
+                                    $approvedAmt = 0;
+                                    $pendingAmt = 0;
+                                    foreach ($payments as $p) {
+                                        if ($p['studentId'] === $student['id']) {
+                                            if ($p['status'] === 'Approved') {
+                                                $approvedAmt += (float)$p['amount'];
+                                            } elseif ($p['status'] === 'Pending') {
+                                                $pendingAmt += (float)$p['amount'];
+                                            }
+                                        }
+                                    }
+                                ?>
+                                    <tr class="hover:bg-slate-900/30 transition-all duration-150">
+                                        <td class="py-3 pr-2">
+                                            <span class="font-semibold text-slate-200 block truncate max-w-[150px]" title="<?= htmlspecialchars($student['fullName']) ?>"><?= htmlspecialchars($student['fullName']) ?></span>
+                                            <span class="text-[9px] text-slate-500 font-mono block truncate max-w-[150px]"><?= htmlspecialchars($student['username'] ?? '') ?></span>
+                                            <?php if (!empty($student['dueDate'])): ?>
+                                                <span class="px-1.5 py-0.5 rounded text-[8px] font-mono bg-amber-500/10 text-amber-400 border border-amber-500/20 mt-1 inline-block">
+                                                    Due: <?= htmlspecialchars($student['dueDate']) ?>
+                                                </span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="py-3 text-slate-400 pr-2">
+                                            <div class="line-clamp-2 max-w-[180px]" title="<?= strip_tags($offeringsStr) ?>"><?= $offeringsStr ?></div>
+                                        </td>
+                                        <td class="py-3 font-mono">
+                                            <span class="font-bold text-amber-400">Rs. <?= number_format($approvedAmt) ?></span>
+                                            <?php if ($pendingAmt > 0): ?>
+                                                <span class="text-[9px] text-amber-500 block" title="Verification pending">+Rs. <?= number_format($pendingAmt) ?> pending</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="py-3 text-right font-mono text-slate-500 text-[10px]">
+                                            <?= date('Y-m-d', strtotime($student['createdAt'] ?? date('c'))) ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                <?php if (empty($halfPaymentStudents)): ?>
+                                    <tr><td colspan="4" class="py-6 text-center text-slate-600 italic">No half payment student records.</td></tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <!-- Tab: Batch Control Panel -->
+        <?php if (in_array("batch-control", $allowedFeatures)): 
+            $batches = isset($db['batches']) ? $db['batches'] : [];
+        ?>
+        <div id="tab-content-batch-control" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6">
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Batch Controlling Center</h1>
+                    <p class="text-slate-400 text-sm mt-1 font-sans">Establish cohorts, student limits, and starting schedules dynamically.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Batch Creation/Editing Form -->
+                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 glass-panel h-fit">
+                    <h3 class="font-bold text-sm mb-4 border-b border-slate-800 pb-3 flex items-center gap-1.5 text-white" id="batch-form-header">
+                        <i data-lucide="plus-circle" class="w-4 h-4 text-blue-400"></i>
+                        Create New Batch
+                    </h3>
+                    <form onsubmit="handleBatchSubmit(event)" class="space-y-4 text-xs">
+                        <input type="hidden" id="batch-edit-id" value="" />
+                        <div>
+                            <label class="text-slate-400 block mb-1">Batch Name</label>
+                            <input type="text" id="batch-name" placeholder="e.g. Alpha Batch" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Student Limit Capacity</label>
+                            <input type="number" id="batch-limit" min="1" placeholder="e.g. 50" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Class Start Date</label>
+                            <input type="date" id="batch-start-date" class="w-full bg-slate-900 border border-slate-850 rounded px-2.5 py-2 text-white" required />
+                        </div>
+                        <div class="flex items-center gap-2 pt-2">
+                            <input type="checkbox" id="batch-is-active" class="w-4 h-4 bg-slate-900 border border-slate-850 rounded text-blue-500 focus:ring-0" />
+                            <label for="batch-is-active" class="text-slate-300 font-semibold cursor-pointer">Set as Active Intake Batch</label>
+                        </div>
+
+                        <div class="flex items-center gap-3 pt-4">
+                            <button type="button" id="batch-cancel-btn" onclick="cancelBatchEditing()" class="hidden flex-1 py-2 bg-slate-900 border border-slate-800 text-slate-400 rounded font-semibold transition hover:text-white">Cancel</button>
+                            <button type="submit" id="batch-submit-btn" class="flex-1 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded uppercase tracking-wider transition">Save Batch</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Batches List -->
+                <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
+                    <h3 class="font-bold text-sm mb-4 text-white font-sans flex items-center justify-between">
+                        <span>Configured Batches / Intakes</span>
+                        <span class="text-xs font-normal text-slate-500 font-mono" id="batches-count"><?= count($batches) ?> configured</span>
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left font-sans">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                    <th class="py-2.5">Batch Name</th>
+                                    <th class="py-2.5">Limit</th>
+                                    <th class="py-2.5">Start Date</th>
+                                    <th class="py-2.5">Status</th>
+                                    <th class="py-2.5 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="batches-table-body" class="divide-y divide-slate-800 text-slate-300">
+                                <?php foreach ($batches as $b): 
+                                    // Count enrolled students in this batch
+                                    $cnt = 0;
+                                    foreach ($users as $usr) {
+                                        if (isset($usr['role']) && $usr['role'] === 'Student' && isset($usr['batchId']) && $usr['batchId'] === $b['id']) {
+                                            $cnt++;
+                                        }
+                                    }
+                                ?>
+                                    <tr class="hover:bg-slate-900/30 transition-all duration-150">
+                                        <td class="py-3 font-semibold text-white">
+                                            <?= htmlspecialchars($b['name']) ?>
+                                        </td>
+                                        <td class="py-3 font-mono">
+                                            <span class="<?= ($cnt >= $b['limit']) ? 'text-rose-400 font-bold' : 'text-slate-400' ?>"><?= $cnt ?> / <?= $b['limit'] ?> students</span>
+                                        </td>
+                                        <td class="py-3 font-mono">
+                                            <?= htmlspecialchars($b['startDate']) ?>
+                                        </td>
+                                        <td class="py-3">
+                                            <?php if (isset($b['isActive']) && $b['isActive']): ?>
+                                                <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Active Intake</span>
+                                            <?php else: ?>
+                                                <span class="px-2 py-0.5 rounded-full text-[9px] font-semibold bg-slate-800 text-slate-400">Inactive</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="py-3 text-right">
+                                            <div class="flex justify-end gap-2">
+                                                <button onclick="editBatch(<?= htmlspecialchars(json_encode($b)) ?>)" class="p-1.5 bg-slate-900 hover:bg-slate-800 rounded border border-slate-800 text-slate-300 hover:text-white transition inline-flex items-center justify-center align-middle" title="Edit Batch">
+                                                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                                </button>
+                                                <?php if (!isset($b['isActive']) || !$b['isActive']): ?>
+                                                    <button onclick="setActiveBatch('<?= htmlspecialchars($b['id']) ?>')" class="px-2 py-1 bg-emerald-950/40 border border-emerald-900/40 rounded text-emerald-400 hover:bg-emerald-900 hover:text-white text-[10px] font-semibold transition" title="Set Active">
+                                                        Set Active
+                                                    </button>
+                                                <?php endif; ?>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                <?php if (empty($batches)): ?>
+                                    <tr><td colspan="5" class="py-6 text-center text-slate-500">No batches configured.</td></tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
 
         <!-- Tab: Users -->
         <div id="tab-content-users" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
@@ -3280,6 +3681,77 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                 });
             } else {
                 showStatusAlert('Error rejecting session: ' + data.error, 'error');
+            }
+        });
+    }
+
+    // Batch Control Panel logic
+    function handleBatchSubmit(e) {
+        e.preventDefault();
+        const id = document.getElementById('batch-edit-id').value;
+        const name = document.getElementById('batch-name').value;
+        const limit = document.getElementById('batch-limit').value;
+        const startDate = document.getElementById('batch-start-date').value;
+        const isActive = document.getElementById('batch-is-active').checked;
+
+        const url = id ? `api.php?action=batches&id=${id}` : 'api.php?action=batches';
+        const method = id ? 'PUT' : 'POST';
+
+        fetch(url, {
+            method: method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, limit, startDate, isActive })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showStatusAlert(data.error, 'error');
+            } else {
+                showStatusAlert('Batch settings updated successfully.', 'success', () => {
+                    window.location.reload();
+                });
+            }
+        });
+    }
+
+    function editBatch(b) {
+        document.getElementById('batch-form-header').innerHTML = `<i data-lucide="edit" class="w-4 h-4 text-blue-400 font-sans"></i> Edit Batch`;
+        document.getElementById('batch-edit-id').value = b.id;
+        document.getElementById('batch-name').value = b.name;
+        document.getElementById('batch-limit').value = b.limit;
+        document.getElementById('batch-start-date').value = b.startDate;
+        document.getElementById('batch-is-active').checked = !!b.isActive;
+        document.getElementById('batch-cancel-btn').classList.remove('hidden');
+        document.getElementById('batch-submit-btn').innerText = "Update Batch";
+        if (window.lucide) lucide.createIcons();
+    }
+
+    function cancelBatchEditing() {
+        document.getElementById('batch-form-header').innerHTML = `<i data-lucide="plus-circle" class="w-4 h-4 text-blue-400 font-sans"></i> Create New Batch`;
+        document.getElementById('batch-edit-id').value = "";
+        document.getElementById('batch-name').value = "";
+        document.getElementById('batch-limit').value = "";
+        document.getElementById('batch-start-date').value = "";
+        document.getElementById('batch-is-active').checked = false;
+        document.getElementById('batch-cancel-btn').classList.add('hidden');
+        document.getElementById('batch-submit-btn').innerText = "Save Batch";
+        if (window.lucide) lucide.createIcons();
+    }
+
+    function setActiveBatch(id) {
+        fetch(`api.php?action=batches&id=${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ isActive: true })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showStatusAlert(data.error, 'error');
+            } else {
+                showStatusAlert('Selected batch set as active intake.', 'success', () => {
+                    window.location.reload();
+                });
             }
         });
     }

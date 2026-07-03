@@ -827,6 +827,36 @@ switch ($action) {
                 }
             }
 
+            // Bank details unlock authorization checks
+            if (isset($fields['bankDetailsUnlocked'])) {
+                $newUnlockState = (bool)$fields['bankDetailsUnlocked'];
+                $oldUnlockState = isset($db['users'][$foundIndex]['bankDetailsUnlocked']) ? (bool)$db['users'][$foundIndex]['bankDetailsUnlocked'] : false;
+                
+                if ($newUnlockState !== $oldUnlockState) {
+                    if ($newUnlockState === true) {
+                        // Unlocking authorization checks:
+                        if (in_array($targetUserRole, ['Owner', 'Marketing Manager', 'Operations Manager'])) {
+                            if ($user['role'] !== 'Accountant Manager' && $user['role'] !== 'Super Admin') {
+                                sendError('Access denied: Only the Accountant Manager can unlock bank details for Owner, Marketing Manager, or Operations Manager.', 403);
+                            }
+                        } elseif (in_array($targetUserRole, ['Marketers', 'Lecturer'])) {
+                            if ($user['role'] !== 'Operations Manager' && $user['role'] !== 'Accountant Manager' && $user['role'] !== 'Super Admin' && $user['role'] !== 'Owner') {
+                                sendError('Access denied: Only Operations Manager or Accountant Manager can unlock bank details for Marketer or Lecturer.', 403);
+                            }
+                        } else {
+                            if ($user['role'] !== 'Super Admin') {
+                                sendError('Access denied: You cannot modify bank lock details for this account.', 403);
+                            }
+                        }
+                    } else {
+                        // Locking (setting to false) is allowed for self-updates or managers
+                        if ($user['id'] !== $targetId && $user['role'] !== 'Super Admin' && $user['role'] !== 'Owner' && $user['role'] !== 'Operations Manager' && $user['role'] !== 'Accountant Manager') {
+                            sendError('Access denied.', 403);
+                        }
+                    }
+                }
+            }
+
             // Prevent non-admin users from changing administrative fields (role, status, etc.)
             if ($user['role'] !== 'Super Admin' && $user['role'] !== 'Owner') {
                 $administrativeFields = ['role', 'status', 'createdAt', 'id'];
@@ -2394,6 +2424,54 @@ switch ($action) {
         }
         break;
 
+    case 'expense-receipts':
+        $user = requireRoles(['Super Admin', 'Owner', 'Accountant Manager']);
+        $db = readDB();
+
+        if ($method === 'GET') {
+            $receipts = isset($db['expense_receipts']) ? $db['expense_receipts'] : [];
+            usort($receipts, function($a, $b) {
+                return strcmp($b['createdAt'] ?? '', $a['createdAt'] ?? '');
+            });
+            sendResponse($receipts);
+        } elseif ($method === 'POST') {
+            // Create a single consolidated receipt after bulk settlement
+            $type            = isset($input['type'])            ? trim($input['type'])            : '';
+            $paymentType     = isset($input['paymentType'])     ? trim($input['paymentType'])     : '';
+            $beneficiaryId   = isset($input['beneficiaryId'])   ? trim($input['beneficiaryId'])   : '';
+            $beneficiaryName = isset($input['beneficiaryName']) ? trim($input['beneficiaryName']) : '';
+            $amount          = isset($input['amount'])          ? (float)$input['amount']         : 0;
+            $walletId        = isset($input['walletId'])        ? trim($input['walletId'])        : '';
+            $walletName      = isset($input['walletName'])      ? trim($input['walletName'])      : '';
+            $note            = isset($input['note'])            ? trim($input['note'])            : '';
+
+            if (empty($type) || empty($beneficiaryName) || $amount <= 0) {
+                sendError('Missing required receipt fields.');
+            }
+
+            if (!isset($db['expense_receipts'])) $db['expense_receipts'] = [];
+            $receipt = [
+                "id"             => "rcpt-" . round(microtime(true) * 1000) . "-" . rand(100, 999),
+                "type"           => $type,
+                "paymentType"    => $paymentType,
+                "beneficiaryId"  => $beneficiaryId,
+                "beneficiaryName"=> $beneficiaryName,
+                "amount"         => $amount,
+                "walletId"       => $walletId,
+                "walletName"     => $walletName,
+                "referenceId"    => '',
+                "settledById"    => $user['id'],
+                "settledBy"      => $user['fullName'],
+                "note"           => $note,
+                "createdAt"      => date('c')
+            ];
+            $db['expense_receipts'][] = $receipt;
+            writeDB($db);
+            appendAudit($user['id'], $user['fullName'], $user['role'], 'Receipt Created', "Generated consolidated receipt of Rs. " . number_format($amount, 2) . " for " . $beneficiaryName);
+            sendResponse(['success' => true, 'receipt' => $receipt]);
+        }
+        break;
+
     case 'session-logs':
         $user = requireRoles(['Super Admin', 'Owner', 'Lecturer', 'Operations Manager']);
         $db = readDB();
@@ -3463,7 +3541,7 @@ switch ($action) {
             'crmLeads', 'quizzes', 'logs', 'marketingStrategies', 'marketingTasks', 
             'brandGuidelines', 'campaignPerformances', 'marketer_payouts', 
             'session_logs', 'emails', 'services', 'service_purchases',
-            'calendar_events', 'withdrawal_requests'
+            'calendar_events', 'withdrawal_requests', 'expense_receipts'
         ];
         
         foreach ($tablesToClear as $table) {

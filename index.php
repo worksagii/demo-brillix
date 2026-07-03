@@ -892,9 +892,9 @@ $servicePurchases = isset($db['service_purchases']) ? $db['service_purchases'] :
                 <!-- Bank Details Section -->
                 <?php if ($currentUser['role'] !== 'Super Admin'): ?>
                 <?php 
-                $isAllowedBankEditor = in_array($currentUser['role'], ['Super Admin', 'Owner', 'Operations Manager', 'Accountant Manager']);
                 $hasBankDetails = !empty($currentUser['bankAccountNumber']);
-                $lockBankDetails = $hasBankDetails && !$isAllowedBankEditor;
+                $bankDetailsUnlocked = isset($currentUser['bankDetailsUnlocked']) && $currentUser['bankDetailsUnlocked'] === true;
+                $lockBankDetails = $hasBankDetails && !$bankDetailsUnlocked;
                 ?>
                 <div class="pt-4 border-t border-slate-800/60 space-y-3">
                     <div class="flex items-center justify-between">
@@ -909,7 +909,7 @@ $servicePurchases = isset($db['service_purchases']) ? $db['service_purchases'] :
                                 </span>
                             <?php else: ?>
                                 <span class="px-2 py-0.5 bg-blue-500/15 border border-blue-500/20 text-blue-400 text-[9px] rounded font-mono flex items-center gap-1">
-                                    <i data-lucide="edit-3" class="w-3 h-3"></i> Editable (Staff)
+                                    <i data-lucide="edit-3" class="w-3 h-3"></i> Unlocked
                                 </span>
                             <?php endif; ?>
                         <?php else: ?>
@@ -923,7 +923,7 @@ $servicePurchases = isset($db['service_purchases']) ? $db['service_purchases'] :
                         <?php if ($lockBankDetails): ?>
                             <p class="text-[10px] text-slate-500">🔒 Bank details are locked. To request updates, please contact the Owner, Operations Manager, or Accountant Manager.</p>
                         <?php else: ?>
-                            <p class="text-[10px] text-blue-450 font-sans">✏️ You have administrative privileges to edit these bank details.</p>
+                            <p class="text-[10px] text-blue-400 font-sans">✏️ Bank details are temporarily unlocked. Please update and save.</p>
                         <?php endif; ?>
                     <?php else: ?>
                         <p class="text-[10px] text-amber-400 font-medium">⚠️ Please enter your correct bank details. They can only be set ONCE and cannot be edited or removed afterwards.</p>
@@ -1080,6 +1080,7 @@ $servicePurchases = isset($db['service_purchases']) ? $db['service_purchases'] :
                     updatedFields.bankBranch = bankBranch;
                     updatedFields.bankAccountNumber = bankAccountNumber;
                     updatedFields.bankAccountHolder = bankAccountHolder;
+                    updatedFields.bankDetailsUnlocked = false; // Lock details again once saved successfully
                 }
             }
 

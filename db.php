@@ -425,6 +425,7 @@ function getDefaultDB() {
         ],
         "marketer_payouts" => [],
         "session_logs" => [],
+        "expense_receipts" => [],
         "emails" => [],
         "calendar_events" => [],
         "services" => [
@@ -515,7 +516,7 @@ function readDB() {
     // Auto-migrate and seed new marketing and financial schemas if missing
     $defaults = getDefaultDB();
     $modified = false;
-    foreach (['marketingStrategies', 'marketingTasks', 'brandGuidelines', 'campaignPerformances', 'wallets', 'salaries', 'expenses', 'transactions', 'marketer_payouts', 'session_logs', 'emails', 'calendar_events', 'withdrawal_requests', 'services', 'service_purchases', 'batches'] as $table) {
+    foreach (['marketingStrategies', 'marketingTasks', 'brandGuidelines', 'campaignPerformances', 'wallets', 'salaries', 'expenses', 'transactions', 'marketer_payouts', 'session_logs', 'emails', 'calendar_events', 'withdrawal_requests', 'services', 'service_purchases', 'batches', 'expense_receipts'] as $table) {
         if (!isset($data[$table])) {
             $data[$table] = isset($defaults[$table]) ? $defaults[$table] : [];
             $modified = true;

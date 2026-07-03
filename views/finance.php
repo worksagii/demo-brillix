@@ -13,6 +13,8 @@ $salaries = isset($db['salaries']) ? $db['salaries'] : [];
 $expenses = isset($db['expenses']) ? $db['expenses'] : [];
 $transactions = isset($db['transactions']) ? $db['transactions'] : [];
 $marketerPayouts = isset($db['marketer_payouts']) ? $db['marketer_payouts'] : [];
+$expenseReceipts = isset($db['expense_receipts']) ? $db['expense_receipts'] : [];
+usort($expenseReceipts, function($a, $b) { return strcmp($b['createdAt'] ?? '', $a['createdAt'] ?? ''); });
 
 // Calculate overall summary metrics
 $totalIncome = 0;
@@ -218,6 +220,18 @@ if (empty($chartLabels)) {
             </button>
 
             <button 
+                onclick="switchTab('receipts')"
+                id="tab-btn-receipts"
+                class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+            >
+                <i data-lucide="file-text" class="w-4.5 h-4.5"></i>
+                <span>Receipts Ledger</span>
+                <?php if (count($expenseReceipts) > 0): ?>
+                    <span class="ml-auto bg-emerald-500/20 text-emerald-400 text-[10px] font-black px-1.5 py-0.5 rounded-full border border-emerald-500/30"><?= count($expenseReceipts) ?></span>
+                <?php endif; ?>
+            </button>
+
+            <button 
                 onclick="switchTab('users')"
                 id="tab-btn-users"
                 class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
@@ -253,13 +267,13 @@ if (empty($chartLabels)) {
         <div id="tab-content-users" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
                 <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Institutional Accounts Console</h1>
-                <p class="text-slate-400 text-sm mt-1">Manage institutional lecturer and marketer accounts and visual profiles.</p>
+                <p class="text-slate-400 text-sm mt-1">Manage all institutional staff accounts — Lecturers, Managers, and Owners. Excludes Marketers and Students.</p>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <!-- User list table -->
                 <div class="lg:col-span-2 bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
-                    <h3 class="font-bold text-sm mb-4 text-white">Registered Academic & Marketing Profiles</h3>
+                    <h3 class="font-bold text-sm mb-4 text-white">All Institutional Staff Profiles</h3>
                     <div class="overflow-x-auto">
                         <table class="w-full text-xs text-left">
                             <thead>
@@ -267,14 +281,22 @@ if (empty($chartLabels)) {
                                     <th class="py-2.5">Name / Email</th>
                                     <th class="py-2.5">Authorized Role</th>
                                     <th class="py-2.5">Account Status</th>
+                                    <th class="py-2.5">Bank Details</th>
                                     <th class="py-2.5 text-right">Audit Action</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-800">
                                 <?php 
-                                $allowedRolesForFinance = ['Lecturer', 'Marketers'];
-                                $filteredFinanceUsers = array_filter($users, function($u) use ($allowedRolesForFinance) {
-                                    return in_array($u['role'], $allowedRolesForFinance);
+                                $excludedRolesForFinance = ['Marketers', 'Student', 'Super Admin'];
+                                $filteredFinanceUsers = array_filter($users, function($u) use ($excludedRolesForFinance) {
+                                    return !in_array($u['role'], $excludedRolesForFinance);
+                                });
+                                // Sort by role then name
+                                usort($filteredFinanceUsers, function($a, $b) {
+                                    $roleOrder = ['Owner' => 0, 'Operations Manager' => 1, 'Marketing Manager' => 2, 'Accountant Manager' => 3, 'Lecturer' => 4];
+                                    $ra = $roleOrder[$a['role']] ?? 99;
+                                    $rb = $roleOrder[$b['role']] ?? 99;
+                                    return $ra !== $rb ? $ra - $rb : strcmp($a['fullName'], $b['fullName']);
                                 });
                                 ?>
                                 <?php foreach ($filteredFinanceUsers as $u): ?>
@@ -296,16 +318,38 @@ if (empty($chartLabels)) {
                                         <td class="py-3">
                                             <span class="px-2 py-0.5 rounded text-[10px] font-mono <?= $u['status'] === 'Active' ? 'bg-[#10b981]/15 text-[#10b981]' : 'bg-rose-500/15 text-rose-400' ?>"><?= htmlspecialchars($u['status']) ?></span>
                                         </td>
+                                        <td class="py-3">
+                                            <?php
+                                            $hasBankFin = !empty($u['bankAccountNumber']);
+                                            $bankUnlockedFin = isset($u['bankDetailsUnlocked']) && $u['bankDetailsUnlocked'] === true;
+                                            ?>
+                                            <?php if (!$hasBankFin): ?>
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-500">Not Set</span>
+                                            <?php elseif ($bankUnlockedFin): ?>
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-blue-500/15 text-blue-400 border border-blue-500/25">Unlocked</span>
+                                            <?php else: ?>
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">🔒 Locked</span>
+                                            <?php endif; ?>
+                                        </td>
                                         <td class="py-3 text-right">
-                                            <div class="flex gap-2 justify-end">
+                                            <div class="flex gap-2 justify-end items-center">
                                                 <button onclick="editUserAccount(<?= htmlspecialchars(json_encode($u)) ?>)" class="text-blue-400 font-semibold hover:underline">Edit</button>
                                                 <button onclick="deleteUserAccount('<?= $u['id'] ?>')" class="text-rose-400 font-semibold hover:underline">Delete</button>
+                                                <?php if ($hasBankFin && !$bankUnlockedFin): ?>
+                                                    <button onclick="unlockBankDetails('<?= $u['id'] ?>', '<?= htmlspecialchars($u['fullName']) ?>')" class="px-2 py-0.5 bg-amber-500/15 hover:bg-amber-500/30 text-amber-400 border border-amber-500/25 rounded text-[10px] font-mono transition flex items-center gap-1">
+                                                        <i data-lucide="unlock" class="w-3 h-3"></i> Unlock Bank
+                                                    </button>
+                                                <?php elseif ($hasBankFin && $bankUnlockedFin): ?>
+                                                    <button onclick="relockBankDetails('<?= $u['id'] ?>', '<?= htmlspecialchars($u['fullName']) ?>')" class="px-2 py-0.5 bg-slate-700/50 hover:bg-slate-700 text-slate-400 border border-slate-700 rounded text-[10px] font-mono transition flex items-center gap-1">
+                                                        <i data-lucide="lock" class="w-3 h-3"></i> Re-lock
+                                                    </button>
+                                                <?php endif; ?>
                                             </div>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
                                 <?php if (empty($filteredFinanceUsers)): ?>
-                                    <tr><td colspan="4" class="py-4 text-center text-slate-500">No lecturer or marketer accounts managed under finance console.</td></tr>
+                                    <tr><td colspan="5" class="py-4 text-center text-slate-500">No lecturer or marketer accounts managed under finance console.</td></tr>
                                 <?php endif; ?>
                             </tbody>
                         </table>
@@ -314,67 +358,76 @@ if (empty($chartLabels)) {
 
                 <!-- Add/edit user form -->
                 <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 h-fit glass-panel text-xs">
-                    <h3 id="user-form-header" class="font-bold text-sm mb-4 border-b border-slate-805 pb-3">Register New Account</h3>
-                    <form onsubmit="handleUserSubmit(event)" class="space-y-4">
+                    <h3 id="user-form-header" class="font-bold text-sm mb-4 border-b border-slate-805 pb-3">Disbursement Bank Details</h3>
+                    <div id="user-form-placeholder-msg" class="py-8 text-center text-slate-500 font-mono">
+                        Select a user from the list to view or edit their disbursement bank details.
+                    </div>
+                    <form id="user-form-element" onsubmit="handleUserSubmit(event)" class="space-y-4 hidden">
                         <input type="hidden" id="user-edit-id" />
-                        <div>
-                            <label class="text-slate-400 block mb-1">Full Name</label>
-                            <input type="text" id="user-fullname" placeholder="Rohan Silva" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
-                        </div>
-                        <div>
-                            <label class="text-slate-400 block mb-1">Email Address</label>
-                            <input type="email" id="user-email" placeholder="lecturer@academyerp.com" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
-                        </div>
-                        <div>
-                            <label id="user-username-label" class="text-slate-400 block mb-1">Username (Required)</label>
-                            <input type="text" id="user-username" placeholder="e.g. rohan" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" required />
-                        </div>
-                        <div>
-                            <label class="text-slate-400 block mb-1">Session Passkey (Leave blank to keep current when editing)</label>
-                            <div class="relative flex items-center">
-                                <input type="password" id="user-password" placeholder="Choose strong passkey" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 pr-10 text-white" />
-                                <button type="button" onclick="togglePasswordVisibility('user-password', this)" class="absolute right-3 text-slate-500 hover:text-white transition focus:outline-none">
-                                    <i data-lucide="eye" class="w-4 h-4"></i>
-                                </button>
+                        
+                        <!-- Hidden Profile Settings (to prevent JS errors while keeping the form visual clean) -->
+                        <div class="hidden">
+                            <div>
+                                <label class="text-slate-400 block mb-1">Full Name</label>
+                                <input type="text" id="user-fullname" placeholder="Rohan Silva" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
                             </div>
-                        </div>
-                        <div>
-                            <label class="text-slate-400 block mb-1">Profile Image</label>
-                            <div class="flex items-center gap-3 bg-slate-900 p-2.5 border border-slate-800 rounded">
-                                <div class="relative w-10 h-10 shrink-0 rounded-full overflow-hidden border border-slate-800 bg-slate-950 flex items-center justify-center">
-                                    <img id="user-form-profile-img" src="" class="w-full h-full object-cover hidden" />
-                                    <div id="user-form-profile-placeholder" class="text-slate-500 font-bold text-sm">?</div>
-                                </div>
-                                <div class="flex-1">
-                                    <input type="file" id="user-form-profile-file" accept="image/*" class="hidden" onchange="uploadUserFormProfileImage(this)" />
-                                    <button type="button" onclick="document.getElementById('user-form-profile-file').click()" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-750 border border-slate-700 text-[10px] rounded text-slate-200 font-bold transition flex items-center gap-1">
-                                        <i data-lucide="upload" class="w-3 h-3 text-blue-400"></i>
-                                        <span>Choose Image</span>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Email Address</label>
+                                <input type="email" id="user-email" placeholder="lecturer@academyerp.com" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            </div>
+                            <div>
+                                <label id="user-username-label" class="text-slate-400 block mb-1">Username (Required)</label>
+                                <input type="text" id="user-username" placeholder="e.g. rohan" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
+                            </div>
+                            <div>
+                                <label class="text-slate-400 block mb-1">Session Passkey (Leave blank to keep current when editing)</label>
+                                <div class="relative flex items-center">
+                                    <input type="password" id="user-password" placeholder="Choose strong passkey" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 pr-10 text-white" />
+                                    <button type="button" onclick="togglePasswordVisibility('user-password', this)" class="absolute right-3 text-slate-500 hover:text-white transition focus:outline-none">
+                                        <i data-lucide="eye" class="w-4 h-4"></i>
                                     </button>
-                                    <input type="hidden" id="user-profileimage-url" />
                                 </div>
                             </div>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2">
                             <div>
-                                <label class="text-slate-400 block mb-1">Role Type</label>
-                                <select id="user-role" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white" required>
-                                    <option value="Lecturer">Lecturer</option>
-                                    <option value="Marketers">Marketers</option>
-                                </select>
+                                <label class="text-slate-400 block mb-1">Profile Image</label>
+                                <div class="flex items-center gap-3 bg-slate-900 p-2.5 border border-slate-800 rounded">
+                                    <div class="relative w-10 h-10 shrink-0 rounded-full overflow-hidden border border-slate-800 bg-slate-950 flex items-center justify-center">
+                                        <img id="user-form-profile-img" src="" class="w-full h-full object-cover hidden" />
+                                        <div id="user-form-profile-placeholder" class="text-slate-500 font-bold text-sm">?</div>
+                                    </div>
+                                    <div class="flex-1">
+                                        <input type="file" id="user-form-profile-file" accept="image/*" class="hidden" onchange="uploadUserFormProfileImage(this)" />
+                                        <button type="button" onclick="document.getElementById('user-form-profile-file').click()" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-750 border border-slate-700 text-[10px] rounded text-slate-200 font-bold transition flex items-center gap-1">
+                                            <i data-lucide="upload" class="w-3 h-3 text-blue-400"></i>
+                                            <span>Choose Image</span>
+                                        </button>
+                                        <input type="hidden" id="user-profileimage-url" />
+                                    </div>
+                                </div>
                             </div>
-                            <div>
-                                <label class="text-slate-400 block mb-1">Status</label>
-                                <select id="user-status" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white">
-                                    <option value="Active">Active</option>
-                                    <option value="Suspended">Suspended</option>
-                                </select>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="text-slate-400 block mb-1">Role Type</label>
+                                    <select id="user-role" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white">
+                                        <option value="Lecturer">Lecturer</option>
+                                        <option value="Operations Manager">Operations Manager</option>
+                                        <option value="Marketing Manager">Marketing Manager</option>
+                                        <option value="Accountant Manager">Accountant Manager</option>
+                                        <option value="Owner">Owner</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-slate-400 block mb-1">Status</label>
+                                    <select id="user-status" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white">
+                                        <option value="Active">Active</option>
+                                        <option value="Suspended">Suspended</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- Marketer Bank Details Section -->
-                        <div id="finance-marketer-bank-section" class="hidden space-y-4 pt-2 border-t border-slate-800/40">
-                            <h4 class="font-bold text-slate-300 text-xs">Lecturer/Marketer Bank Details</h4>
+                        <!-- Bank Details Section (Always visible once account is selected) -->
+                        <div id="finance-marketer-bank-section" class="space-y-4 pt-2">
                             <div>
                                 <label class="text-slate-400 block mb-1">Bank Name</label>
                                 <input type="text" id="user-bankname" placeholder="e.g. Commercial Bank" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" />
@@ -395,7 +448,7 @@ if (empty($chartLabels)) {
 
                         <div class="flex gap-2 pt-2 border-t border-slate-900">
                             <button type="button" id="user-cancel-edit-btn" onclick="cancelUserEditing()" class="hidden flex-1 py-2 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-400 rounded transition font-sans font-bold text-center">Cancel</button>
-                            <button type="submit" id="user-submit-btn" class="flex-1 py-2 bg-[#10b981] hover:opacity-90 text-slate-950 font-black rounded transition font-sans">Publish User</button>
+                            <button type="submit" id="user-submit-btn" class="flex-1 py-2 bg-[#10b981] hover:opacity-90 text-slate-950 font-black rounded transition font-sans">Save Bank Details</button>
                         </div>
                     </form>
                 </div>
@@ -638,9 +691,9 @@ if (empty($chartLabels)) {
                                     </td>
                                     <td class="py-3">
                                         <div class="text-slate-300 font-mono text-[10px]">
-                                            <span class="font-bold text-slate-400 font-sans block"><?= htmlspecialchars($wreq['bankName']) ?></span>
-                                            <span>Acc: <?= htmlspecialchars($wreq['bankAccountNumber']) ?></span><br>
-                                            <span>Holder: <?= htmlspecialchars($wreq['bankAccountHolder']) ?></span>
+                                             <span class="font-bold text-slate-400 font-sans block"><?= htmlspecialchars(isset($wreq['bankName']) ? $wreq['bankName'] : '') ?></span>
+                                             <span>Acc: <?= htmlspecialchars(isset($wreq['bankAccountNumber']) ? $wreq['bankAccountNumber'] : '') ?></span><br>
+                                             <span>Holder: <?= htmlspecialchars(isset($wreq['bankAccountHolder']) ? $wreq['bankAccountHolder'] : '') ?></span>
                                         </div>
                                     </td>
                                     <td class="py-3 font-mono font-bold text-slate-200">Rs. <?= number_format($wreq['amount'], 2) ?></td>
@@ -940,6 +993,107 @@ if (empty($chartLabels)) {
             </div>
         </div>
 
+        <!-- Receipt Voucher Preview Modal -->
+        <div id="receipt-voucher-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+            <div class="bg-slate-950 rounded-2xl border border-slate-800 w-full max-w-lg glass-panel shadow-2xl overflow-hidden">
+
+                <!-- Modal Header -->
+                <div class="flex items-center justify-between p-5 border-b border-slate-800">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
+                            <i data-lucide="file-text" class="w-4 h-4 text-emerald-400"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-sm text-white" id="voucher-modal-title">Payment Receipt</h3>
+                            <p class="text-[10px] text-slate-500 font-mono">Official Expense Receipt</p>
+                        </div>
+                    </div>
+                    <button onclick="closeReceiptVoucher()" class="text-slate-400 hover:text-white transition p-1">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Voucher Card (printable) -->
+                <div id="voucher-printable" class="p-6 space-y-5 text-xs">
+                    <!-- Academy Header -->
+                    <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+                        <div class="flex items-center gap-3">
+                            <?php if (isset($settings['academyLogo']) && !empty($settings['academyLogo'])): ?>
+                                <img src="<?= htmlspecialchars($settings['academyLogo']) ?>" alt="Logo" class="w-10 h-10 object-contain rounded border border-slate-800" />
+                            <?php endif; ?>
+                            <div>
+                                <p class="font-bold text-white text-sm"><?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : 'Academy ERP') ?></p>
+                                <p class="text-[10px] text-slate-500 font-mono uppercase tracking-wider" id="voucher-modal-subtitle">Official Payment Receipt</p>
+                            </div>
+                        </div>
+                        <span id="voucher-type-badge" class="px-2.5 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider border"></span>
+                    </div>
+
+                    <!-- Receipt Details Grid -->
+                    <div class="grid grid-cols-2 gap-x-6 gap-y-3">
+                        <div>
+                            <p class="text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-0.5">Receipt ID</p>
+                            <p id="voucher-id" class="text-blue-400 font-mono text-[10px] break-all"></p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-0.5">Date Issued</p>
+                            <p id="voucher-date" class="text-slate-200 font-mono"></p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-0.5">Beneficiary</p>
+                            <p id="voucher-beneficiary" class="text-white font-bold text-sm"></p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-0.5">Payment Type</p>
+                            <p id="voucher-payment-type" class="text-slate-200"></p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-0.5">Source Wallet</p>
+                            <p id="voucher-wallet" class="text-slate-200"></p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-0.5">Settled By</p>
+                            <p id="voucher-settled-by" class="text-slate-200"></p>
+                        </div>
+                    </div>
+
+                    <!-- Amount Block -->
+                    <div class="bg-emerald-950/30 border border-emerald-500/20 rounded-xl p-4 flex items-center justify-between">
+                        <div>
+                            <p class="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Total Disbursed</p>
+                            <p id="voucher-amount" class="text-2xl font-black text-emerald-400 font-mono mt-0.5"></p>
+                        </div>
+                        <div class="w-10 h-10 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
+                            <i data-lucide="check-circle" class="w-5 h-5 text-emerald-400"></i>
+                        </div>
+                    </div>
+
+                    <!-- Note -->
+                    <div>
+                        <p class="text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-1">Remarks</p>
+                        <p id="voucher-note" class="text-slate-400 italic text-[11px]"></p>
+                    </div>
+
+                    <!-- Footer Stamp -->
+                    <div class="flex items-center justify-between pt-3 border-t border-slate-800">
+                        <p class="text-[10px] font-mono text-slate-600">Generated by <?= htmlspecialchars(isset($settings['academyName']) ? $settings['academyName'] : 'Academy ERP') ?> · ERP Suite</p>
+                        <span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-500/70 border border-emerald-500/20 rounded text-[9px] font-mono uppercase tracking-wider">Verified &amp; Settled</span>
+                    </div>
+                </div>
+
+                <!-- Action Footer -->
+                <div class="flex items-center justify-between p-5 border-t border-slate-800 bg-slate-900/50">
+                    <button onclick="closeReceiptVoucher()" class="px-4 py-2 border border-slate-800 text-slate-400 rounded-lg hover:text-white transition text-xs">
+                        Close
+                    </button>
+                    <button onclick="printVoucher()" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold flex items-center gap-2 transition">
+                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                        Print / Save PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <!-- Tab: Wallets & Accounts -->
         <div id="tab-content-wallets" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
@@ -1143,6 +1297,81 @@ if (empty($chartLabels)) {
             </div>
         </div>
 
+        <!-- Tab: Receipts Ledger -->
+        <div id="tab-content-receipts" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Receipts Ledger</h1>
+                    <p class="text-slate-400 text-sm mt-1">Centralized repository of all auto-generated payment receipts for salary and commission disbursements.</p>
+                </div>
+                <!-- Filter Controls -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <input type="text" id="receipt-search" oninput="filterReceipts()" placeholder="Search by name…" class="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition w-48" />
+                    <select id="receipt-type-filter" onchange="filterReceipts()" class="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500 transition">
+                        <option value="">All Types</option>
+                        <option value="Salary">Salary</option>
+                        <option value="Commission">Commission</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Receipts Data Table -->
+            <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel min-w-0">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left" id="receipts-table">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-500 font-mono uppercase text-[10px]">
+                                <th class="py-2.5 pr-4">Receipt ID</th>
+                                <th class="py-2.5 pr-4">Date</th>
+                                <th class="py-2.5 pr-4">Beneficiary</th>
+                                <th class="py-2.5 pr-4">Type</th>
+                                <th class="py-2.5 pr-4">Amount</th>
+                                <th class="py-2.5 pr-4">Source Wallet</th>
+                                <th class="py-2.5 pr-4">Settled By</th>
+                                <th class="py-2.5 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800" id="receipts-tbody">
+                            <?php if (empty($expenseReceipts)): ?>
+                                <tr><td colspan="8" class="py-8 text-center text-slate-500 font-mono">No expense receipts generated yet. Settle a salary or commission to generate the first receipt.</td></tr>
+                            <?php else: ?>
+                                <?php foreach ($expenseReceipts as $rcpt): ?>
+                                    <tr class="hover:bg-slate-900/50 transition receipt-row"
+                                        data-name="<?= strtolower(htmlspecialchars($rcpt['beneficiaryName'])) ?>"
+                                        data-type="<?= htmlspecialchars($rcpt['type']) ?>">
+                                        <td class="py-3 pr-4 font-mono text-blue-400 text-[10px]"><?= htmlspecialchars($rcpt['id']) ?></td>
+                                        <td class="py-3 pr-4 font-mono text-slate-400"><?= date('Y-m-d H:i', strtotime($rcpt['createdAt'])) ?></td>
+                                        <td class="py-3 pr-4">
+                                            <span class="font-bold text-slate-200 block"><?= htmlspecialchars($rcpt['beneficiaryName']) ?></span>
+                                        </td>
+                                        <td class="py-3 pr-4">
+                                            <?php if ($rcpt['type'] === 'Salary'): ?>
+                                                <span class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/25 text-[10px] font-mono uppercase">Salary</span>
+                                            <?php else: ?>
+                                                <span class="px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-400 border border-violet-500/25 text-[10px] font-mono uppercase">Commission</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="py-3 pr-4 font-mono font-bold text-emerald-400">Rs. <?= number_format($rcpt['amount'], 2) ?></td>
+                                        <td class="py-3 pr-4 text-slate-300"><?= htmlspecialchars($rcpt['walletName']) ?></td>
+                                        <td class="py-3 pr-4 text-slate-400"><?= htmlspecialchars($rcpt['settledBy']) ?></td>
+                                        <td class="py-3 text-right">
+                                            <button
+                                                onclick='openReceiptVoucher(<?= htmlspecialchars(json_encode($rcpt), ENT_QUOTES) ?>)'
+                                                class="px-3 py-1.5 bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 border border-blue-500/30 rounded-lg text-[10px] font-mono uppercase tracking-wider transition flex items-center gap-1.5 ml-auto"
+                                            >
+                                                <i data-lucide="eye" class="w-3 h-3"></i>
+                                                View Receipt
+                                            </button>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
         <!-- Tab: Slips Audit -->
         <div id="tab-content-slips" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
             <div class="mb-6">
@@ -1176,7 +1405,7 @@ if (empty($chartLabels)) {
                                         <span class="text-[10px] text-slate-500 block"><?= htmlspecialchars($p['studentEmail']) ?></span>
                                     </td>
                                     <td class="py-3"><?= htmlspecialchars($p['courseTitle']) ?></td>
-                                    <td class="py-3 font-mono"><?= htmlspecialchars($p['bankName']) ?> &bull; <?= htmlspecialchars($p['paymentMethod']) ?></td>
+                                    <td class="py-3 font-mono"><?= htmlspecialchars(isset($p['bankName']) ? $p['bankName'] : '') ?> &bull; <?= htmlspecialchars(isset($p['paymentMethod']) ? $p['paymentMethod'] : '') ?></td>
                                     <td class="py-3 font-mono font-bold text-emerald-450">Rs. <?= number_format($p['amount']) ?></td>
                                     <td class="py-3 text-right">
                                         <button 
@@ -1772,12 +2001,16 @@ if (empty($chartLabels)) {
     function handlePayLecturer(e) {
         e.preventDefault();
         const lecturerId = document.getElementById('pay-lecturer-id').value;
-        const walletId = document.getElementById('pay-wallet-id').value;
+        const walletId   = document.getElementById('pay-wallet-id').value;
 
         // Collect all pending salary items for this lecturer
         const pendingItems = salariesList.filter(s => s.lecturerId === lecturerId && s.status === 'Pending');
+        if (pendingItems.length === 0) { closePayLecturerModal(); return; }
 
-        // Settle one-by-one sequentially
+        const lecturerName = pendingItems[0].lecturerName || '';
+        const totalAmount  = pendingItems.reduce((sum, s) => sum + parseFloat(s.amount || 0), 0);
+        const walletName   = (walletsList.find(w => w.id === walletId) || {}).name || '';
+
         let settledCount = 0;
         let hasError = false;
 
@@ -1789,24 +2022,39 @@ if (empty($chartLabels)) {
             })
             .then(res => res.json())
             .then(data => {
-                if (data.success) {
-                    settledCount++;
-                } else {
-                    hasError = true;
-                }
+                if (data.success) { settledCount++; } else { hasError = true; }
             });
         });
 
         Promise.all(payPromises).then(() => {
-            if (hasError) {
-                showStatusAlert(`Settled ${settledCount} commissions, but some encountered error limits.`, 'error', () => {
-                    window.location.reload();
-                });
-            } else {
-                showStatusAlert('All pending lecturer commissions paid out.', 'success', () => {
-                    window.location.reload();
-                });
+            if (settledCount === 0) {
+                showStatusAlert('No items could be settled. Please check wallet balance.', 'error', () => window.location.reload());
+                return;
             }
+            // Post ONE consolidated receipt for the entire batch
+            const courseNote = pendingItems.map(s => s.courseTitle).filter((v, i, a) => a.indexOf(v) === i).join(', ');
+            return fetch('api.php?action=expense-receipts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    type:            'Salary',
+                    paymentType:     'Lecturer Salary',
+                    beneficiaryId:   lecturerId,
+                    beneficiaryName: lecturerName,
+                    amount:          totalAmount,
+                    walletId:        walletId,
+                    walletName:      walletName,
+                    note:            `Lecturer Salary: ${lecturerName} — ${settledCount} record(s) settled (${courseNote})`
+                })
+            })
+            .then(res => res.json())
+            .then(() => {
+                if (hasError) {
+                    showStatusAlert(`Settled ${settledCount} of ${pendingItems.length} items. Receipt saved.`, 'error', () => window.location.reload());
+                } else {
+                    showStatusAlert('All pending lecturer salaries paid. Receipt auto-generated.', 'success', () => window.location.reload());
+                }
+            });
         });
     }
 
@@ -1825,12 +2073,16 @@ if (empty($chartLabels)) {
     function handlePayMarketer(e) {
         e.preventDefault();
         const marketerId = document.getElementById('pay-marketer-id').value;
-        const walletId = document.getElementById('pay-marketer-wallet-id').value;
+        const walletId   = document.getElementById('pay-marketer-wallet-id').value;
 
         // Collect all pending marketer payouts for this marketer
         const pendingItems = marketerPayoutsList.filter(p => p.marketerId === marketerId && p.status === 'Pending');
+        if (pendingItems.length === 0) { closePayMarketerModal(); return; }
 
-        // Settle one-by-one sequentially
+        const marketerName = pendingItems[0].marketerName || '';
+        const totalAmount  = pendingItems.reduce((sum, p) => sum + parseFloat(p.amount || 0), 0);
+        const walletName   = (walletsList.find(w => w.id === walletId) || {}).name || '';
+
         let settledCount = 0;
         let hasError = false;
 
@@ -1842,24 +2094,39 @@ if (empty($chartLabels)) {
             })
             .then(res => res.json())
             .then(data => {
-                if (data.success) {
-                    settledCount++;
-                } else {
-                    hasError = true;
-                }
+                if (data.success) { settledCount++; } else { hasError = true; }
             });
         });
 
         Promise.all(payPromises).then(() => {
-            if (hasError) {
-                showStatusAlert(`Settled ${settledCount} marketer payouts, but some encountered error limits.`, 'error', () => {
-                    window.location.reload();
-                });
-            } else {
-                showStatusAlert('All pending marketer commissions paid out.', 'success', () => {
-                    window.location.reload();
-                });
+            if (settledCount === 0) {
+                showStatusAlert('No items could be settled. Please check wallet balance.', 'error', () => window.location.reload());
+                return;
             }
+            // Post ONE consolidated receipt for the entire batch
+            const courseNote = pendingItems.map(p => p.courseTitle).filter((v, i, a) => a.indexOf(v) === i).join(', ');
+            return fetch('api.php?action=expense-receipts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    type:            'Commission',
+                    paymentType:     'Marketer Commission',
+                    beneficiaryId:   marketerId,
+                    beneficiaryName: marketerName,
+                    amount:          totalAmount,
+                    walletId:        walletId,
+                    walletName:      walletName,
+                    note:            `Marketer Commission: ${marketerName} — ${settledCount} record(s) settled (${courseNote})`
+                })
+            })
+            .then(res => res.json())
+            .then(() => {
+                if (hasError) {
+                    showStatusAlert(`Settled ${settledCount} of ${pendingItems.length} items. Receipt saved.`, 'error', () => window.location.reload());
+                } else {
+                    showStatusAlert('All pending marketer commissions paid. Receipt auto-generated.', 'success', () => window.location.reload());
+                }
+            });
         });
     }
 
@@ -2056,9 +2323,44 @@ if (empty($chartLabels)) {
             .replace(/'/g, "&#039;");
     }
 
+    // ─── Bank Details Unlock / Re-lock (Accountant Manager) ───────────────────
+    function unlockBankDetails(userId, userName) {
+        if (!confirm(`Unlock bank details for ${userName}?\n\nThis will allow them to update their disbursement bank account. They can re-edit and save it once. It will auto-lock again after saving.`)) return;
+        fetch('api.php?action=users&id=' + userId, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ updatedFields: { bankDetailsUnlocked: true } })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showStatusAlert('Error: ' + data.error, 'error');
+            } else {
+                showStatusAlert(`Bank details unlocked for ${userName}. They can now update their bank account.`, 'success', () => window.location.reload());
+            }
+        });
+    }
+
+    function relockBankDetails(userId, userName) {
+        if (!confirm(`Re-lock bank details for ${userName}?`)) return;
+        fetch('api.php?action=users&id=' + userId, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ updatedFields: { bankDetailsUnlocked: false } })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showStatusAlert('Error: ' + data.error, 'error');
+            } else {
+                showStatusAlert(`Bank details re-locked for ${userName}.`, 'success', () => window.location.reload());
+            }
+        });
+    }
+
     // User Console handlers for Accountant Manager
     function editUserAccount(u) {
-        document.getElementById('user-form-header').innerText = "Edit Account: " + u.fullName;
+        document.getElementById('user-form-header').innerText = "Bank Details: " + u.fullName;
         document.getElementById('user-edit-id').value = u.id;
         document.getElementById('user-fullname').value = u.fullName;
         document.getElementById('user-email').value = u.email;
@@ -2097,12 +2399,15 @@ if (empty($chartLabels)) {
         document.getElementById('user-bankaccountnumber').value = u.bankAccountNumber || "";
         document.getElementById('user-bankaccountholder').value = u.bankAccountHolder || "";
 
+        // Toggle visibility
+        document.getElementById('user-form-placeholder-msg').classList.add('hidden');
+        document.getElementById('user-form-element').classList.remove('hidden');
         document.getElementById('user-cancel-edit-btn').classList.remove('hidden');
-        document.getElementById('user-submit-btn').innerText = "Update User";
+        document.getElementById('user-submit-btn').innerText = "Save Bank Details";
     }
 
     function cancelUserEditing() {
-        document.getElementById('user-form-header').innerText = "Register New Account";
+        document.getElementById('user-form-header').innerText = "Disbursement Bank Details";
         document.getElementById('user-edit-id').value = "";
         document.getElementById('user-fullname').value = "";
         document.getElementById('user-email').value = "";
@@ -2126,8 +2431,11 @@ if (empty($chartLabels)) {
         document.getElementById('user-bankaccountnumber').value = "";
         document.getElementById('user-bankaccountholder').value = "";
 
+        // Toggle visibility
+        document.getElementById('user-form-placeholder-msg').classList.remove('hidden');
+        document.getElementById('user-form-element').classList.add('hidden');
         document.getElementById('user-cancel-edit-btn').classList.add('hidden');
-        document.getElementById('user-submit-btn').innerText = "Publish User";
+        document.getElementById('user-submit-btn').innerText = "Save Bank Details";
     }
 
     function uploadUserFormProfileImage(input) {
@@ -2266,4 +2574,221 @@ if (empty($chartLabels)) {
             }
         });
     }
+
+    // ─────────────────────────────────────────────
+    //  Receipt Voucher Modal Functions
+    // ─────────────────────────────────────────────
+    let _currentVoucherData = null;
+
+    function openReceiptVoucher(receipt) {
+        _currentVoucherData = receipt;
+        document.getElementById('receipt-voucher-modal').classList.remove('hidden');
+
+        // Populate fields
+        document.getElementById('voucher-id').innerText = receipt.id || '-';
+        document.getElementById('voucher-date').innerText = receipt.createdAt ? receipt.createdAt.substring(0, 19).replace('T', ' ') : '-';
+        document.getElementById('voucher-beneficiary').innerText = receipt.beneficiaryName || '-';
+        document.getElementById('voucher-payment-type').innerText = receipt.paymentType || receipt.type || '-';
+        document.getElementById('voucher-wallet').innerText = receipt.walletName || '-';
+        document.getElementById('voucher-settled-by').innerText = receipt.settledBy || '-';
+        document.getElementById('voucher-amount').innerText = 'Rs. ' + Number(receipt.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 });
+        document.getElementById('voucher-note').innerText = receipt.note || '-';
+
+        // Update titles to remove "Voucher"
+        const titleEl = document.getElementById('voucher-modal-title');
+        const subtitleEl = document.getElementById('voucher-modal-subtitle');
+        if (titleEl) {
+            titleEl.innerText = receipt.type === 'Salary' ? 'Salary Receipt' : 'Commission Receipt';
+        }
+        if (subtitleEl) {
+            subtitleEl.innerText = receipt.type === 'Salary' ? 'Official Salary Receipt' : 'Official Commission Receipt';
+        }
+
+        // Type badge styling
+        const badge = document.getElementById('voucher-type-badge');
+        badge.innerText = receipt.type === 'Salary' ? 'Salary' : 'Commission';
+        if (receipt.type === 'Salary') {
+            badge.style.cssText = 'background:#1e3a5f;color:#60a5fa;border:1px solid #2563eb55;padding:3px 10px;border-radius:999px;font-size:10px;font-family:monospace;text-transform:uppercase;letter-spacing:.08em;';
+        } else {
+            badge.style.cssText = 'background:#2e1065;color:#c4b5fd;border:1px solid #7c3aed55;padding:3px 10px;border-radius:999px;font-size:10px;font-family:monospace;text-transform:uppercase;letter-spacing:.08em;';
+        }
+
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function closeReceiptVoucher() {
+        document.getElementById('receipt-voucher-modal').classList.add('hidden');
+    }
+
+    function printVoucher() {
+        const r = _currentVoucherData;
+        if (!r) return;
+
+        const academyName = <?= json_encode(isset($settings['academyName']) ? $settings['academyName'] : 'Academy ERP') ?>;
+        const academyLogo = <?= json_encode(isset($settings['academyLogo']) ? $settings['academyLogo'] : '') ?>;
+
+        const isSalary   = r.type === 'Salary';
+        const typeColor  = isSalary ? '#2563eb' : '#7c3aed';
+        const typeBg     = isSalary ? '#eff6ff' : '#f5f3ff';
+        const typeBorder = isSalary ? '#bfdbfe' : '#ddd6fe';
+        const dateStr    = r.createdAt ? r.createdAt.substring(0, 19).replace('T', ' ') : '-';
+        const amountFmt  = 'Rs. ' + Number(r.amount || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 });
+
+        const logoHtml = academyLogo
+            ? `<img src="${academyLogo}" alt="Logo" style="width:52px;height:52px;object-fit:contain;border:1px solid #e2e8f0;border-radius:8px;margin-right:14px;" />`
+            : `<div style="width:48px;height:48px;border-radius:8px;background:#f1f5f9;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;margin-right:14px;font-size:20px;">🏫</div>`;
+
+        const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>${isSalary ? 'Salary Receipt' : 'Commission Receipt'} – ${r.id || ''}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; color: #1e293b; padding: 40px; }
+    .voucher { max-width: 620px; margin: 0 auto; border: 1.5px solid #e2e8f0; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,.08); }
+
+    /* Header */
+    .v-header { background: #f8fafc; border-bottom: 1.5px solid #e2e8f0; padding: 22px 28px; display: flex; align-items: center; justify-content: space-between; }
+    .v-academy { display: flex; align-items: center; }
+    .v-academy-name { font-size: 17px; font-weight: 800; color: #0f172a; line-height: 1.2; }
+    .v-academy-sub  { font-size: 10px; color: #64748b; text-transform: uppercase; letter-spacing: .1em; font-family: monospace; margin-top:2px; }
+    .v-type-badge { padding: 4px 14px; border-radius: 999px; font-size: 10px; font-family: monospace; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; background: ${typeBg}; color: ${typeColor}; border: 1px solid ${typeBorder}; }
+
+    /* Title bar */
+    .v-title-bar { background: #0f172a; padding: 12px 28px; }
+    .v-title-bar h1 { color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+    .v-title-bar p  { color: #94a3b8; font-size: 10px; font-family: monospace; margin-top: 2px; }
+
+    /* Body */
+    .v-body { padding: 24px 28px; }
+
+    /* Detail grid */
+    .v-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 28px; margin-bottom: 22px; }
+    .v-field label { display: block; font-size: 9px; font-family: monospace; text-transform: uppercase; letter-spacing: .1em; color: #94a3b8; margin-bottom: 3px; }
+    .v-field span  { font-size: 12px; color: #1e293b; font-weight: 600; }
+    .v-field.receipt-id span { font-family: monospace; font-size: 10px; color: #2563eb; word-break: break-all; }
+
+    /* Amount block */
+    .v-amount { background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 10px; padding: 18px 22px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .v-amount-label { font-size: 10px; font-family: monospace; text-transform: uppercase; letter-spacing: .1em; color: #4ade80; }
+    .v-amount-value { font-size: 28px; font-weight: 900; color: #15803d; font-family: monospace; margin-top: 2px; }
+    .v-check { width: 44px; height: 44px; border-radius: 50%; background: #dcfce7; border: 1.5px solid #86efac; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+
+    /* Note */
+    .v-note label { font-size: 9px; font-family: monospace; text-transform: uppercase; letter-spacing: .1em; color: #94a3b8; display: block; margin-bottom: 4px; }
+    .v-note p { font-size: 11px; color: #475569; font-style: italic; border-left: 3px solid #e2e8f0; padding-left: 10px; }
+
+    /* Footer */
+    .v-footer { margin-top: 22px; padding-top: 16px; border-top: 1.5px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+    .v-footer-left { font-size: 9px; color: #94a3b8; font-family: monospace; }
+    .v-stamp { padding: 3px 10px; background: #f0fdf4; border: 1px solid #86efac; border-radius: 4px; font-size: 9px; font-family: monospace; text-transform: uppercase; letter-spacing: .08em; color: #15803d; font-weight: 700; }
+
+    @media print {
+      body { padding: 20px; }
+      .voucher { box-shadow: none; border: 1.5px solid #e2e8f0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="voucher">
+    <!-- Header -->
+    <div class="v-header">
+      <div class="v-academy">
+        ${logoHtml}
+        <div>
+          <div class="v-academy-name">${academyName}</div>
+          <div class="v-academy-sub">Official ${isSalary ? 'Salary Receipt' : 'Commission Receipt'}</div>
+        </div>
+      </div>
+      <span class="v-type-badge">${r.type || 'Payment'}</span>
+    </div>
+
+    <!-- Title bar -->
+    <div class="v-title-bar">
+      <h1>${isSalary ? 'Salary Receipt' : 'Commission Receipt'}</h1>
+      <p>Auto-generated receipt upon settlement · ERP Accounting Suite</p>
+    </div>
+
+    <!-- Body -->
+    <div class="v-body">
+      <div class="v-grid">
+        <div class="v-field receipt-id">
+          <label>Receipt ID</label>
+          <span>${r.id || '-'}</span>
+        </div>
+        <div class="v-field">
+          <label>Date Issued</label>
+          <span>${dateStr}</span>
+        </div>
+        <div class="v-field">
+          <label>Beneficiary</label>
+          <span style="font-size:14px;font-weight:800;color:#0f172a;">${r.beneficiaryName || '-'}</span>
+        </div>
+        <div class="v-field">
+          <label>Payment Type</label>
+          <span>${r.paymentType || r.type || '-'}</span>
+        </div>
+        <div class="v-field">
+          <label>Source Wallet</label>
+          <span>${r.walletName || '-'}</span>
+        </div>
+        <div class="v-field">
+          <label>Settled By</label>
+          <span>${r.settledBy || '-'}</span>
+        </div>
+      </div>
+
+      <!-- Amount -->
+      <div class="v-amount">
+        <div>
+          <div class="v-amount-label">Total Disbursed</div>
+          <div class="v-amount-value">${amountFmt}</div>
+        </div>
+        <div class="v-check">✔</div>
+      </div>
+
+      <!-- Remarks -->
+      <div class="v-note">
+        <label>Remarks</label>
+        <p>${r.note || '-'}</p>
+      </div>
+
+      <!-- Footer -->
+      <div class="v-footer">
+        <div class="v-footer-left">Generated by ${academyName} · ERP Suite · ${new Date().toLocaleDateString()}</div>
+        <span class="v-stamp">✔ Verified &amp; Settled</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.onload = function() { window.focus(); window.print(); };
+  <\/script>
+</body>
+</html>`;
+
+        const pw = window.open('', '_blank', 'width=720,height=900,scrollbars=yes');
+        if (!pw) { alert('Please allow popups for this site to print receipts.'); return; }
+        pw.document.open();
+        pw.document.write(html);
+        pw.document.close();
+    }
+
+    // ─────────────────────────────────────────────
+    //  Receipts Ledger Filter
+    // ─────────────────────────────────────────────
+    function filterReceipts() {
+        const searchVal = (document.getElementById('receipt-search')?.value || '').toLowerCase();
+        const typeVal   = (document.getElementById('receipt-type-filter')?.value || '').toLowerCase();
+        document.querySelectorAll('.receipt-row').forEach(row => {
+            const name = (row.dataset.name || '').toLowerCase();
+            const type = (row.dataset.type || '').toLowerCase();
+            const matchName = !searchVal || name.includes(searchVal);
+            const matchType = !typeVal   || type === typeVal;
+            row.style.display = (matchName && matchType) ? '' : 'none';
+        });
+    }
+
 </script>
+

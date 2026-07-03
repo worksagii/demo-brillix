@@ -1892,16 +1892,41 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                                         <td class="py-3">
                                             <span class="px-2 py-0.5 rounded text-[10px] font-mono <?= $u['status'] === 'Active' ? 'bg-[#10b981]/15 text-[#10b981]' : 'bg-rose-500/15 text-rose-400' ?>"><?= htmlspecialchars($u['status']) ?></span>
                                         </td>
+                                        <td class="py-3">
+                                            <?php
+                                            $hasBankOps = !empty($u['bankAccountNumber']);
+                                            $bankUnlockedOps = isset($u['bankDetailsUnlocked']) && $u['bankDetailsUnlocked'] === true;
+                                            $bankEligibleOps = in_array($u['role'], ['Marketers', 'Lecturer']);
+                                            ?>
+                                            <?php if (!$bankEligibleOps): ?>
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800/50 text-slate-600">N/A</span>
+                                            <?php elseif (!$hasBankOps): ?>
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-500">Not Set</span>
+                                            <?php elseif ($bankUnlockedOps): ?>
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-blue-500/15 text-blue-400 border border-blue-500/25">Unlocked</span>
+                                            <?php else: ?>
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">🔒 Locked</span>
+                                            <?php endif; ?>
+                                        </td>
                                         <td class="py-3 text-right">
-                                            <div class="flex gap-2 justify-end">
+                                            <div class="flex gap-2 justify-end items-center">
                                                 <button onclick="editUserAccount(<?= htmlspecialchars(json_encode($u)) ?>)" class="text-blue-400 font-semibold hover:underline">Edit</button>
                                                 <button onclick="deleteUserAccount('<?= $u['id'] ?>')" class="text-rose-400 font-semibold hover:underline">Delete</button>
+                                                <?php if ($bankEligibleOps && $hasBankOps && !$bankUnlockedOps): ?>
+                                                    <button onclick="unlockBankDetails('<?= $u['id'] ?>', '<?= htmlspecialchars($u['fullName']) ?>')" class="px-2 py-0.5 bg-amber-500/15 hover:bg-amber-500/30 text-amber-400 border border-amber-500/25 rounded text-[10px] font-mono transition flex items-center gap-1">
+                                                        <i data-lucide="unlock" class="w-3 h-3"></i> Unlock Bank
+                                                    </button>
+                                                <?php elseif ($bankEligibleOps && $hasBankOps && $bankUnlockedOps): ?>
+                                                    <button onclick="relockBankDetails('<?= $u['id'] ?>', '<?= htmlspecialchars($u['fullName']) ?>')" class="px-2 py-0.5 bg-slate-700/50 hover:bg-slate-700 text-slate-400 border border-slate-700 rounded text-[10px] font-mono transition flex items-center gap-1">
+                                                        <i data-lucide="lock" class="w-3 h-3"></i> Re-lock
+                                                    </button>
+                                                <?php endif; ?>
                                             </div>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
                                 <?php if (empty($filteredOpsUsers)): ?>
-                                    <tr><td colspan="4" class="py-4 text-center text-slate-500">No staff accounts managed under operations console.</td></tr>
+                                    <tr><td colspan="5" class="py-4 text-center text-slate-500">No staff accounts managed under operations console.</td></tr>
                                 <?php endif; ?>
                             </tbody>
                         </table>
@@ -3253,6 +3278,41 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                 }
             });
         }
+    }
+
+    // ─── Bank Details Unlock / Re-lock (Operations Manager) ───────────────────
+    function unlockBankDetails(userId, userName) {
+        if (!confirm(`Unlock bank details for ${userName}?\n\nThis will allow them to update their disbursement bank account. It will auto-lock again after they save.`)) return;
+        fetch('api.php?action=users&id=' + userId, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ updatedFields: { bankDetailsUnlocked: true } })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showStatusAlert('Error: ' + data.error, 'error');
+            } else {
+                showStatusAlert(`Bank details unlocked for ${userName}. They can now update their bank account.`, 'success', () => window.location.reload());
+            }
+        });
+    }
+
+    function relockBankDetails(userId, userName) {
+        if (!confirm(`Re-lock bank details for ${userName}?`)) return;
+        fetch('api.php?action=users&id=' + userId, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ updatedFields: { bankDetailsUnlocked: false } })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showStatusAlert('Error: ' + data.error, 'error');
+            } else {
+                showStatusAlert(`Bank details re-locked for ${userName}.`, 'success', () => window.location.reload());
+            }
+        });
     }
 
     function editUserAccount(u) {

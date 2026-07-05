@@ -1,6 +1,6 @@
 -- =========================================================
 -- Academy ERP Master MySQL Database Backup Dump
--- Generated At: 2026-07-05T13:59:21+00:00
+-- Generated At: 2026-07-05T14:10:30+00:00
 -- Target System compatibility: MySQL 5.7+ / 8.0+
 -- =========================================================
 

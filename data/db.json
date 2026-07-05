@@ -116,7 +116,7 @@
             "id": "usr-1783259503558",
             "email": "sspanda907@gmail.com",
             "username": "chathura2211",
-            "password": "123456",
+            "password": "00000",
             "fullName": "Chathura Priyadharshana",
             "role": "Marketers",
             "status": "Active",
@@ -730,6 +730,39 @@
         }
     ],
     "logs": [
+        {
+            "id": "log-1783260630430",
+            "userId": "usr-1783259503558",
+            "userName": "Chathura Priyadharshana",
+            "role": "Marketers",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-05T14:10:30+00:00"
+        },
+        {
+            "id": "log-1783260623340",
+            "userId": "usr-ops",
+            "userName": "Nisansala Perera",
+            "role": "Operations Manager",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-05T14:10:23+00:00"
+        },
+        {
+            "id": "log-1783260612943",
+            "userId": "usr-ops",
+            "userName": "Nisansala Perera",
+            "role": "Operations Manager",
+            "action": "Account Modified",
+            "details": "Updated details for: Chathura Priyadharshana",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-05T14:10:12+00:00"
+        },
         {
             "id": "log-1783259961904",
             "userId": "usr-ops",

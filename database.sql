@@ -1,6 +1,6 @@
 -- =========================================================
 -- Academy ERP Master MySQL Database Backup Dump
--- Generated At: 2026-07-03T20:22:10+00:00
+-- Generated At: 2026-07-05T13:59:21+00:00
 -- Target System compatibility: MySQL 5.7+ / 8.0+
 -- =========================================================
 
@@ -32,6 +32,7 @@ INSERT INTO `users` VALUES ('usr-marketer', 'marketer@academyerp.com', 'marketer
 INSERT INTO `users` VALUES ('usr-student', 'student@academyerp.com', 'student', 'Sahan Gunathilake', 'Student', 'Active', '+94 75 222 3344', 'Sri Lanka', NULL, NULL, '2026-02-01T10:00:00Z', NULL);
 INSERT INTO `users` VALUES ('usr-finance', 'finance@academyerp.com', 'finance', 'Ruwan Gunawardena', 'Accountant Manager', 'Active', '+94 76 999 8811', 'Sri Lanka', NULL, NULL, '2026-01-06T11:00:00Z', NULL);
 INSERT INTO `users` VALUES ('usr-mkt-manager', 'manager@academyerp.com', 'manager', 'Amara Wijesinghe', 'Marketing Manager', 'Active', '+94 77 111 2233', 'Sri Lanka', NULL, NULL, '2026-01-12T09:00:00Z', NULL);
+INSERT INTO `users` VALUES ('usr-1783259503558', 'sspanda907@gmail.com', 'chathura2211', 'Chathura Priyadharshana', 'Marketers', 'Active', '', 'Sri Lanka', 'usr-mkt-manager', 'Amara Wijesinghe', '2026-07-05T13:51:43+00:00', NULL);
 
 -- Table: courses
 DROP TABLE IF EXISTS `courses`;

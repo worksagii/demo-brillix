@@ -1515,15 +1515,19 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                     <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Payment Splits Tracking</h1>
                     <p class="text-slate-400 text-sm mt-1 font-sans">Monitor students by payment classification. Side-by-side visualization of paid-in-full accounts versus installment/partial setups.</p>
                 </div>
-                <div class="flex items-center gap-3">
-                    <div class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-semibold flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span class="text-slate-300">Full: <?= count($fullPaymentStudents) ?></span>
-                    </div>
-                    <div class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-semibold flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
-                        <span class="text-slate-300">Half: <?= count($halfPaymentStudents) ?></span>
-                    </div>
+                <div class="flex items-center gap-2 bg-slate-950/60 p-1.5 rounded-xl border border-slate-900">
+                    <button onclick="togglePaymentSplitView('both')" id="split-tab-btn-both" class="px-3 py-1.5 rounded-lg bg-blue-600/15 border border-blue-500/40 text-xs font-semibold flex items-center gap-1.5 transition duration-200 text-blue-400 shadow-lg shadow-blue-500/5">
+                        <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                        <span>Split View</span>
+                    </button>
+                    <button onclick="togglePaymentSplitView('full')" id="split-tab-btn-full" class="px-3 py-1.5 rounded-lg bg-slate-900/40 hover:bg-slate-900 border border-slate-800/80 text-xs font-semibold flex items-center gap-2 transition duration-200 text-slate-400">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <span>Full: <?= count($fullPaymentStudents) ?></span>
+                    </button>
+                    <button onclick="togglePaymentSplitView('half')" id="split-tab-btn-half" class="px-3 py-1.5 rounded-lg bg-slate-900/40 hover:bg-slate-900 border border-slate-800/80 text-xs font-semibold flex items-center gap-2 transition duration-200 text-slate-400">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                        <span>Half: <?= count($halfPaymentStudents) ?></span>
+                    </button>
                 </div>
             </div>
 
@@ -1531,9 +1535,9 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
             <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
                 
                 <!-- Left Column: Full Payment -->
-                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800/80 hover:border-emerald-500/30 transition-all duration-300 glass-panel min-w-0 flex flex-col relative overflow-hidden group">
-                    <div class="absolute -right-8 -top-8 w-24 h-24 bg-emerald-500/5 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
-                    <div class="flex items-center justify-between mb-4 border-b border-slate-900 pb-3">
+                <div id="card-payment-split-full" class="bg-slate-950 p-5 rounded-xl border border-slate-800/80 hover:border-emerald-500/30 transition-all duration-300 glass-panel min-w-0 flex flex-col relative overflow-hidden group xl:col-span-1">
+                    <div class="absolute -right-8 -top-8 w-24 h-24 bg-emerald-500/5 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500 pointer-events-none"></div>
+                    <div class="flex items-center justify-between mb-4 border-b border-slate-900 pb-3 relative z-10">
                         <div class="flex items-center gap-2.5">
                             <div class="p-2 bg-emerald-500/10 text-emerald-400 rounded-lg">
                                 <i data-lucide="check-circle" class="w-5 h-5"></i>
@@ -1543,12 +1547,20 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                                 <p class="text-[10px] text-slate-500">Students registered with paid-in-full structure</p>
                             </div>
                         </div>
-                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                            <?= count($fullPaymentStudents) ?> Students
-                        </span>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mr-1">
+                                <?= count($fullPaymentStudents) ?> Students
+                            </span>
+                            <button type="button" id="btn-collapse-full" onclick="toggleCardCollapse('full')" class="p-1.5 hover:bg-slate-900 rounded border border-slate-800/80 transition" title="Collapse panel">
+                                <i data-lucide="chevron-up" class="w-3.5 h-3.5 text-slate-400 hover:text-white"></i>
+                            </button>
+                            <button type="button" id="btn-max-full" onclick="toggleCardMaximize('full')" class="p-1.5 hover:bg-slate-900 rounded border border-slate-800/80 transition" title="Maximize panel">
+                                <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-slate-400 hover:text-white"></i>
+                            </button>
+                        </div>
                     </div>
 
-                    <div class="overflow-x-auto">
+                    <div id="container-table-full" class="overflow-x-auto transition-all duration-300">
                         <table class="w-full text-xs text-left">
                             <thead>
                                 <tr class="border-b border-slate-900 text-slate-500 font-mono uppercase text-[9px] tracking-wider">
@@ -1599,7 +1611,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                                         }
                                     }
                                 ?>
-                                    <tr class="hover:bg-slate-900/30 transition-all duration-150">
+                                    <tr class="cursor-pointer hover:bg-slate-900/60 transition-all duration-150" onclick="inspectDirectoryProfile('<?= htmlspecialchars($student['id']) ?>')">
                                         <td class="py-3 pr-2">
                                             <span class="font-semibold text-slate-200 block truncate max-w-[150px]" title="<?= htmlspecialchars($student['fullName']) ?>"><?= htmlspecialchars($student['fullName']) ?></span>
                                             <span class="text-[9px] text-slate-500 font-mono block truncate max-w-[150px]"><?= htmlspecialchars($student['username'] ?? '') ?></span>
@@ -1627,9 +1639,9 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                 </div>
 
                 <!-- Right Column: Half Payment -->
-                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800/80 hover:border-amber-500/30 transition-all duration-300 glass-panel min-w-0 flex flex-col relative overflow-hidden group">
-                    <div class="absolute -right-8 -top-8 w-24 h-24 bg-amber-500/5 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
-                    <div class="flex items-center justify-between mb-4 border-b border-slate-900 pb-3">
+                <div id="card-payment-split-half" class="bg-slate-950 p-5 rounded-xl border border-slate-800/80 hover:border-amber-500/30 transition-all duration-300 glass-panel min-w-0 flex flex-col relative overflow-hidden group xl:col-span-1">
+                    <div class="absolute -right-8 -top-8 w-24 h-24 bg-amber-500/5 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500 pointer-events-none"></div>
+                    <div class="flex items-center justify-between mb-4 border-b border-slate-900 pb-3 relative z-10">
                         <div class="flex items-center gap-2.5">
                             <div class="p-2 bg-amber-500/10 text-amber-400 rounded-lg">
                                 <i data-lucide="percent" class="w-5 h-5"></i>
@@ -1639,12 +1651,20 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                                 <p class="text-[10px] text-slate-500">Students registered with partial/installment structure</p>
                             </div>
                         </div>
-                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                            <?= count($halfPaymentStudents) ?> Students
-                        </span>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/10 text-amber-400 border border-amber-500/20 mr-1">
+                                <?= count($halfPaymentStudents) ?> Students
+                            </span>
+                            <button type="button" id="btn-collapse-half" onclick="toggleCardCollapse('half')" class="p-1.5 hover:bg-slate-900 rounded border border-slate-800/80 transition" title="Collapse panel">
+                                <i data-lucide="chevron-up" class="w-3.5 h-3.5 text-slate-400 hover:text-white"></i>
+                            </button>
+                            <button type="button" id="btn-max-half" onclick="toggleCardMaximize('half')" class="p-1.5 hover:bg-slate-900 rounded border border-slate-800/80 transition" title="Maximize panel">
+                                <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-slate-400 hover:text-white"></i>
+                            </button>
+                        </div>
                     </div>
 
-                    <div class="overflow-x-auto">
+                    <div id="container-table-half" class="overflow-x-auto transition-all duration-300">
                         <table class="w-full text-xs text-left">
                             <thead>
                                 <tr class="border-b border-slate-900 text-slate-500 font-mono uppercase text-[9px] tracking-wider">
@@ -1695,7 +1715,7 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                                         }
                                     }
                                 ?>
-                                    <tr class="hover:bg-slate-900/30 transition-all duration-150">
+                                    <tr class="cursor-pointer hover:bg-slate-900/60 transition-all duration-150" onclick="inspectDirectoryProfile('<?= htmlspecialchars($student['id']) ?>')">
                                         <td class="py-3 pr-2">
                                             <span class="font-semibold text-slate-200 block truncate max-w-[150px]" title="<?= htmlspecialchars($student['fullName']) ?>"><?= htmlspecialchars($student['fullName']) ?></span>
                                             <span class="text-[9px] text-slate-500 font-mono block truncate max-w-[150px]"><?= htmlspecialchars($student['username'] ?? '') ?></span>
@@ -1728,6 +1748,105 @@ $lecturerUsers = array_filter($users, function($u) { return $u['role'] === 'Lect
                 </div>
 
             </div>
+            
+            <!-- Payment Splits Controls Script -->
+            <script>
+                function togglePaymentSplitView(mode) {
+                    const cardFull = document.getElementById('card-payment-split-full');
+                    const cardHalf = document.getElementById('card-payment-split-half');
+                    const btnFull = document.getElementById('split-tab-btn-full');
+                    const btnHalf = document.getElementById('split-tab-btn-half');
+                    const btnBoth = document.getElementById('split-tab-btn-both');
+                    
+                    if (!cardFull || !cardHalf || !btnFull || !btnHalf || !btnBoth) return;
+                    
+                    // Reset tab buttons classes
+                    btnFull.className = "px-3 py-1.5 rounded-lg bg-slate-900/40 hover:bg-slate-900 border border-slate-800/80 text-xs font-semibold flex items-center gap-2 transition duration-200 text-slate-400";
+                    btnHalf.className = "px-3 py-1.5 rounded-lg bg-slate-900/40 hover:bg-slate-900 border border-slate-800/80 text-xs font-semibold flex items-center gap-2 transition duration-200 text-slate-400";
+                    btnBoth.className = "px-3 py-1.5 rounded-lg bg-slate-900/40 hover:bg-slate-900 border border-slate-800/80 text-xs font-semibold flex items-center gap-2 transition duration-200 text-slate-400";
+                    
+                    if (mode === 'full') {
+                        // Maximize Full, Hide Half
+                        cardFull.style.display = 'flex';
+                        cardFull.style.gridColumn = 'span 2 / span 2';
+                        
+                        cardHalf.style.display = 'none';
+                        
+                        btnFull.className = "px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/50 text-xs font-semibold flex items-center gap-2 transition duration-200 text-emerald-400 shadow-lg shadow-emerald-500/5";
+                        
+                        updateMaximizeIcon('full', true);
+                        updateMaximizeIcon('half', false);
+                    } else if (mode === 'half') {
+                        // Maximize Half, Hide Full
+                        cardHalf.style.display = 'flex';
+                        cardHalf.style.gridColumn = 'span 2 / span 2';
+                        
+                        cardFull.style.display = 'none';
+                        
+                        btnHalf.className = "px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/50 text-xs font-semibold flex items-center gap-2 transition duration-200 text-amber-400 shadow-lg shadow-amber-500/5";
+                        
+                        updateMaximizeIcon('half', true);
+                        updateMaximizeIcon('full', false);
+                    } else {
+                        // Restore both (Split View)
+                        cardFull.style.display = 'flex';
+                        cardFull.style.gridColumn = '';
+                        
+                        cardHalf.style.display = 'flex';
+                        cardHalf.style.gridColumn = '';
+                        
+                        btnBoth.className = "px-3 py-1.5 rounded-lg bg-blue-600/15 border border-blue-500/40 text-xs font-semibold flex items-center gap-1.5 transition duration-200 text-blue-400 shadow-lg shadow-blue-500/5";
+                        
+                        updateMaximizeIcon('full', false);
+                        updateMaximizeIcon('half', false);
+                    }
+                }
+                
+                function toggleCardMaximize(type) {
+                    const card = document.getElementById(`card-payment-split-${type}`);
+                    if (!card) return;
+                    if (card.style.gridColumn === 'span 2 / span 2') {
+                        togglePaymentSplitView('both');
+                    } else {
+                        togglePaymentSplitView(type);
+                    }
+                }
+                
+                function updateMaximizeIcon(type, isMaximized) {
+                    const btn = document.getElementById(`btn-max-${type}`);
+                    if (!btn) return;
+                    if (isMaximized) {
+                        btn.innerHTML = `<i data-lucide="minimize-2" class="w-3.5 h-3.5 text-blue-400"></i>`;
+                        btn.title = "Restore split view";
+                    } else {
+                        btn.innerHTML = `<i data-lucide="maximize-2" class="w-3.5 h-3.5 text-slate-400 hover:text-white"></i>`;
+                        btn.title = "Maximize this panel";
+                    }
+                    if (window.lucide) {
+                        lucide.createIcons();
+                    }
+                }
+                
+                function toggleCardCollapse(type) {
+                    const container = document.getElementById(`container-table-${type}`);
+                    const btn = document.getElementById(`btn-collapse-${type}`);
+                    if (!container || !btn) return;
+                    
+                    const isCollapsed = container.style.display === 'none';
+                    if (isCollapsed) {
+                        container.style.display = '';
+                        btn.innerHTML = `<i data-lucide="chevron-up" class="w-3.5 h-3.5 text-slate-400 hover:text-white"></i>`;
+                        btn.title = "Collapse panel";
+                    } else {
+                        container.style.display = 'none';
+                        btn.innerHTML = `<i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 hover:text-white"></i>`;
+                        btn.title = "Expand panel";
+                    }
+                    if (window.lucide) {
+                        lucide.createIcons();
+                    }
+                }
+            </script>
         </div>
         <?php endif; ?>
 

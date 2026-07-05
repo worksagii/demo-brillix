@@ -69,25 +69,18 @@ $studentsListForServices = array_filter($users, function($u) {
                             if (trim($desc) === '') {
                                 $desc = 'No description.';
                             }
-                            $isLong = mb_strlen($desc) > 250;
-                            if ($isLong) {
-                                $truncated = mb_substr($desc, 0, 250);
-                                $lastSpace = mb_strrpos($truncated, ' ');
-                                if ($lastSpace !== false && $lastSpace > 180) {
-                                    $truncated = mb_substr($truncated, 0, $lastSpace);
-                                }
-                                $truncated .= '...';
-                            }
+                            $lines = explode("\n", $desc);
+                            $isLong = count($lines) > 3 || mb_strlen($desc) > 160;
                             ?>
-                            <p class="text-slate-400 text-xs mt-2 leading-relaxed mb-4 whitespace-pre-line">
+                            <div class="text-slate-400 text-xs mt-2 leading-relaxed mb-4">
                                 <?php if ($isLong): ?>
-                                    <span class="desc-preview"><?= nl2br(htmlspecialchars($truncated)) ?></span>
-                                    <span class="desc-full" style="display: none;"><?= nl2br(htmlspecialchars($desc)) ?></span>
-                                    <button type="button" onclick="toggleDescription(this)" class="text-blue-500 hover:text-blue-400 font-semibold ml-1 focus:outline-none transition inline-block">Read More</button>
+                                    <div class="desc-preview" style="overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;white-space:pre-line;"><?= htmlspecialchars($desc) ?></div>
+                                    <div class="desc-full" style="display:none;white-space:pre-line;"><?= htmlspecialchars($desc) ?></div>
+                                    <button type="button" onclick="toggleDescription(this)" class="text-blue-500 hover:text-blue-400 font-semibold mt-1 focus:outline-none transition block text-[10px] uppercase tracking-wide">+ See More</button>
                                 <?php else: ?>
-                                    <?= nl2br(htmlspecialchars($desc)) ?>
+                                    <div style="white-space:pre-line;"><?= htmlspecialchars($desc) ?></div>
                                 <?php endif; ?>
-                            </p>
+                            </div>
                             
                             <div class="grid grid-cols-2 gap-2 border-t border-slate-800/60 pt-3.5 mt-3 text-xs">
                                 <div>
@@ -797,20 +790,23 @@ $studentsListForServices = array_filter($users, function($u) {
     }
 
     function toggleDescription(btn) {
-        const parent = btn.parentElement;
-        const preview = parent.querySelector('.desc-preview');
-        const full = parent.querySelector('.desc-full');
-        
-        if (full.style.display === 'none') {
-            full.style.display = 'inline';
-            preview.style.display = 'none';
-            btn.innerText = 'Read Less';
-        } else {
+        const wrapper = btn.parentElement;
+        const preview = wrapper.querySelector('.desc-preview');
+        const full = wrapper.querySelector('.desc-full');
+        if (!preview || !full) return;
+        const isExpanded = full.style.display !== 'none';
+        if (isExpanded) {
             full.style.display = 'none';
-            preview.style.display = 'inline';
-            btn.innerText = 'Read More';
+            preview.style.display = '-webkit-box';
+            btn.textContent = '+ See More';
+        } else {
+            full.style.display = 'block';
+            preview.style.display = 'none';
+            btn.textContent = '− See Less';
         }
     }
+
+
 
     // Auto-restore tab on load
     document.addEventListener('DOMContentLoaded', () => {

@@ -346,7 +346,7 @@ function getDefaultDB() {
                 "Student" => ["courses", "assignments", "quizzes", "billing", "help"],
                 "Lecturer" => ["courses", "assignments", "grading", "attendance"],
                 "Marketers" => ["tasks", "guidelines"],
-                "Operations Manager" => ["enroll", "tickets", "announcements", "courses", "revenues", "whitelabel", "theme-engine", "scheduler", "services"],
+                "Operations Manager" => ["enroll", "tickets", "announcements", "courses", "revenues", "whitelabel", "theme-engine", "scheduler", "services", "users"],
                 "Accountant Manager" => ["dashboard", "transactions", "salaries", "wallets", "reports"],
                 "Marketing Manager" => ["strategies", "tasks", "guidelines", "performance"],
                 "Owner" => ["users", "courses", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "scheduler", "services"]
@@ -588,6 +588,10 @@ function readDB() {
         }
         if (!in_array('services', $data['settings']['roleFeatures']['Operations Manager'])) {
             $data['settings']['roleFeatures']['Operations Manager'][] = 'services';
+            $modified = true;
+        }
+        if (!in_array('users', $data['settings']['roleFeatures']['Operations Manager'])) {
+            $data['settings']['roleFeatures']['Operations Manager'][] = 'users';
             $modified = true;
         }
     }

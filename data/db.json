@@ -56,7 +56,7 @@
             "id": "usr-marketer",
             "email": "marketer@academyerp.com",
             "username": "marketer",
-            "password": "marketer123",
+            "password": "123456",
             "fullName": "Kanishka Bandara",
             "role": "Marketers",
             "status": "Active",
@@ -111,6 +111,31 @@
             "bankBranch": "",
             "bankAccountNumber": "",
             "bankAccountHolder": ""
+        },
+        {
+            "id": "usr-1783259503558",
+            "email": "sspanda907@gmail.com",
+            "username": "chathura2211",
+            "password": "123456",
+            "fullName": "Chathura Priyadharshana",
+            "role": "Marketers",
+            "status": "Active",
+            "phone": "",
+            "nic": "",
+            "country": "Sri Lanka",
+            "registeredById": "usr-mkt-manager",
+            "registeredByName": "Amara Wijesinghe",
+            "createdAt": "2026-07-05T13:51:43+00:00",
+            "profileImage": "",
+            "bankName": "",
+            "bankBranch": "",
+            "bankAccountNumber": "",
+            "bankAccountHolder": "",
+            "crnId": null,
+            "paymentType": null,
+            "dueDate": null,
+            "batchId": null,
+            "batchName": null
         }
     ],
     "courses": [
@@ -488,7 +513,7 @@
             "subject": "Zoom Attendance record incorrect on May 27 Session",
             "message": "I was present for over 90 minutes but my progress lists attendance with a caution indicator. Please check server logs.",
             "priority": "Medium",
-            "status": "Open",
+            "status": "Resolved",
             "createdAt": "2026-06-03T11:15:00Z",
             "replies": [
                 {
@@ -497,21 +522,18 @@
                     "senderRole": "Student",
                     "message": "Hi support, here is my zoom screenshot to verify attendance.",
                     "time": "2026-06-03T11:15:00Z"
+                },
+                {
+                    "id": "rep-1783114764551",
+                    "senderName": "Nisansala Perera",
+                    "senderRole": "Operations Manager",
+                    "message": "we4fgerg",
+                    "time": "2026-07-03T21:39:24+00:00"
                 }
             ]
         }
     ],
-    "announcements": [
-        {
-            "id": "ann-1",
-            "title": "Semester Exams Scheduled for Advanced ERP Systems",
-            "content": "All students registered in Advanced Business ERP systems are required to prepare for their exams starting on July 10, 2026.",
-            "senderName": "Nisansala Perera",
-            "targetRole": "All",
-            "type": "Announcement",
-            "sentAt": "2026-06-01T09:00:00Z"
-        }
-    ],
+    "announcements": [],
     "crmLeads": [
         {
             "id": "lead-1",
@@ -613,7 +635,8 @@
                 "whitelabel",
                 "theme-engine",
                 "scheduler",
-                "services"
+                "services",
+                "users"
             ],
             "Accountant Manager": [
                 "dashboard",
@@ -707,6 +730,226 @@
         }
     ],
     "logs": [
+        {
+            "id": "log-1783259961904",
+            "userId": "usr-ops",
+            "userName": "Nisansala Perera",
+            "role": "Operations Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-05T13:59:21+00:00"
+        },
+        {
+            "id": "log-1783259938690",
+            "userId": "usr-mkt-manager",
+            "userName": "Amara Wijesinghe",
+            "role": "Marketing Manager",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-05T13:58:58+00:00"
+        },
+        {
+            "id": "log-1783259877743",
+            "userId": "usr-mkt-manager",
+            "userName": "Amara Wijesinghe",
+            "role": "Marketing Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-05T13:57:57+00:00"
+        },
+        {
+            "id": "log-1783259858437",
+            "userId": "usr-ops",
+            "userName": "Nisansala Perera",
+            "role": "Operations Manager",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-05T13:57:38+00:00"
+        },
+        {
+            "id": "log-1783259643800",
+            "userId": "usr-1783259503558",
+            "userName": "Chathura Priyadharshana",
+            "role": "Marketers",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "2402:4000:2140:bef:cc70:53ed:f4c7:6fcb",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-05T13:54:03+00:00"
+        },
+        {
+            "id": "log-1783259631397",
+            "userId": "usr-mkt-manager",
+            "userName": "Amara Wijesinghe",
+            "role": "Marketing Manager",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "2402:4000:2140:bef:cc70:53ed:f4c7:6fcb",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-05T13:53:51+00:00"
+        },
+        {
+            "id": "log-1783259626741",
+            "userId": "usr-mkt-manager",
+            "userName": "Amara Wijesinghe",
+            "role": "Marketing Manager",
+            "action": "Account Modified",
+            "details": "Updated details for: Chathura Priyadharshana",
+            "ipAddress": "2402:4000:2140:bef:cc70:53ed:f4c7:6fcb",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-05T13:53:46+00:00"
+        },
+        {
+            "id": "log-1783259611376",
+            "userId": "usr-mkt-manager",
+            "userName": "Amara Wijesinghe",
+            "role": "Marketing Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "2402:4000:2140:bef:cc70:53ed:f4c7:6fcb",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-05T13:53:31+00:00"
+        },
+        {
+            "id": "log-1783259517791",
+            "userId": "usr-mkt-manager",
+            "userName": "Amara Wijesinghe",
+            "role": "Marketing Manager",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "2402:4000:2140:bef:cc70:53ed:f4c7:6fcb",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-05T13:51:57+00:00"
+        },
+        {
+            "id": "log-1783259503665",
+            "userId": "usr-mkt-manager",
+            "userName": "Amara Wijesinghe",
+            "role": "Marketing Manager",
+            "action": "Staff/User Created",
+            "details": "Registered Chathura Priyadharshana with role Marketers",
+            "ipAddress": "2402:4000:2140:bef:cc70:53ed:f4c7:6fcb",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-05T13:51:43+00:00"
+        },
+        {
+            "id": "log-1783259476844",
+            "userId": "usr-mkt-manager",
+            "userName": "Amara Wijesinghe",
+            "role": "Marketing Manager",
+            "action": "Account Modified",
+            "details": "Updated details for: Kanishka Bandara",
+            "ipAddress": "2402:4000:2140:bef:cc70:53ed:f4c7:6fcb",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-05T13:51:16+00:00"
+        },
+        {
+            "id": "log-1783259435076",
+            "userId": "usr-mkt-manager",
+            "userName": "Amara Wijesinghe",
+            "role": "Marketing Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "2402:4000:2140:bef:cc70:53ed:f4c7:6fcb",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-05T13:50:35+00:00"
+        },
+        {
+            "id": "log-1783259242571",
+            "userId": "usr-ops",
+            "userName": "Nisansala Perera",
+            "role": "Operations Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-05T13:47:22+00:00"
+        },
+        {
+            "id": "log-1783259043560",
+            "userId": "usr-ops",
+            "userName": "Nisansala Perera",
+            "role": "Operations Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "2402:4000:2140:bef:cc70:53ed:f4c7:6fcb",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36 Edg/150.0.0.0",
+            "time": "2026-07-05T13:44:03+00:00"
+        },
+        {
+            "id": "log-1783259043130",
+            "userId": "usr-ops",
+            "userName": "Nisansala Perera",
+            "role": "Operations Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "2402:4000:2140:bef:cc70:53ed:f4c7:6fcb",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36 Edg/150.0.0.0",
+            "time": "2026-07-05T13:44:03+00:00"
+        },
+        {
+            "id": "log-1783258571966",
+            "userId": "usr-ops",
+            "userName": "Nisansala Perera",
+            "role": "Operations Manager",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "2402:4000:2160:c2d2:a8ff:786a:73ef:bd91",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-05T13:36:11+00:00"
+        },
+        {
+            "id": "log-1783258548868",
+            "userId": "usr-ops",
+            "userName": "Nisansala Perera",
+            "role": "Operations Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "2402:4000:2160:c2d2:a8ff:786a:73ef:bd91",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-05T13:35:48+00:00"
+        },
+        {
+            "id": "log-1783113514287",
+            "userId": "usr-ops",
+            "userName": "Nisansala Perera",
+            "role": "Operations Manager",
+            "action": "Broadcast Deleted",
+            "details": "Deleted announcement: Semester Exams Scheduled for Advanced ERP Systems",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-03T21:18:34+00:00"
+        },
+        {
+            "id": "log-1783113411752",
+            "userId": "usr-ops",
+            "userName": "Nisansala Perera",
+            "role": "Operations Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-03T21:16:51+00:00"
+        },
+        {
+            "id": "log-1783113305397",
+            "userId": "usr-owner",
+            "userName": "Mrs. BAUWA GIHAN CARIYAGGGUYGYOUYG",
+            "role": "Owner",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-03T21:15:05+00:00"
+        },
         {
             "id": "log-1783110130257",
             "userId": "usr-owner",
@@ -818,13 +1061,23 @@
             "createdAt": "2026-07-03T20:13:00+00:00"
         }
     ],
-    "emails": [],
+    "emails": [
+        {
+            "id": "eml-1783259503656-93",
+            "to": "sspanda907@gmail.com",
+            "fullName": "Chathura Priyadharshana",
+            "role": "Marketers",
+            "subject": "Welcome to Academy ERP - Your Credentials",
+            "body": "Hello Chathura Priyadharshana,\n\nYour Marketers account has been successfully created in the Academy ERP.\n\nHere are your login credentials:\n----------------------------------------\nSystem Portal: http://kosher-snowman-deodorize.ngrok-free.dev/demo%20b/index.php\nUsername:      chathura2211\nPersonal Key:  manager123\n----------------------------------------\n\nPlease use these details to access your portal.\n\nBest Regards,\nAcademy ERP Administration",
+            "sentAt": "2026-07-05T13:51:43+00:00"
+        }
+    ],
     "calendar_events": [],
     "services": [
         {
             "id": "srv-tg-vip",
             "title": "VIP Trading Signals & Market Operations",
-            "description": "Access high-frequency scalping opportunities, daily chart markups, and live market updates on Telegram.",
+            "description": "Access high\n-frequency scalping opportunities, daily chart markups, and live market updates on Telegram.\nfdfdfff\nffdfdfd\nssdsf\ndsgdsgds\nedggdge\nfdsfdsfds\nfaaffd\nfe\nsaffesa\nfds\nfsea\newaf\neg\nrhw\nhrw\njtea\nejta\nhrw\nwhr\nhr\nhre\nH\nwhr\nw\nRHRe\ndhfsa\nteaj\nky\nt\nk6aea",
             "category": "Telegram Groups",
             "price_one_month": 6500,
             "price_lifetime": 35000,

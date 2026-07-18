@@ -137,6 +137,70 @@ function requireRoles($roles) {
     return $user;
 }
 
+function sendAutomatedEmail($email, $fullName, $courseName, $settings) {
+    $subject = $settings['email_welcome_subject'] ?? 'Welcome to the Academy! - Registration Confirmed';
+    $body = $settings['email_welcome_body'] ?? "Dear {student_name}, Welcome to our Academy! We are excited to inform you that your registration for the {course_name} course has been successfully processed. We will send further details shortly. Regards, Academy Team.";
+    
+    $body = str_replace(
+        ['{student_name}', '{course_name}'],
+        [$fullName, $courseName],
+        $body
+    );
+
+    $logFile = __DIR__ . '/data/emails.log';
+    $errorLogFile = __DIR__ . '/data/mail_errors.log';
+
+    try {
+        if (class_exists('PHPMailer\PHPMailer\PHPMailer')) {
+            $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
+            $mail->isSMTP();
+            $mail->Host       = $settings['email_smtp_host'] ?? 'smtp.mailtrap.io';
+            $mail->SMTPAuth   = true;
+            $mail->Username   = $settings['email_smtp_user'] ?? 'smtp_user_test';
+            $mail->Password   = $settings['email_smtp_pass'] ?? 'smtp_pass_test';
+            $mail->Port       = (int)($settings['email_smtp_port'] ?? 2525);
+            
+            // Gmail SSL options bypass
+            $mail->SMTPOptions = array(
+                'ssl' => array(
+                    'verify_peer' => false,
+                    'verify_peer_name' => false,
+                    'allow_self_signed' => true
+                )
+            );
+
+            $mail->setFrom('no-reply@academyerp.com', 'Academy Team');
+            $mail->addAddress($email, $fullName);
+            $mail->Subject = $subject;
+            $mail->Body    = $body;
+            $mail->isHTML(false);
+
+            $mail->send();
+        } else {
+            // Fallback to standard php mail if PHPMailer is not loaded
+            $headers = "From: no-reply@academyerp.com\r\n";
+            $headers .= "Reply-To: support@academyerp.com\r\n";
+            $headers .= "X-Mailer: PHP/" . phpversion();
+            if (!@mail($email, $subject, $body, $headers)) {
+                throw new \Exception("PHP mail() function returned false.");
+            }
+        }
+
+        // Log successful send
+        $logEntry = "[" . date('c') . "] TO: " . $email . " | SUBJECT: " . $subject . "\n" . $body . "\n========================================\n\n";
+        @file_put_contents($logFile, $logEntry, FILE_APPEND);
+
+    } catch (\Exception $e) {
+        // Silently log the error to mail_errors.log
+        $errDir = dirname($errorLogFile);
+        if (!is_dir($errDir)) {
+            @mkdir($errDir, 0777, true);
+        }
+        $errEntry = "[" . date('c') . "] ERROR sending to " . $email . ": " . $e->getMessage() . "\n";
+        @file_put_contents($errorLogFile, $errEntry, FILE_APPEND);
+    }
+}
+
 function sendCredentialsEmail($email, $fullName, $role, $username, $password, &$db) {
     $subject = "Welcome to Academy ERP - Your Credentials";
     
@@ -374,6 +438,53 @@ switch ($action) {
         }
 
         sendResponse(['success' => true]);
+        break;
+
+    case 'daily-reminder-check':
+        // Run daily reminder check for half payment due tomorrow
+        $db = readDB();
+        $tomorrow = date('Y-m-d', strtotime('+1 day'));
+        $remindedCount = 0;
+        
+        $reminderSubject = $db['settings']['email_reminder_subject'] ?? 'Important: Remaining Course Fee Payment Reminder';
+        $reminderBody = $db['settings']['email_reminder_body'] ?? "Dear {student_name}, This is a friendly reminder from the Academy. Your next payment for the {course_name} course is due tomorrow ({renew_date}). Please update your balance to ensure uninterrupted access to classes. Thank you!";
+
+        foreach ($db['users'] as $u) {
+            if (isset($u['role']) && $u['role'] === 'Student' && isset($u['paymentType']) && $u['paymentType'] === 'Half') {
+                $userDueDate = isset($u['dueDate']) ? trim($u['dueDate']) : '';
+                if ($userDueDate === $tomorrow) {
+                    // Resolve course title
+                    $courseTitle = 'your course';
+                    // Find payment records to grab courseTitle
+                    foreach ($db['payments'] as $p) {
+                        if ($p['studentId'] === $u['id'] && !empty($p['courseTitle'])) {
+                            $courseTitle = $p['courseTitle'];
+                            break;
+                        }
+                    }
+                    
+                    // Replace placeholders
+                    $body = str_replace(
+                        ['{student_name}', '{course_name}', '{renew_date}'],
+                        [$u['fullName'], $courseTitle, $tomorrow],
+                        $reminderBody
+                    );
+                    
+                    $headers = "From: no-reply@academyerp.com\r\n";
+                    $headers .= "Reply-To: support@academyerp.com\r\n";
+                    $headers .= "X-Mailer: PHP/" . phpversion();
+                    @mail($u['email'], $reminderSubject, $body, $headers);
+                    
+                    // Log email
+                    $logFile = __DIR__ . '/data/emails.log';
+                    $logEntry = "[" . date('c') . "] TO: " . $u['email'] . " | SUBJECT: " . $reminderSubject . " [REMINDER]\n" . $body . "\n========================================\n\n";
+                    @file_put_contents($logFile, $logEntry, FILE_APPEND);
+                    
+                    $remindedCount++;
+                }
+            }
+        }
+        sendResponse(['success' => true, 'remindedCount' => $remindedCount]);
         break;
 
     case 'settings':
@@ -622,7 +733,8 @@ switch ($action) {
                 $assignedCrnNum = (int)$crnMatch[1];
             }
             
-            $paymentType = (isset($newUserFields['paymentType']) && $newUserFields['paymentType'] === 'Half') ? 'Half' : 'Full';
+            $allowedPaymentTypes = ['Full', 'Half', 'Package01', 'Package02', 'Package03'];
+            $paymentType = (isset($newUserFields['paymentType']) && in_array($newUserFields['paymentType'], $allowedPaymentTypes)) ? trim($newUserFields['paymentType']) : 'Full';
             $dueDate = (isset($newUserFields['dueDate']) && $paymentType === 'Half') ? trim($newUserFields['dueDate']) : null;
 
             $newUser = [
@@ -671,7 +783,13 @@ switch ($action) {
                         }
                     }
                     
-                    if ($paymentType === 'Half') {
+                    if ($paymentType === 'Package01') {
+                        $servicePrice = 5000.0;
+                    } elseif ($paymentType === 'Package02') {
+                        $servicePrice = 9900.0;
+                    } elseif ($paymentType === 'Package03') {
+                        $servicePrice = 19900.0;
+                    } elseif ($paymentType === 'Half') {
                         $servicePrice = $servicePrice / 2;
                     }
                     
@@ -730,7 +848,13 @@ switch ($action) {
                         }
                     }
 
-                    if ($paymentType === 'Half') {
+                    if ($paymentType === 'Package01') {
+                        $coursePrice = 5000.0;
+                    } elseif ($paymentType === 'Package02') {
+                        $coursePrice = 9900.0;
+                    } elseif ($paymentType === 'Package03') {
+                        $coursePrice = 19900.0;
+                    } elseif ($paymentType === 'Half') {
                         $coursePrice = $coursePrice / 2;
                     }
 
@@ -770,6 +894,8 @@ switch ($action) {
             if ($newUser['role'] === 'Student' || $newUser['role'] === 'Marketers') {
                 sendCredentialsEmail($newUser['email'], $newUser['fullName'], $newUser['role'], $newUser['username'], $newUser['password'], $db);
             }
+
+            // Welcome Email Trigger relocated to payment approval workflow.
 
             writeDB($db);
 
@@ -1499,10 +1625,17 @@ switch ($action) {
                 $studentId = $user['id'];
             }
             $courseId = isset($input['courseId']) ? $input['courseId'] : '';
+            $paymentType = isset($input['paymentType']) ? $input['paymentType'] : 'Full';
             $amount = isset($input['amount']) ? (float)$input['amount'] : 0.00;
+            if ($paymentType === 'Package01') {
+                $amount = 5000.0;
+            } elseif ($paymentType === 'Package02') {
+                $amount = 9900.0;
+            } elseif ($paymentType === 'Package03') {
+                $amount = 19900.0;
+            }
             $paymentMethod = isset($input['paymentMethod']) ? $input['paymentMethod'] : '';
             $bankName = isset($input['bankName']) ? $input['bankName'] : '';
-            $paymentType = isset($input['paymentType']) ? $input['paymentType'] : 'Full';
             $installments = isset($input['installments']) ? $input['installments'] : null;
             $slipUrl = isset($input['slipUrl']) ? $input['slipUrl'] : 'mock_slip_sampath.jpg';
 
@@ -1731,6 +1864,34 @@ switch ($action) {
                 foreach ($db['users'] as $k => $u) {
                     if ($u['id'] === $studentId && $u['role'] === 'Student') {
                         $db['users'][$k]['status'] = 'Active';
+                        
+                        // Find student details and send welcome email
+                        $studentEmail = $u['email'] ?? '';
+                        $studentName = $u['fullName'] ?? '';
+                        $studentCourseId = $pay['courseId'] ?? '';
+                        
+                        if (!empty($studentEmail)) {
+                            $courseTitle = $pay['courseTitle'] ?? '';
+                            if (empty($courseTitle)) {
+                                if (strpos($studentCourseId, ':') !== false) {
+                                    list($serviceId, $plan) = explode(':', $studentCourseId, 2);
+                                    foreach ($db['services'] as $srv) {
+                                        if ($srv['id'] === $serviceId) {
+                                            $courseTitle = $srv['title'] . " (" . $plan . ")";
+                                            break;
+                                        }
+                                    }
+                                } else {
+                                    foreach ($db['courses'] as $c) {
+                                        if ($c['id'] === $studentCourseId) {
+                                            $courseTitle = $c['title'];
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                            sendAutomatedEmail($studentEmail, $studentName, $courseTitle, $db['settings']);
+                        }
                         break;
                     }
                 }
@@ -2416,6 +2577,43 @@ switch ($action) {
                 "createdAt" => date('c'),
                 "referenceId" => $p['id']
             ];
+
+            // Marketer Salary/Commission Template Trigger
+            $marketerEmail = '';
+            foreach ($db['users'] as $usr) {
+                if ($usr['id'] === $p['marketerId']) {
+                    $marketerEmail = $usr['email'] ?? '';
+                    break;
+                }
+            }
+
+            if (!empty($marketerEmail)) {
+                $studentCount = 0;
+                foreach ($db['users'] as $usr) {
+                    if (isset($usr['role']) && $usr['role'] === 'Student' && isset($usr['registeredById']) && $usr['registeredById'] === $p['marketerId']) {
+                        $studentCount++;
+                    }
+                }
+
+                $commSubject = $db['settings']['email_commission_subject'] ?? 'Monthly Commission Report Processed';
+                $commBody = $db['settings']['email_commission_body'] ?? "Hello {marketer_name}, Your commission for this month has been successfully processed by the finance department. Total students registered through your link: {student_count}. Your total payout amount is Rs. {commission_amount}. Thank you for your hard work!";
+
+                $commBody = str_replace(
+                    ['{marketer_name}', '{student_count}', '{commission_amount}'],
+                    [$p['marketerName'], $studentCount, number_format($p['amount'])],
+                    $commBody
+                );
+
+                $headers = "From: no-reply@academyerp.com\r\n";
+                $headers .= "Reply-To: support@academyerp.com\r\n";
+                $headers .= "X-Mailer: PHP/" . phpversion();
+                @mail($marketerEmail, $commSubject, $commBody, $headers);
+
+                // Log email
+                $logFile = __DIR__ . '/data/emails.log';
+                $logEntry = "[" . date('c') . "] TO: " . $marketerEmail . " | SUBJECT: " . $commSubject . "\n" . $commBody . "\n========================================\n\n";
+                @file_put_contents($logFile, $logEntry, FILE_APPEND);
+            }
 
             writeDB($db);
 

@@ -864,10 +864,13 @@ if (count($campaignPerformances) > 0) {
                     </div>
                     <div>
                         <label class="text-slate-400 block mb-1">Payment Type</label>
-                        <select id="mkt-reg-payment-type" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required onchange="toggleDueDateField(this, 'mkt-reg-due-date-container')">
-                            <option value="Full">Full Payment</option>
-                            <option value="Half">Half Payment</option>
+                        <select id="mkt-reg-payment-type" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white" required onchange="toggleDueDateField(this, 'mkt-reg-due-date-container', 'mkt-reg-package-desc-container')">
+                            <option value="Package01">Package 01 – Live Class Only (Rs. 5,000)</option>
+                            <option value="Package02">Package 02 – Live + Recordings (Rs. 9,900)</option>
+                            <option value="Package03">Package 03 – VIP Complete (Best Value) (Rs. 19,900)</option>
+                            <option value="Half">Package 04 – Half Payment Installment</option>
                         </select>
+                        <div id="mkt-reg-package-desc-container" class="hidden mt-2 p-3 bg-slate-950/60 border border-slate-800/80 rounded text-[11px] leading-relaxed text-slate-300 font-sans"></div>
                     </div>
                     <div id="mkt-reg-due-date-container" class="hidden">
                         <label class="text-slate-400 block mb-1">Due Date</label>
@@ -1128,18 +1131,59 @@ if (count($campaignPerformances) > 0) {
 </div>
 
 <script>
-    function toggleDueDateField(selectEl, containerId) {
+    function toggleDueDateField(selectEl, containerId, descContainerId) {
+        if (!selectEl) return;
         const container = document.getElementById(containerId);
-        if (!container) return;
-        const input = container.querySelector('input');
-        if (selectEl.value === 'Half') {
-            container.classList.remove('hidden');
-            if (input) input.required = true;
-        } else {
-            container.classList.add('hidden');
-            if (input) {
-                input.required = false;
-                input.value = '';
+        if (container) {
+            const input = container.querySelector('input');
+            if (selectEl.value === 'Half') {
+                container.classList.remove('hidden');
+                if (input) input.required = true;
+            } else {
+                container.classList.add('hidden');
+                if (input) {
+                    input.required = false;
+                    input.value = '';
+                }
+            }
+        }
+
+        if (!descContainerId && selectEl.id === 'mkt-reg-payment-type') {
+            descContainerId = 'mkt-reg-package-desc-container';
+        }
+
+        const descContainer = descContainerId ? document.getElementById(descContainerId) : null;
+        if (descContainer) {
+            const packages = {
+                'Package01': {
+                    price: 'Rs. 5,000',
+                    features: 'Live Classes Only'
+                },
+                'Package02': {
+                    price: 'Rs. 9,900',
+                    features: 'Live Classes, Lifetime Class Recordings'
+                },
+                'Package03': {
+                    price: 'Rs. 19,900',
+                    features: 'Live Classes, Lifetime Class Recordings, Alpha Edge VIP Signal Group Access, Future Course Updates, Priority Support'
+                },
+                'Half': {
+                    price: 'Package 04 – Half Payment Installment',
+                    features: 'Initial partial payment to secure registration. The remaining balance must be paid before the due date.',
+                    isHalf: true
+                }
+            };
+            const selectedPkg = packages[selectEl.value];
+            if (selectedPkg) {
+                if (selectedPkg.isHalf) {
+                    descContainer.innerHTML = selectedPkg.features;
+                } else {
+                    descContainer.innerHTML = `<strong>Price:</strong> ${selectedPkg.price} | <strong>Features:</strong> ${selectedPkg.features}`;
+                }
+                descContainer.classList.remove('hidden');
+            } else {
+                descContainer.innerHTML = '';
+                descContainer.classList.add('hidden');
             }
         }
     }

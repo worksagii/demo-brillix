@@ -14,8 +14,8 @@ $expenses = isset($db['expenses']) ? $db['expenses'] : [];
 $transactions = isset($db['transactions']) ? $db['transactions'] : [];
 $isSuperAdmin = ($activeRole === 'Super Admin');
 $allowedFeatures = $isSuperAdmin 
-    ? ["users", "courses", "scheduler", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "services"]
-    : (isset($settings['roleFeatures']['Owner']) ? $settings['roleFeatures']['Owner'] : ["users", "courses", "scheduler", "whitelabel", "theme-engine", "widgets", "audits", "revenues", "services"]);
+    ? ["users", "courses", "scheduler", "whitelabel", "theme-engine", "email-settings", "widgets", "audits", "revenues", "services"]
+    : (isset($settings['roleFeatures']['Owner']) ? $settings['roleFeatures']['Owner'] : ["users", "courses", "scheduler", "whitelabel", "theme-engine", "email-settings", "widgets", "audits", "revenues", "services"]);
 
 if ($currentUser['role'] === 'Owner') {
     $allowedFeatures = array_values(array_diff($allowedFeatures, ["slips"]));
@@ -181,6 +181,17 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                     >
                         <i data-lucide="palette" class="w-4.5 h-4.5"></i>
                         <span><?= t("theme_engine", "Theme Engine Studio") ?></span>
+                    </button>
+                <?php endif; ?>
+
+                <?php if (in_array("email-settings", $allowedFeatures)): ?>
+                    <button 
+                        onclick="switchTab('email-settings')"
+                        id="tab-btn-email-settings"
+                        class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0"
+                    >
+                        <i data-lucide="mail" class="w-4.5 h-4.5"></i>
+                        <span>Email Configuration</span>
                     </button>
                 <?php endif; ?>
             <?php endif; ?>
@@ -450,10 +461,13 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                             </div>
                             <div>
                                 <label class="text-slate-400 block mb-1">Payment Type</label>
-                                <select id="user-payment-type" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white" onchange="toggleDueDateField(this, 'user-due-date-container')">
-                                    <option value="Full">Full Payment</option>
-                                    <option value="Half">Half Payment</option>
+                                <select id="user-payment-type" class="w-full bg-slate-900 border border-slate-800 rounded p-2 text-white" onchange="toggleDueDateField(this, 'user-due-date-container', 'user-package-desc-container')">
+                                    <option value="Package01">Package 01 – Live Class Only (Rs. 5,000)</option>
+                                    <option value="Package02">Package 02 – Live + Recordings (Rs. 9,900)</option>
+                                    <option value="Package03">Package 03 – VIP Complete (Best Value) (Rs. 19,900)</option>
+                                    <option value="Half">Package 04 – Half Payment Installment</option>
                                 </select>
+                                <div id="user-package-desc-container" class="hidden mt-2 p-3 bg-slate-950/60 border border-slate-800/80 rounded text-[11px] leading-relaxed text-slate-300 font-sans"></div>
                             </div>
                             <div id="user-due-date-container" class="hidden">
                                 <label class="text-slate-400 block mb-1">Due Date</label>
@@ -953,6 +967,107 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
                 <div class="text-right">
                     <button type="submit" class="px-6 py-3 bg-blue-600 hover:bg-blue-500 rounded font-semibold text-white uppercase tracking-wider text-xs">
                         Save System Configuration Settings
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Tab: Email Configuration settings -->
+        <div id="tab-content-email-settings" class="tab-pane hidden p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="mb-6">
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-sans">Email Configuration & Templates</h1>
+                <p class="text-slate-400 text-sm mt-1">Configure SMTP mailer preferences and customize notification/reminder templates with pre-filled defaults.</p>
+            </div>
+
+            <form onsubmit="handleSaveEmailSettings(event)" class="space-y-6 text-xs font-sans">
+                <!-- SMTP Settings Container -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel space-y-4">
+                    <h3 class="font-bold text-sm text-slate-200">SMTP Server Configuration</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div>
+                            <label class="text-slate-400 block mb-1">SMTP Host</label>
+                            <input type="text" id="email-smtp-host" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" value="<?= htmlspecialchars($settings['email_smtp_host'] ?? 'smtp.mailtrap.io') ?>" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">SMTP Port</label>
+                            <input type="text" id="email-smtp-port" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" value="<?= htmlspecialchars($settings['email_smtp_port'] ?? '2525') ?>" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">SMTP Username</label>
+                            <input type="text" id="email-smtp-user" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" value="<?= htmlspecialchars($settings['email_smtp_user'] ?? 'smtp_user_test') ?>" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">SMTP Password</label>
+                            <input type="password" id="email-smtp-pass" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" value="<?= htmlspecialchars($settings['email_smtp_pass'] ?? 'smtp_pass_test') ?>" required />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Template Settings -->
+                <div class="grid grid-cols-1 gap-6">
+                    <!-- Welcome Email Template -->
+                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel space-y-3">
+                        <div class="flex justify-between items-center">
+                            <h3 class="font-bold text-sm text-slate-200">Welcome Email Template</h3>
+                            <span class="text-[10px] text-slate-500 font-mono">Placeholders: <code>{student_name}</code>, <code>{course_name}</code></span>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Subject</label>
+                            <input type="text" id="email-welcome-subject" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" value="<?= htmlspecialchars($settings['email_welcome_subject'] ?? 'Welcome to the Academy! - Registration Confirmed') ?>" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Body</label>
+                            <textarea id="email-welcome-body" rows="4" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white font-sans leading-normal" required><?= htmlspecialchars($settings['email_welcome_body'] ?? "Dear {student_name}, Welcome to our Academy! We are excited to inform you that your registration for the {course_name} course has been successfully processed. We will send further details shortly. Regards, Academy Team.") ?></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Half Payment Reminder Template -->
+                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel space-y-3">
+                        <div class="flex justify-between items-center">
+                            <h3 class="font-bold text-sm text-slate-200">Half Payment Reminder Template</h3>
+                            <span class="text-[10px] text-slate-500 font-mono">Placeholders: <code>{student_name}</code>, <code>{course_name}</code>, <code>{renew_date}</code></span>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Subject</label>
+                            <input type="text" id="email-reminder-subject" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" value="<?= htmlspecialchars($settings['email_reminder_subject'] ?? 'Important: Remaining Course Fee Payment Reminder') ?>" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Body</label>
+                            <textarea id="email-reminder-body" rows="4" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white font-sans leading-normal" required><?= htmlspecialchars($settings['email_reminder_body'] ?? "Dear {student_name}, This is a friendly reminder from the Academy. Your next payment for the {course_name} course is due tomorrow ({renew_date}). Please update your balance to ensure uninterrupted access to classes. Thank you!") ?></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Marketer Salary/Commission Template -->
+                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel space-y-3">
+                        <div class="flex justify-between items-center">
+                            <h3 class="font-bold text-sm text-slate-200">Marketer Salary/Commission Template</h3>
+                            <span class="text-[10px] text-slate-500 font-mono">Placeholders: <code>{marketer_name}</code>, <code>{student_count}</code>, <code>{commission_amount}</code></span>
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Subject</label>
+                            <input type="text" id="email-commission-subject" class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-2 text-white" value="<?= htmlspecialchars($settings['email_commission_subject'] ?? 'Monthly Commission Report Processed') ?>" required />
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">Body</label>
+                            <textarea id="email-commission-body" rows="4" class="w-full bg-slate-900 border border-slate-800 rounded p-2.5 text-white font-sans leading-normal" required><?= htmlspecialchars($settings['email_commission_body'] ?? "Hello {marketer_name}, Your commission for this month has been successfully processed by the finance department. Total students registered through your link: {student_count}. Your total payout amount is Rs. {commission_amount}. Thank you for your hard work!") ?></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Diagnostics/Utility Tasks -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 glass-panel space-y-4">
+                    <div>
+                        <h3 class="font-bold text-sm text-slate-200">System Diagnostics & Utility Tasks</h3>
+                        <p class="text-slate-400 text-xs mt-0.5">Manually execute the daily billing scheduler check to scan active half-payment plans and dispatch reminders.</p>
+                    </div>
+                    <button type="button" onclick="runDailyReminderCheck()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded text-xs font-semibold">
+                        Run Daily Payment Reminder Check
+                    </button>
+                </div>
+
+                <div class="text-right">
+                    <button type="submit" class="px-6 py-3 bg-blue-600 hover:bg-blue-500 rounded font-semibold text-white uppercase tracking-wider text-xs">
+                        Save Email & Template Settings
                     </button>
                 </div>
             </form>
@@ -1597,18 +1712,59 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
 </div>
 
 <script>
-    function toggleDueDateField(selectEl, containerId) {
+    function toggleDueDateField(selectEl, containerId, descContainerId) {
+        if (!selectEl) return;
         const container = document.getElementById(containerId);
-        if (!container) return;
-        const input = container.querySelector('input');
-        if (selectEl.value === 'Half') {
-            container.classList.remove('hidden');
-            if (input) input.required = true;
-        } else {
-            container.classList.add('hidden');
-            if (input) {
-                input.required = false;
-                input.value = '';
+        if (container) {
+            const input = container.querySelector('input');
+            if (selectEl.value === 'Half') {
+                container.classList.remove('hidden');
+                if (input) input.required = true;
+            } else {
+                container.classList.add('hidden');
+                if (input) {
+                    input.required = false;
+                    input.value = '';
+                }
+            }
+        }
+
+        if (!descContainerId && selectEl.id === 'user-payment-type') {
+            descContainerId = 'user-package-desc-container';
+        }
+
+        const descContainer = descContainerId ? document.getElementById(descContainerId) : null;
+        if (descContainer) {
+            const packages = {
+                'Package01': {
+                    price: 'Rs. 5,000',
+                    features: 'Live Classes Only'
+                },
+                'Package02': {
+                    price: 'Rs. 9,900',
+                    features: 'Live Classes, Lifetime Class Recordings'
+                },
+                'Package03': {
+                    price: 'Rs. 19,900',
+                    features: 'Live Classes, Lifetime Class Recordings, Alpha Edge VIP Signal Group Access, Future Course Updates, Priority Support'
+                },
+                'Half': {
+                    price: 'Package 04 – Half Payment Installment',
+                    features: 'Initial partial payment to secure registration. The remaining balance must be paid before the due date.',
+                    isHalf: true
+                }
+            };
+            const selectedPkg = packages[selectEl.value];
+            if (selectedPkg) {
+                if (selectedPkg.isHalf) {
+                    descContainer.innerHTML = selectedPkg.features;
+                } else {
+                    descContainer.innerHTML = `<strong>Price:</strong> ${selectedPkg.price} | <strong>Features:</strong> ${selectedPkg.features}`;
+                }
+                descContainer.classList.remove('hidden');
+            } else {
+                descContainer.innerHTML = '';
+                descContainer.classList.add('hidden');
             }
         }
     }
@@ -2265,6 +2421,56 @@ $hasBrandingClearance = ($currentUser['role'] === 'Super Admin' || $currentUser[
         .then(data => {
             showStatusAlert('System configuration saved successfully!', 'success', () => { window.location.reload(); });
         });
+    }
+
+    function handleSaveEmailSettings(e) {
+        e.preventDefault();
+        const email_smtp_host = document.getElementById('email-smtp-host').value;
+        const email_smtp_port = document.getElementById('email-smtp-port').value;
+        const email_smtp_user = document.getElementById('email-smtp-user').value;
+        const email_smtp_pass = document.getElementById('email-smtp-pass').value;
+        const email_welcome_subject = document.getElementById('email-welcome-subject').value;
+        const email_welcome_body = document.getElementById('email-welcome-body').value;
+        const email_reminder_subject = document.getElementById('email-reminder-subject').value;
+        const email_reminder_body = document.getElementById('email-reminder-body').value;
+        const email_commission_subject = document.getElementById('email-commission-subject').value;
+        const email_commission_body = document.getElementById('email-commission-body').value;
+
+        fetch('api.php?action=settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                email_smtp_host,
+                email_smtp_port,
+                email_smtp_user,
+                email_smtp_pass,
+                email_welcome_subject,
+                email_welcome_body,
+                email_reminder_subject,
+                email_reminder_body,
+                email_commission_subject,
+                email_commission_body
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            showStatusAlert('Email settings saved successfully!', 'success', () => { window.location.reload(); });
+        });
+    }
+
+    function runDailyReminderCheck() {
+        fetch('api.php?action=daily-reminder-check', { method: 'POST' })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    showStatusAlert(`Successfully scanned database! Dispatched ${data.remindedCount} reminder email(s).`, 'success');
+                } else {
+                    showStatusAlert('Failed to execute daily reminder checks.', 'error');
+                }
+            })
+            .catch(err => {
+                showStatusAlert('Network or communication error occurred.', 'error');
+            });
     }
 
     function toggleEmergencyScopeFields(checked) {

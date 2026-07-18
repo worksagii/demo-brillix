@@ -1,6 +1,6 @@
 -- =========================================================
 -- Academy ERP Master MySQL Database Backup Dump
--- Generated At: 2026-07-05T14:10:30+00:00
+-- Generated At: 2026-07-18T10:13:07+00:00
 -- Target System compatibility: MySQL 5.7+ / 8.0+
 -- =========================================================
 
@@ -33,6 +33,10 @@ INSERT INTO `users` VALUES ('usr-student', 'student@academyerp.com', 'student', 
 INSERT INTO `users` VALUES ('usr-finance', 'finance@academyerp.com', 'finance', 'Ruwan Gunawardena', 'Accountant Manager', 'Active', '+94 76 999 8811', 'Sri Lanka', NULL, NULL, '2026-01-06T11:00:00Z', NULL);
 INSERT INTO `users` VALUES ('usr-mkt-manager', 'manager@academyerp.com', 'manager', 'Amara Wijesinghe', 'Marketing Manager', 'Active', '+94 77 111 2233', 'Sri Lanka', NULL, NULL, '2026-01-12T09:00:00Z', NULL);
 INSERT INTO `users` VALUES ('usr-1783259503558', 'sspanda907@gmail.com', 'chathura2211', 'Chathura Priyadharshana', 'Marketers', 'Active', '', 'Sri Lanka', 'usr-mkt-manager', 'Amara Wijesinghe', '2026-07-05T13:51:43+00:00', NULL);
+INSERT INTO `users` VALUES ('usr-1784366639450', 'gihankawshalya6140@gmail.com', 'CRN 110', 'K G G K Perera', 'Student', 'Active', 0766185627, 'Sri Lanka', 'usr-1783259503558', 'Chathura Priyadharshana', '2026-07-18T09:23:59+00:00', NULL);
+INSERT INTO `users` VALUES ('usr-1784367272504', 'worksagii00@gmail.com', 'CRN 111', 'gihan kawshalya', 'Student', 'Active', +94766185627, 'Sri Lanka', 'usr-1783259503558', 'Chathura Priyadharshana', '2026-07-18T09:34:32+00:00', NULL);
+INSERT INTO `users` VALUES ('usr-1784367829754', 'slpakaya47@gmail.com', 'CRN 112', 'fahir', 'Student', 'Active', 762585458, 'Sri Lanka', 'usr-mkt-manager', 'Amara Wijesinghe', '2026-07-18T09:43:49+00:00', NULL);
+INSERT INTO `users` VALUES ('usr-1784368676427', 'saloonthushaofficial@gmail.com', 'CRN 113', 'K G G K Perera', 'Student', 'Active', +94716185627, 'Sri Lanka', 'usr-mkt-manager', 'Amara Wijesinghe', '2026-07-18T09:57:56+00:00', NULL);
 
 -- Table: courses
 DROP TABLE IF EXISTS `courses`;
@@ -104,6 +108,9 @@ CREATE TABLE `enrollments` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `enrollments` VALUES ('enr-1', 'usr-student', 'crs-mern', 50, '2026-02-02T10:00:00Z', 'Active', NULL);
+INSERT INTO `enrollments` VALUES ('enr-1784367272504', 'usr-1784367272504', 'crs-erp', 0, '2026-07-18T09:34:32+00:00', 'Active', NULL);
+INSERT INTO `enrollments` VALUES ('enr-1784367829754', 'usr-1784367829754', 'crs-mkt', 0, '2026-07-18T09:43:49+00:00', 'Active', NULL);
+INSERT INTO `enrollments` VALUES ('enr-1784368676428', 'usr-1784368676427', 'crs-mkt', 0, '2026-07-18T09:57:56+00:00', 'Active', NULL);
 
 -- Table: payments
 DROP TABLE IF EXISTS `payments`;
@@ -128,6 +135,10 @@ CREATE TABLE `payments` (
 
 INSERT INTO `payments` VALUES ('pay-1001', 'usr-student', 'Sahan Gunathilake', 'student@academyerp.com', 'crs-mern', 'Full Stack Cloud Application Development (MERN & Vite)', 45000, 'Sampath Bank', 'TXN10029910', NULL, NULL, 'Approved', '2026-02-02T09:50:00Z', '#', 'Full', NULL);
 INSERT INTO `payments` VALUES ('pay-1002', 'usr-student', 'Sahan Gunathilake', 'student@academyerp.com', 'crs-erp', 'Advanced Business ERP Architectures & Multi-Tenant Systems', 65000, 'Commercial Bank', NULL, NULL, NULL, 'Pending', '2026-06-01T14:00:00Z', NULL, 'Installment', '[{"id":"inst-1","number":1,"description":"1st Installment","amount":25000,"dueDate":"2026-06-01","status":"Pending Approval","slipUrl":"mock_slip_sampath.jpg"},{"id":"inst-2","number":2,"description":"2nd Installment","amount":20000,"dueDate":"2026-07-01","status":"Unpaid"},{"id":"inst-3","number":3,"description":"3rd Installment","amount":20000,"dueDate":"2026-08-01","status":"Unpaid"}]');
+INSERT INTO `payments` VALUES ('pay-43139', 'usr-1784366639450', 'K G G K Perera', 'gihankawshalya6140@gmail.com', 'srv-tg-vip:One Month', 'VIP Trading Signals & Market Operations (One Month)', 9900, 'Slip Upload', '5151555rfgdb', 'uploads/WhatsApp_Image_2026-07-10_at_23.21.21_1784366546_6a5b45d268c99.jpeg', 'Commercial Bank', 'Approved', '2026-07-18T09:23:59+00:00', '#', 'Package02', NULL);
+INSERT INTO `payments` VALUES ('pay-51432', 'usr-1784367272504', 'gihan kawshalya', 'worksagii00@gmail.com', 'crs-erp', 'Advanced Business ERP Architectures & Multi-Tenant Systems', 5000, 'Slip Upload', 5151555, 'uploads/WhatsApp_Image_2026-07-10_at_23.21.21_1784367231_6a5b487f16b31.jpeg', 'Commercial Bank', 'Approved', '2026-07-18T09:34:32+00:00', '#', 'Package01', NULL);
+INSERT INTO `payments` VALUES ('pay-18328', 'usr-1784367829754', 'fahir', 'slpakaya47@gmail.com', 'crs-mkt', 'Enterprise Digital Marketing Operations & Automation', 19900, 'Slip Upload', 454454545, 'uploads/coder-at-work-stockcake_1784367825_6a5b4ad14d386.jpg', 'Commercial Bank', 'Approved', '2026-07-18T09:43:49+00:00', '#', 'Package03', NULL);
+INSERT INTO `payments` VALUES ('pay-82145', 'usr-1784368676427', 'K G G K Perera', 'saloonthushaofficial@gmail.com', 'crs-mkt', 'Enterprise Digital Marketing Operations & Automation', 5000, 'Slip Upload', 5151555, 'uploads/WhatsApp_Image_2026-07-10_at_23.21.21_1784368655_6a5b4e0fbb95b.jpeg', 'Commercial Bank', 'Approved', '2026-07-18T09:57:56+00:00', '#', 'Package01', NULL);
 
 -- Table: attendance
 DROP TABLE IF EXISTS `attendance`;
@@ -157,9 +168,9 @@ CREATE TABLE `wallets` (
   `createdAt` VARCHAR(50) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO `wallets` VALUES ('wlt-1', 'Commercial Bank', 1500000, '2026-06-01T08:00:00Z');
-INSERT INTO `wallets` VALUES ('wlt-2', 'Sampath Bank', 723000, '2026-06-01T08:00:00Z');
-INSERT INTO `wallets` VALUES ('wlt-3', 'Petty Cash Wallet', 25000, '2026-06-01T08:00:00Z');
+INSERT INTO `wallets` VALUES ('wlt-1', 'Commercial Bank', 1480000, '2026-06-01T08:00:00Z');
+INSERT INTO `wallets` VALUES ('wlt-2', 'Sampath Bank', 747900, '2026-06-01T08:00:00Z');
+INSERT INTO `wallets` VALUES ('wlt-3', 'Petty Cash Wallet', 34900, '2026-06-01T08:00:00Z');
 
 -- Table: salaries
 DROP TABLE IF EXISTS `salaries`;
@@ -179,6 +190,10 @@ CREATE TABLE `salaries` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `salaries` VALUES ('sal-1', 'usr-lecturer', 'Prof. Rohan Silva', 'crs-mern', 'Full Stack Cloud Application Development (MERN & Vite)', 'usr-student', 'Sahan Gunathilake', 27000, 'Paid', '2026-06-01T09:00:00Z', '2026-07-03T20:13:00+00:00', 'wlt-2');
+INSERT INTO `salaries` VALUES ('sal-1784368774851-11', 'usr-admin', 'Super Admin Academy', 'crs-mkt', 'Enterprise Digital Marketing Operations & Automation', 'usr-1784367829754', 'fahir', 11940, 'Pending', '2026-07-18T09:59:34+00:00', NULL, NULL);
+INSERT INTO `salaries` VALUES ('sal-1784368981683-45', 'usr-admin', 'Super Admin Academy', 'crs-mkt', 'Enterprise Digital Marketing Operations & Automation', 'usr-1784368676427', 'K G G K Perera', 3000, 'Pending', '2026-07-18T10:03:01+00:00', NULL, NULL);
+INSERT INTO `salaries` VALUES ('sal-1784369485748-56', 'usr-lecturer', 'Prof. Rohan Silva', 'crs-erp', 'Advanced Business ERP Architectures & Multi-Tenant Systems', 'usr-1784367272504', 'gihan kawshalya', 3000, 'Pending', '2026-07-18T10:11:25+00:00', NULL, NULL);
+INSERT INTO `salaries` VALUES ('sal-1784369587739-83', 'usr-lecturer', 'Prof. Rohan Silva', 'srv-tg-vip:One Month', 'VIP Trading Signals & Market Operations (One Month)', 'usr-1784366639450', 'K G G K Perera', 5940, 'Pending', '2026-07-18T10:13:07+00:00', NULL, NULL);
 
 -- Table: expenses
 DROP TABLE IF EXISTS `expenses`;
@@ -193,6 +208,7 @@ CREATE TABLE `expenses` (
 
 INSERT INTO `expenses` VALUES ('exp-1', 'Marketing', 15000, 'Facebook Lead Generation Ads Campaign', 'wlt-1', '2026-06-02T10:00:00Z');
 INSERT INTO `expenses` VALUES ('exp-2', 'Operations', 4500, 'Zoom Enterprise Monthly Licensing', 'wlt-3', '2026-06-03T11:00:00Z');
+INSERT INTO `expenses` VALUES ('exp-1783848806224-43', 'Course Development', 25000, 'mice buy', 'wlt-1', '2026-07-12T09:33:26+00:00');
 
 -- Table: transactions
 DROP TABLE IF EXISTS `transactions`;
@@ -211,5 +227,10 @@ INSERT INTO `transactions` VALUES ('txn-1', 'Income', 45000, 'Course Registratio
 INSERT INTO `transactions` VALUES ('txn-2', 'Expense', 15000, 'Facebook Lead Generation Ads Campaign', 'Completed', 'wlt-1', '2026-06-02T10:00:00Z', 'exp-1');
 INSERT INTO `transactions` VALUES ('txn-3', 'Expense', 4500, 'Zoom Enterprise Monthly Licensing', 'Completed', 'wlt-3', '2026-06-03T11:00:00Z', 'exp-2');
 INSERT INTO `transactions` VALUES ('txn-1783109580694-36', 'Salary', 27000, 'Lecturer Salary Settle: Prof. Rohan Silva (Full Stack Cloud Application Development (MERN & Vite))', 'Completed', 'wlt-2', '2026-07-03T20:13:00+00:00', 'sal-1');
+INSERT INTO `transactions` VALUES ('txn-1783848806225-95', 'Expense', 25000, 'Expense (Course Development): mice buy', 'Completed', 'wlt-1', '2026-07-12T09:33:26+00:00', 'exp-1783848806224-43');
+INSERT INTO `transactions` VALUES ('txn-1784368774851-66', 'Income', 19900, 'Course Registration: fahir (Enterprise Digital Marketing Operations & Automation)', 'Completed', 'wlt-2', '2026-07-18T09:59:34+00:00', 'pay-18328');
+INSERT INTO `transactions` VALUES ('txn-1784368981683-13', 'Income', 5000, 'Course Registration: K G G K Perera (Enterprise Digital Marketing Operations & Automation)', 'Completed', 'wlt-2', '2026-07-18T10:03:01+00:00', 'pay-82145');
+INSERT INTO `transactions` VALUES ('txn-1784369485748-62', 'Income', 5000, 'Course Registration: gihan kawshalya (Advanced Business ERP Architectures & Multi-Tenant Systems)', 'Completed', 'wlt-1', '2026-07-18T10:11:25+00:00', 'pay-51432');
+INSERT INTO `transactions` VALUES ('txn-1784369587739-63', 'Income', 9900, 'Course Registration: K G G K Perera (VIP Trading Signals & Market Operations (One Month))', 'Completed', 'wlt-3', '2026-07-18T10:13:07+00:00', 'pay-43139');
 
 SET FOREIGN_KEY_CHECKS = 1;

@@ -136,6 +136,106 @@
             "dueDate": null,
             "batchId": null,
             "batchName": null
+        },
+        {
+            "id": "usr-1784366639450",
+            "email": "gihankawshalya6140@gmail.com",
+            "username": "CRN 110",
+            "password": "2hfcdoUxP9",
+            "fullName": "K G G K Perera",
+            "role": "Student",
+            "status": "Active",
+            "phone": "0766185627",
+            "nic": "200229002712",
+            "country": "Sri Lanka",
+            "registeredById": "usr-1783259503558",
+            "registeredByName": "Chathura Priyadharshana",
+            "createdAt": "2026-07-18T09:23:59+00:00",
+            "profileImage": "",
+            "bankName": "",
+            "bankBranch": "",
+            "bankAccountNumber": "",
+            "bankAccountHolder": "",
+            "crnId": 110,
+            "paymentType": "Package02",
+            "dueDate": null,
+            "batchId": "bat-1",
+            "batchName": "Alpha Batch"
+        },
+        {
+            "id": "usr-1784367272504",
+            "email": "worksagii00@gmail.com",
+            "username": "CRN 111",
+            "password": "wsqnhyZoLN",
+            "fullName": "gihan kawshalya",
+            "role": "Student",
+            "status": "Active",
+            "phone": "+94766185627",
+            "nic": "555151551551515",
+            "country": "Sri Lanka",
+            "registeredById": "usr-1783259503558",
+            "registeredByName": "Chathura Priyadharshana",
+            "createdAt": "2026-07-18T09:34:32+00:00",
+            "profileImage": "",
+            "bankName": "",
+            "bankBranch": "",
+            "bankAccountNumber": "",
+            "bankAccountHolder": "",
+            "crnId": 111,
+            "paymentType": "Package01",
+            "dueDate": null,
+            "batchId": "bat-1",
+            "batchName": "Alpha Batch"
+        },
+        {
+            "id": "usr-1784367829754",
+            "email": "slpakaya47@gmail.com",
+            "username": "CRN 112",
+            "password": "XL0hQ!HG$g",
+            "fullName": "fahir",
+            "role": "Student",
+            "status": "Active",
+            "phone": "762585458",
+            "nic": "7777999599595",
+            "country": "Sri Lanka",
+            "registeredById": "usr-mkt-manager",
+            "registeredByName": "Amara Wijesinghe",
+            "createdAt": "2026-07-18T09:43:49+00:00",
+            "profileImage": "",
+            "bankName": "",
+            "bankBranch": "",
+            "bankAccountNumber": "",
+            "bankAccountHolder": "",
+            "crnId": 112,
+            "paymentType": "Package03",
+            "dueDate": null,
+            "batchId": "bat-1",
+            "batchName": "Alpha Batch"
+        },
+        {
+            "id": "usr-1784368676427",
+            "email": "saloonthushaofficial@gmail.com",
+            "username": "CRN 113",
+            "password": "Jrp84iGom6",
+            "fullName": "K G G K Perera",
+            "role": "Student",
+            "status": "Active",
+            "phone": "+94716185627",
+            "nic": "2002152458",
+            "country": "Sri Lanka",
+            "registeredById": "usr-mkt-manager",
+            "registeredByName": "Amara Wijesinghe",
+            "createdAt": "2026-07-18T09:57:56+00:00",
+            "profileImage": "",
+            "bankName": "",
+            "bankBranch": "",
+            "bankAccountNumber": "",
+            "bankAccountHolder": "",
+            "crnId": 113,
+            "paymentType": "Package01",
+            "dueDate": null,
+            "batchId": "bat-1",
+            "batchName": "Alpha Batch"
         }
     ],
     "courses": [
@@ -288,6 +388,30 @@
             "progress": 50,
             "joinedAt": "2026-02-02T10:00:00Z",
             "status": "Active"
+        },
+        {
+            "id": "enr-1784367272504",
+            "studentId": "usr-1784367272504",
+            "courseId": "crs-erp",
+            "progress": 0,
+            "joinedAt": "2026-07-18T09:34:32+00:00",
+            "status": "Active"
+        },
+        {
+            "id": "enr-1784367829754",
+            "studentId": "usr-1784367829754",
+            "courseId": "crs-mkt",
+            "progress": 0,
+            "joinedAt": "2026-07-18T09:43:49+00:00",
+            "status": "Active"
+        },
+        {
+            "id": "enr-1784368676428",
+            "studentId": "usr-1784368676427",
+            "courseId": "crs-mkt",
+            "progress": 0,
+            "joinedAt": "2026-07-18T09:57:56+00:00",
+            "status": "Active"
         }
     ],
     "payments": [
@@ -345,25 +469,97 @@
                     "status": "Unpaid"
                 }
             ]
+        },
+        {
+            "id": "pay-43139",
+            "studentId": "usr-1784366639450",
+            "studentName": "K G G K Perera",
+            "studentEmail": "gihankawshalya6140@gmail.com",
+            "courseId": "srv-tg-vip:One Month",
+            "courseTitle": "VIP Trading Signals & Market Operations (One Month)",
+            "amount": 9900,
+            "paymentMethod": "Slip Upload",
+            "bankName": "Commercial Bank",
+            "status": "Approved",
+            "createdAt": "2026-07-18T09:23:59+00:00",
+            "paymentType": "Package02",
+            "dueDate": null,
+            "slipUrl": "uploads/WhatsApp_Image_2026-07-10_at_23.21.21_1784366546_6a5b45d268c99.jpeg",
+            "transactionId": "5151555rfgdb",
+            "invoiceUrl": "#"
+        },
+        {
+            "id": "pay-51432",
+            "studentId": "usr-1784367272504",
+            "studentName": "gihan kawshalya",
+            "studentEmail": "worksagii00@gmail.com",
+            "courseId": "crs-erp",
+            "courseTitle": "Advanced Business ERP Architectures & Multi-Tenant Systems",
+            "amount": 5000,
+            "paymentMethod": "Slip Upload",
+            "bankName": "Commercial Bank",
+            "status": "Approved",
+            "createdAt": "2026-07-18T09:34:32+00:00",
+            "paymentType": "Package01",
+            "dueDate": null,
+            "slipUrl": "uploads/WhatsApp_Image_2026-07-10_at_23.21.21_1784367231_6a5b487f16b31.jpeg",
+            "transactionId": "5151555",
+            "invoiceUrl": "#"
+        },
+        {
+            "id": "pay-18328",
+            "studentId": "usr-1784367829754",
+            "studentName": "fahir",
+            "studentEmail": "slpakaya47@gmail.com",
+            "courseId": "crs-mkt",
+            "courseTitle": "Enterprise Digital Marketing Operations & Automation",
+            "amount": 19900,
+            "paymentMethod": "Slip Upload",
+            "bankName": "Commercial Bank",
+            "status": "Approved",
+            "createdAt": "2026-07-18T09:43:49+00:00",
+            "paymentType": "Package03",
+            "dueDate": null,
+            "slipUrl": "uploads/coder-at-work-stockcake_1784367825_6a5b4ad14d386.jpg",
+            "transactionId": "454454545",
+            "invoiceUrl": "#"
+        },
+        {
+            "id": "pay-82145",
+            "studentId": "usr-1784368676427",
+            "studentName": "K G G K Perera",
+            "studentEmail": "saloonthushaofficial@gmail.com",
+            "courseId": "crs-mkt",
+            "courseTitle": "Enterprise Digital Marketing Operations & Automation",
+            "amount": 5000,
+            "paymentMethod": "Slip Upload",
+            "bankName": "Commercial Bank",
+            "status": "Approved",
+            "createdAt": "2026-07-18T09:57:56+00:00",
+            "paymentType": "Package01",
+            "dueDate": null,
+            "slipUrl": "uploads/WhatsApp_Image_2026-07-10_at_23.21.21_1784368655_6a5b4e0fbb95b.jpeg",
+            "transactionId": "5151555",
+            "invoiceUrl": "#"
         }
     ],
     "wallets": [
         {
             "id": "wlt-1",
             "name": "Commercial Bank",
-            "balance": 1500000,
+            "balance": 1480000,
             "createdAt": "2026-06-01T08:00:00Z"
         },
         {
             "id": "wlt-2",
             "name": "Sampath Bank",
-            "balance": 723000,
+            "balance": 747900,
             "createdAt": "2026-06-01T08:00:00Z"
         },
         {
             "id": "wlt-3",
             "name": "Petty Cash Wallet",
-            "balance": 25000,
+            "balance": 34900,
             "createdAt": "2026-06-01T08:00:00Z"
         }
     ],
@@ -381,6 +577,62 @@
             "createdAt": "2026-06-01T09:00:00Z",
             "paidAt": "2026-07-03T20:13:00+00:00",
             "walletId": "wlt-2"
+        },
+        {
+            "id": "sal-1784368774851-11",
+            "lecturerId": "usr-admin",
+            "lecturerName": "Super Admin Academy",
+            "courseId": "crs-mkt",
+            "courseTitle": "Enterprise Digital Marketing Operations & Automation",
+            "studentId": "usr-1784367829754",
+            "studentName": "fahir",
+            "amount": 11940,
+            "status": "Pending",
+            "createdAt": "2026-07-18T09:59:34+00:00",
+            "paidAt": null,
+            "walletId": null
+        },
+        {
+            "id": "sal-1784368981683-45",
+            "lecturerId": "usr-admin",
+            "lecturerName": "Super Admin Academy",
+            "courseId": "crs-mkt",
+            "courseTitle": "Enterprise Digital Marketing Operations & Automation",
+            "studentId": "usr-1784368676427",
+            "studentName": "K G G K Perera",
+            "amount": 3000,
+            "status": "Pending",
+            "createdAt": "2026-07-18T10:03:01+00:00",
+            "paidAt": null,
+            "walletId": null
+        },
+        {
+            "id": "sal-1784369485748-56",
+            "lecturerId": "usr-lecturer",
+            "lecturerName": "Prof. Rohan Silva",
+            "courseId": "crs-erp",
+            "courseTitle": "Advanced Business ERP Architectures & Multi-Tenant Systems",
+            "studentId": "usr-1784367272504",
+            "studentName": "gihan kawshalya",
+            "amount": 3000,
+            "status": "Pending",
+            "createdAt": "2026-07-18T10:11:25+00:00",
+            "paidAt": null,
+            "walletId": null
+        },
+        {
+            "id": "sal-1784369587739-83",
+            "lecturerId": "usr-lecturer",
+            "lecturerName": "Prof. Rohan Silva",
+            "courseId": "srv-tg-vip:One Month",
+            "courseTitle": "VIP Trading Signals & Market Operations (One Month)",
+            "studentId": "usr-1784366639450",
+            "studentName": "K G G K Perera",
+            "amount": 5940,
+            "status": "Pending",
+            "createdAt": "2026-07-18T10:13:07+00:00",
+            "paidAt": null,
+            "walletId": null
         }
     ],
     "withdrawal_requests": [],
@@ -400,6 +652,14 @@
             "description": "Zoom Enterprise Monthly Licensing",
             "walletId": "wlt-3",
             "createdAt": "2026-06-03T11:00:00Z"
+        },
+        {
+            "id": "exp-1783848806224-43",
+            "category": "Course Development",
+            "amount": 25000,
+            "description": "mice buy",
+            "walletId": "wlt-1",
+            "createdAt": "2026-07-12T09:33:26+00:00"
         }
     ],
     "transactions": [
@@ -442,6 +702,56 @@
             "walletId": "wlt-2",
             "createdAt": "2026-07-03T20:13:00+00:00",
             "referenceId": "sal-1"
+        },
+        {
+            "id": "txn-1783848806225-95",
+            "type": "Expense",
+            "amount": 25000,
+            "description": "Expense (Course Development): mice buy",
+            "status": "Completed",
+            "walletId": "wlt-1",
+            "createdAt": "2026-07-12T09:33:26+00:00",
+            "referenceId": "exp-1783848806224-43"
+        },
+        {
+            "id": "txn-1784368774851-66",
+            "type": "Income",
+            "amount": 19900,
+            "description": "Course Registration: fahir (Enterprise Digital Marketing Operations & Automation)",
+            "status": "Completed",
+            "walletId": "wlt-2",
+            "createdAt": "2026-07-18T09:59:34+00:00",
+            "referenceId": "pay-18328"
+        },
+        {
+            "id": "txn-1784368981683-13",
+            "type": "Income",
+            "amount": 5000,
+            "description": "Course Registration: K G G K Perera (Enterprise Digital Marketing Operations & Automation)",
+            "status": "Completed",
+            "walletId": "wlt-2",
+            "createdAt": "2026-07-18T10:03:01+00:00",
+            "referenceId": "pay-82145"
+        },
+        {
+            "id": "txn-1784369485748-62",
+            "type": "Income",
+            "amount": 5000,
+            "description": "Course Registration: gihan kawshalya (Advanced Business ERP Architectures & Multi-Tenant Systems)",
+            "status": "Completed",
+            "walletId": "wlt-1",
+            "createdAt": "2026-07-18T10:11:25+00:00",
+            "referenceId": "pay-51432"
+        },
+        {
+            "id": "txn-1784369587739-63",
+            "type": "Income",
+            "amount": 9900,
+            "description": "Course Registration: K G G K Perera (VIP Trading Signals & Market Operations (One Month))",
+            "status": "Completed",
+            "walletId": "wlt-3",
+            "createdAt": "2026-07-18T10:13:07+00:00",
+            "referenceId": "pay-43139"
         }
     ],
     "attendance": [
@@ -670,7 +980,17 @@
         "ownerMaintenance": false,
         "emergencyTechnicalLock": false,
         "emergencyLockScope": "global",
-        "emergencyLockedRoles": []
+        "emergencyLockedRoles": [],
+        "email_smtp_host": "smtp.gmail.com",
+        "email_smtp_port": "587",
+        "email_smtp_user": "brillixacademysupport@gmail.com",
+        "email_smtp_pass": "gfbf fumh xyrq zalh",
+        "email_welcome_subject": "Welcome to the Academy! - Registration Confirmed",
+        "email_welcome_body": "Dear {student_name}, Welcome to our Academy! We are excited to inform you that your registration for the {course_name} course has been successfully processed. We will send further details shortly. Regards, Academy Team.",
+        "email_reminder_subject": "Important: Remaining Course Fee Payment Reminder",
+        "email_reminder_body": "Dear {student_name}, This is a friendly reminder from the Academy. Your next payment for the {course_name} course is due tomorrow ({renew_date}). Please update your balance to ensure uninterrupted access to classes. Thank you!",
+        "email_commission_subject": "Monthly Commission Report Processed",
+        "email_commission_body": "Hello {marketer_name}, Your commission for this month has been successfully processed by the finance department. Total students registered through your link: {student_count}. Your total payout amount is Rs. {commission_amount}. Thank you for your hard work!"
     },
     "quizzes": [
         {
@@ -730,6 +1050,105 @@
         }
     ],
     "logs": [
+        {
+            "id": "log-1784368746672",
+            "userId": "usr-finance",
+            "userName": "Ruwan Gunawardena",
+            "role": "Accountant Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "time": "2026-07-18T09:59:06+00:00"
+        },
+        {
+            "id": "log-1784368712665",
+            "userId": "usr-mkt-manager",
+            "userName": "Amara Wijesinghe",
+            "role": "Marketing Manager",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "time": "2026-07-18T09:58:32+00:00"
+        },
+        {
+            "id": "log-1784368676672",
+            "userId": "usr-mkt-manager",
+            "userName": "Amara Wijesinghe",
+            "role": "Marketing Manager",
+            "action": "Staff/User Created",
+            "details": "Registered K G G K Perera with role Student",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "time": "2026-07-18T09:57:56+00:00"
+        },
+        {
+            "id": "log-1784367829901",
+            "userId": "usr-mkt-manager",
+            "userName": "Amara Wijesinghe",
+            "role": "Marketing Manager",
+            "action": "Staff/User Created",
+            "details": "Registered fahir with role Student",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "time": "2026-07-18T09:43:49+00:00"
+        },
+        {
+            "id": "log-1784366609772",
+            "userId": "usr-mkt-manager",
+            "userName": "Amara Wijesinghe",
+            "role": "Marketing Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "time": "2026-07-18T09:23:29+00:00"
+        },
+        {
+            "id": "log-1784360644738",
+            "userId": "usr-mkt-manager",
+            "userName": "Amara Wijesinghe",
+            "role": "Marketing Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "time": "2026-07-18T07:44:04+00:00"
+        },
+        {
+            "id": "log-1783848457781",
+            "userId": "usr-ops",
+            "userName": "Nisansala Perera",
+            "role": "Operations Manager",
+            "action": "Session Disconnected",
+            "details": "Logged out.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "time": "2026-07-12T09:27:37+00:00"
+        },
+        {
+            "id": "log-1783848328469",
+            "userId": "usr-ops",
+            "userName": "Nisansala Perera",
+            "role": "Operations Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "time": "2026-07-12T09:25:28+00:00"
+        },
+        {
+            "id": "log-1783281476889",
+            "userId": "usr-ops",
+            "userName": "Nisansala Perera",
+            "role": "Operations Manager",
+            "action": "Successful Authentication",
+            "details": "User logged in from portal interface.",
+            "ipAddress": "::1",
+            "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "time": "2026-07-05T19:57:56+00:00"
+        },
         {
             "id": "log-1783260630430",
             "userId": "usr-1783259503558",
@@ -1075,7 +1494,64 @@
             "troubleshoot": "CTR is high but conversions are low. Adjust landing page load speed or update pricing transparency."
         }
     ],
-    "marketer_payouts": [],
+    "marketer_payouts": [
+        {
+            "id": "mktpay-1784368774851-46",
+            "marketerId": "usr-mkt-manager",
+            "marketerName": "Amara Wijesinghe",
+            "studentId": "usr-1784367829754",
+            "studentName": "fahir",
+            "courseId": "crs-mkt",
+            "courseTitle": "Enterprise Digital Marketing Operations & Automation",
+            "amount": 0,
+            "status": "Pending",
+            "createdAt": "2026-07-18T09:59:34+00:00",
+            "paidAt": null,
+            "walletId": null
+        },
+        {
+            "id": "mktpay-1784368981683-63",
+            "marketerId": "usr-mkt-manager",
+            "marketerName": "Amara Wijesinghe",
+            "studentId": "usr-1784368676427",
+            "studentName": "K G G K Perera",
+            "courseId": "crs-mkt",
+            "courseTitle": "Enterprise Digital Marketing Operations & Automation",
+            "amount": 0,
+            "status": "Pending",
+            "createdAt": "2026-07-18T10:03:01+00:00",
+            "paidAt": null,
+            "walletId": null
+        },
+        {
+            "id": "mktpay-1784369485748-45",
+            "marketerId": "usr-1783259503558",
+            "marketerName": "Chathura Priyadharshana",
+            "studentId": "usr-1784367272504",
+            "studentName": "gihan kawshalya",
+            "courseId": "crs-erp",
+            "courseTitle": "Advanced Business ERP Architectures & Multi-Tenant Systems",
+            "amount": 0,
+            "status": "Pending",
+            "createdAt": "2026-07-18T10:11:25+00:00",
+            "paidAt": null,
+            "walletId": null
+        },
+        {
+            "id": "mktpay-1784369587739-23",
+            "marketerId": "usr-1783259503558",
+            "marketerName": "Chathura Priyadharshana",
+            "studentId": "usr-1784366639450",
+            "studentName": "K G G K Perera",
+            "courseId": "srv-tg-vip:One Month",
+            "courseTitle": "VIP Trading Signals & Market Operations (One Month)",
+            "amount": 0,
+            "status": "Pending",
+            "createdAt": "2026-07-18T10:13:07+00:00",
+            "paidAt": null,
+            "walletId": null
+        }
+    ],
     "session_logs": [],
     "expense_receipts": [
         {
@@ -1103,6 +1579,42 @@
             "subject": "Welcome to Academy ERP - Your Credentials",
             "body": "Hello Chathura Priyadharshana,\n\nYour Marketers account has been successfully created in the Academy ERP.\n\nHere are your login credentials:\n----------------------------------------\nSystem Portal: http://kosher-snowman-deodorize.ngrok-free.dev/demo%20b/index.php\nUsername:      chathura2211\nPersonal Key:  manager123\n----------------------------------------\n\nPlease use these details to access your portal.\n\nBest Regards,\nAcademy ERP Administration",
             "sentAt": "2026-07-05T13:51:43+00:00"
+        },
+        {
+            "id": "eml-1784366639705-96",
+            "to": "gihankawshalya6140@gmail.com",
+            "fullName": "K G G K Perera",
+            "role": "Student",
+            "subject": "Welcome to Academy ERP - Your Credentials",
+            "body": "Hello K G G K Perera,\n\nYour Student account has been successfully created in the Academy ERP.\n\nHere are your login credentials:\n----------------------------------------\nSystem Portal: http://localhost/demo%20b/index.php\nUsername:      CRN 110\nPersonal Key:  2hfcdoUxP9\n----------------------------------------\n\nPlease use these details to access your portal.\n\nBest Regards,\nAcademy ERP Administration",
+            "sentAt": "2026-07-18T09:23:59+00:00"
+        },
+        {
+            "id": "eml-1784367272586-12",
+            "to": "worksagii00@gmail.com",
+            "fullName": "gihan kawshalya",
+            "role": "Student",
+            "subject": "Welcome to Academy ERP - Your Credentials",
+            "body": "Hello gihan kawshalya,\n\nYour Student account has been successfully created in the Academy ERP.\n\nHere are your login credentials:\n----------------------------------------\nSystem Portal: http://localhost/demo%20b/index.php\nUsername:      CRN 111\nPersonal Key:  wsqnhyZoLN\n----------------------------------------\n\nPlease use these details to access your portal.\n\nBest Regards,\nAcademy ERP Administration",
+            "sentAt": "2026-07-18T09:34:32+00:00"
+        },
+        {
+            "id": "eml-1784367829820-79",
+            "to": "slpakaya47@gmail.com",
+            "fullName": "fahir",
+            "role": "Student",
+            "subject": "Welcome to Academy ERP - Your Credentials",
+            "body": "Hello fahir,\n\nYour Student account has been successfully created in the Academy ERP.\n\nHere are your login credentials:\n----------------------------------------\nSystem Portal: http://localhost/demo%20b/index.php\nUsername:      CRN 112\nPersonal Key:  XL0hQ!HG$g\n----------------------------------------\n\nPlease use these details to access your portal.\n\nBest Regards,\nAcademy ERP Administration",
+            "sentAt": "2026-07-18T09:43:49+00:00"
+        },
+        {
+            "id": "eml-1784368676600-15",
+            "to": "saloonthushaofficial@gmail.com",
+            "fullName": "K G G K Perera",
+            "role": "Student",
+            "subject": "Welcome to Academy ERP - Your Credentials",
+            "body": "Hello K G G K Perera,\n\nYour Student account has been successfully created in the Academy ERP.\n\nHere are your login credentials:\n----------------------------------------\nSystem Portal: http://localhost/demo%20b/index.php\nUsername:      CRN 113\nPersonal Key:  Jrp84iGom6\n----------------------------------------\n\nPlease use these details to access your portal.\n\nBest Regards,\nAcademy ERP Administration",
+            "sentAt": "2026-07-18T09:57:56+00:00"
         }
     ],
     "calendar_events": [],
@@ -1162,6 +1674,21 @@
             "expireDate": null,
             "amount": 20000,
             "status": "Active"
+        },
+        {
+            "id": "pur-1784366639452",
+            "serviceId": "srv-tg-vip",
+            "buyerId": "usr-1784366639450",
+            "buyerName": "K G G K Perera",
+            "buyerEmail": "gihankawshalya6140@gmail.com",
+            "buyerPhone": "0766185627",
+            "plan": "One Month",
+            "paymentDate": "2026-07-18",
+            "expireDate": "2026-08-18",
+            "amount": 9900,
+            "status": "Active",
+            "slipUrl": "uploads/WhatsApp_Image_2026-07-10_at_23.21.21_1784366546_6a5b45d268c99.jpeg",
+            "bankName": "Commercial Bank"
         }
     ],
     "batches": [
